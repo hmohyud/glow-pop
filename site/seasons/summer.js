@@ -1,10 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   MODEL POPS · SUMMER (June to August): the Riviera, the site's original mood.
+   MODEL POPS · SUMMER: the Riviera. Since 2026-12-19 this IS the site, all year round ("summer, year-round").
    ───────────────────────────────────────────────────────────────────────────
-   One version of the site per season. The tiny script at the top of index.html's <head> sets
-   <html data-season="spring|summer|autumn|winter"> before first paint: ?season=<name> previews one, otherwise
-   the visitor's own date picks it (meteorological: Mar–May spring, Jun–Aug summer, Sep–Nov autumn, Dec–Feb
-   winter). Each season has two files: this one (a classic script, loaded before app.js, that registers
+   The tiny script at the top of index.html's <head> sets <html data-season="summer"> before first paint,
+   whatever the date. The spring, autumn and winter versions are kept on the shelf: ?season=<name> previews one.
+   Each season has two files: this one (a classic script, loaded before app.js, that registers
    window.MP_SEASONS.<season>) and site/seasons/<season>.css (scoped to html[data-season="<season>"]).
    app.js reads this config; nothing season-specific lives in app.js, index.html or style.css.
 
@@ -66,12 +65,12 @@
     label: 'Summer',
     copy: {
       // <head>
-      metaTitle: 'Model Pops · Your summer glow, served poolside',
-      metaDescription: 'Model Pops, your supermodel routine. Collagen Boost is a sugar free, allulose free strawberry lollipop, sweetened with isomalt and stevia leaf, with collagen peptides, hyaluronic acid, vitamin C and biotin: 16 calories and 0 g sugar in every 15 g pop.',
+      metaTitle: 'Model Pops · Your summer glow, all year round',
+      metaDescription: 'Model Pops, your supermodel routine. Collagen Boost is a sugar free, allulose free strawberry lollipop, sweetened with isomalt and stevia leaf, with collagen peptides, hyaluronic acid, vitamin C and biotin: 16 calories and 0 g sugar in every 10 g pop.',
       themeColor: '#FFFDF8',
       // the hero
       heroL1: 'Your summer glow,',
-      heroL2: 'served poolside.',
+      heroL2: 'all year round.',
       spot: 'poolside',                  // {{spot}}: "Strawberry, poolside"
       hintWater: 'Touch the water',      // {{hintWater}}: the hero's hint
       pool: 'pool',                      // {{pool}}: the 3D candy's description ("floating above the pool")
@@ -80,15 +79,13 @@
       clubCaption: 'Strawberry, by the water',
       postmark: 'MODEL POPS BEACH CLUB · CABANA NO. 1 · RIVIERA ·',
       // the cabanas
-      cabanasLede: 'Three cabanas on the sand: choose one and its curtains open. Collagen Boost and <span data-name="green-pop">Green Veggies</span> are open now; Liposomal Vitamin C opens soon.',
-      // the Sun Index
-      sunLede: 'Your first month, told as one summer day.',
+      cabanasLede: 'Three cabanas on the sand: choose one and its curtains open. Collagen Boost and <span data-name="green-pop">Green Superfood</span> are open now; Vitamin C, in mango, opens soon.',
+      // a day with Model Pops
       dayTitle: 'A summer day with <em>Model Pops.</em>',
       // the menu and the waitlist
-      menuLede: 'Collagen Boost, ten strawberry pops to a bag; <span data-name="green-pop">Green Veggies</span>, sixty. Choose your pop and a signature, then how you’d like it served.',
-      serveOnce: 'Just this once, poolside.',
+      menuLede: 'Ten pops to a pouch, $19.95 a pouch. Choose your pop, then how many pouches.',
       waitlistTitle: 'Save a sun lounger at the <em>third cabana.</em>',
-      waitlistLede: 'Liposomal Vitamin C, capsules made in Switzerland, is on its way. Its launch date is <span class="ph">to come</span>: leave your email and you’ll hear first.',
+      waitlistLede: 'Vitamin C pops, in mango, are on their way. Leave your email and you’ll hear first.',
       waitlistEmpty: 'Please add your email address so we can save your sun lounger.',
       // the FAQ and the finale
       faqTitle: 'Questions from the <em>deck chairs.</em>',

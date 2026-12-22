@@ -156,6 +156,12 @@
  *     { origPositions, origNormals, radius (the ball), outerRadius (the band), center, head (profile) }.
  *     collar: candy meniscus around the stick (child of candy, same material); stick y -2.8 .. 0.6,
  *     r 0.135 (0.11 x the ball's diameter). The green pop is this same pop, shape, stick and all.
+ *     LOOKS: that is the 'classic' look. { look: 'frost', color, stick } (create({ product }) / setProduct()) is the
+ *     pop as it is made since 2026-12: a frosted, translucent bubble-gum candy (PRESETS.frost: a soft highlight, the
+ *     body evening out the light, light coming through on the side away from the sun, a milky edge), a slim rounded
+ *     seam ridge, on a plastic tube (stick: its colour) a third thicker than the paper stick and open at its foot.
+ *     One material set and one baked geometry per look; a change of look plays the swap. opts.looks: the looks to
+ *     make ready at idle. GloCandy.PRODUCTS[id].frost = { color, stick } holds each product's frost colours.
  *   bakeAO(positions, normals, occluders, {rays, dist, strength, inside}) -> Float32Array (cached per
  *     page; the head and stick are lathes, so they bake one vertex per ring; occluders: spheres,
  *     capsules, planes and the band's rounded "puck", so the band shades the ball beside it). Buried
@@ -875,6 +881,34 @@
   // outer edges, fillet = the small concave round where its flat faces meet the ball.
   var LOLLY = { R: 1.33, RB: 1.243, CY: 1.5, SR: 0.135, TOP: 0.6, BOT: -2.8, SEG: 192,
     BAND: { h: 0.36, y: 0, edge: 0.04, fillet: 0.022 } };
+  // LOOKS. 'classic' is the pop above: the pack art's glossy ball with its broad moulded band, on a rolled-paper
+  // stick. 'frost' is the pop as it is made (the client's photographs of 2026-12-19): a frosted, translucent
+  // bubble-gum candy with a slim, rounded seam ridge, on a plastic tube a third thicker than the paper stick, open at
+  // its foot. The ball (RB), the stick's length and the model's box are the same, so every layout keeps its framing.
+  var LOOKS = {
+    classic: { R: LOLLY.R, SR: LOLLY.SR, BAND: LOLLY.BAND, stick: 'paper' },
+    frost: { R: 1.322, SR: 0.178, BAND: { h: 0.24, y: 0, edge: 0.085, fillet: 0.05 }, stick: 'tube', bore: 0.62, wall: 0.3 }
+  };
+  var TUBE = { color: '#DC1F2B', rough: 0.33, glow: 0.05 };   // the frost look's stick when the product names none: a clear red plastic
+  // QA hook (site/_qa): window.GLO_FROST_TUNE = { look: {…}, preset: {…}, tube: {…}, colors: { '<product id>': { color, stick } } },
+  // set before this file runs, overrides the frost look's numbers so they can be tuned against the photographs.
+  var FROST_TUNE = window.GLO_FROST_TUNE || {};
+  if (FROST_TUNE.look) Object.assign(LOOKS.frost, FROST_TUNE.look);
+  if (FROST_TUNE.tube) Object.assign(TUBE, FROST_TUNE.tube);
+  // HOW EVEN THE FROSTED POP'S RIBS ARE: one setting for every pop on the page (a uniform they all share, so
+  // GloCandy.ribs(name) changes them at once, with no rebuild). 'even': as moulded. 'random': the rings lean a little
+  // off the stick's line and wander, break off and come back, a fainter set crosses them, the skin is rougher.
+  // Each is [wander and lean, breaks, cross ribs, rougher skin] (see gloRibB in the candy shader).
+  var RIBS = { even: [0, 0, 0, 0], random: [0.85, 0.7, 0.55, 0.45] };
+  if (FROST_TUNE.ribs) Object.assign(RIBS, FROST_TUNE.ribs);
+  var ribsNow = 'even', ribsU = null;
+  function ribsUniform(T) { if (!ribsU) ribsU = { value: new T.Vector4().fromArray(RIBS[ribsNow]) }; return ribsU; }
+  function setRibs(name) { if (RIBS[name]) { ribsNow = name; if (ribsU) ribsU.value.fromArray(RIBS[name]); } return ribsNow; }
+  function lookName(x) { return x === 'frost' ? 'frost' : 'classic'; }
+  function dimsOf(look) {
+    var L = LOOKS[lookName(look)];
+    return { R: L.R, RB: LOLLY.RB, CY: LOLLY.CY, SR: L.SR, TOP: LOLLY.TOP, BOT: LOLLY.BOT, SEG: LOLLY.SEG, BAND: L.BAND, stick: L.stick, bore: L.bore || 0, wall: L.wall || 0 };
+  }
 
   // Surface tuning per preset. rough/spots/streaks/rmin/rmax: roughness = rough + spots*S + streaks*K
   // (S, K from the CC0 Surface Imperfections maps); nrm: micro-normal strength; sss: wrap light at the
@@ -891,8 +925,18 @@
     gloss:      { rough: 0.045, spots: 0.035, streaks: 0.02, rmin: 0.035, rmax: 0.1, nrm: 0.1, sss: 0.1, alb: 0.035, E: 0.03, env: 1.0, ground: 0.2, flat: 0.6, body: 0.8 },
     jewel:      { rough: 0.03, spots: 0.05, streaks: 0.03, rmin: 0.02, rmax: 0.14, nrm: 0.25, sss: 0.0, alb: 0.1, E: 0.04, env: 1.15, ground: 0.16, flat: 0 },
     iridescent: { rough: 0.06, spots: 0.08, streaks: 0.04, rmin: 0.05, rmax: 0.2, nrm: 0.3, sss: 0.08, alb: 0.1, E: 0.03, env: 1.1, ground: 0.2, flat: 0 },
-    satin:      { rough: 0.34, spots: 0.12, streaks: 0.08, rmin: 0.25, rmax: 0.55, nrm: 0.3, sss: 0.09, alb: 0.12, E: 0.03, env: 1.0, ground: 0.34, flat: 0 }
+    satin:      { rough: 0.34, spots: 0.12, streaks: 0.08, rmin: 0.25, rmax: 0.55, nrm: 0.3, sss: 0.09, alb: 0.12, E: 0.03, env: 1.0, ground: 0.34, flat: 0 },
+    // 'frost' is the frost LOOK's candy: frosted glass in bubble-gum colours. A soft, broad highlight (no mirror of
+    // the sky), a fine frosted grain (tri: finer tiles), most of the diffuse light evened out by the body (flat),
+    // and thru: light that has crossed the ball, glowing on the side away from the sun (thruPow: how far round it
+    // reaches), so the shade side is luminous, never dull; rim: the frosted skin's milky edge. A soft sheen is the
+    // frosting's bloom at grazing angles. rib / ribN / ribWob: the fine moulded ribs that ring the real pop (how
+    // deep, how many, how uneven). Tuned by eye against the client's photographs of the real pops.
+    frost:      { rough: 0.3, spots: 0.1, streaks: 0.05, rmin: 0.22, rmax: 0.48, nrm: 0.07, sss: 0.3, alb: 0.04, E: 0.1, env: 0.9, ground: 0.5, flat: 0.45, body: 0.95,
+      thru: 1.1, thruPow: 2.6, rim: 0.65, rimPow: 2.4, sheen: 0.4, sheenRough: 0.62, sheenMix: 0.62, tri: { spots: 1.5, streaks: 0.6 },
+      rib: 0.3, ribN: 92, ribWob: 0.7 }
   };
+  if (FROST_TUNE.preset) Object.assign(PRESETS.frost, FROST_TUNE.preset);
   var TRI = { spots: 0.42, streaks: 0.29 };                 // triplanar tiles per object unit
   // The pack's stick is plain, clean white with a soft satin sheen: the CC0 paper only whispers (a faint
   // fibre normal, a barely-there glued edge at object azimuth 0, where the paper's UV seam also sits;
@@ -938,7 +982,7 @@
     // geometry without the attributes (the collar, foreign meshes): unoccluded, unbitten
     mat.defaultAttributeValues = { gloAO: [1], gloBite: [0, 0, 0] };
     mat.userData.gloBite = true;
-    mat.customProgramCacheKey = function () { return 'glo-candy-v5'; };
+    mat.customProgramCacheKey = function () { return 'glo-candy-v9'; };
     mat.onBeforeCompile = function (sh) {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader
@@ -955,10 +999,17 @@
           'varying float vGloAO;', 'varying vec3 vGloP;', 'varying vec3 vGloN;', 'varying vec3 vGloBite;',
           'uniform sampler2D gloSpots;', 'uniform sampler2D gloStreaks;', 'uniform sampler2D gloNormal;',
           'uniform vec4 gloTex;', 'uniform vec4 gloRough;', 'uniform float gloAlb;', 'uniform float gloGround;',
-          'uniform vec2 gloBody;', 'uniform vec3 gloMean;',
+          'uniform vec2 gloBody;', 'uniform vec3 gloMean;', 'uniform vec4 gloThru;', 'uniform vec4 gloRib;', 'uniform vec4 gloRibB;',
           '#ifndef USE_NORMALMAP_OBJECTSPACE', 'uniform mat3 normalMatrix;', '#endif',
           'vec4 gloTri( sampler2D s, vec3 p, vec3 w ) {',
           '  return texture2D( s, p.zy ) * w.x + texture2D( s, p.xz ) * w.y + texture2D( s, p.xy ) * w.z;',
+          '}',
+          'float gloN3( vec3 p ) {',                                  // a smooth noise of space, 0..1 (the uneven ribs)
+          '  vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );',
+          '  float n = dot( i, vec3( 1.0, 57.0, 113.0 ) );',
+          '  vec4 a = fract( sin( n + vec4( 0.0, 57.0, 113.0, 170.0 ) ) * 43758.5453 ), b = fract( sin( n + vec4( 1.0, 58.0, 114.0, 171.0 ) ) * 43758.5453 );',
+          '  vec4 c = mix( a, b, f.x );',
+          '  return mix( mix( c.x, c.y, f.y ), mix( c.z, c.w, f.y ), f.z );',
           '}'
         ].join('\n'))
         // triplanar (object space: no UV poles, follows the candy when it spins or squashes)
@@ -980,12 +1031,43 @@
           '  vec3 tX = texture2D( gloNormal, gq.zy ).xyz * 2.0 - 1.0;',
           '  vec3 tY = texture2D( gloNormal, gq.xz ).xyz * 2.0 - 1.0;',
           '  vec3 tZ = texture2D( gloNormal, gq.xy ).xyz * 2.0 - 1.0;',
-          '  float gNs = gloTex.z * ( 1.0 - 0.7 * vGloBite.x );',            // the fracture is smoother than the skin
+          '  float gNs = gloTex.z * ( 1.0 + ( gloRib.x > 0.0 ? gloRibB.w : 0.0 ) ) * ( 1.0 - 0.7 * vGloBite.x );',   // the fracture is smoother than the skin (gloRibB.w: a rougher skin, see the ribs)
           '  tX.xy *= gNs; tY.xy *= gNs; tZ.xy *= gNs;',
           '  tX = vec3( tX.xy + gN.zy, abs( tX.z ) * gN.x );',      // whiteout blend
           '  tY = vec3( tY.xy + gN.xz, abs( tY.z ) * gN.y );',
           '  tZ = vec3( tZ.xy + gN.xy, abs( tZ.z ) * gN.z );',
           '  vec3 gNo = normalize( tX.zyx * gW.x + tY.xzy * gW.y + tZ.xyz * gW.z );',   // (the band is the mould seam now)
+          // the moulded ribs of the real pop: fine rings round the stick's axis, their spacing a little uneven (the
+          // smudge maps bend them). gloRib = (how deep, rings as an angle count, how uneven, the ball's centre y).
+          // They fade out where a ring would be narrower than a few pixels (a small pop, the ball's edge): no shimmer.
+          // gloRibB is how uneven they are (0s: as moulded): x leans the rings off the stick's line and lets them wander
+          // (a smooth noise of the ball's own space: nearer here, wider there), y breaks them off here and there, z lays
+          // a second, fainter set across them in patches, w roughens the skin.
+          '  if ( gloRib.x > 0.0 ) {',
+          '    vec3 gD = vGloP - vec3( 0.0, gloRib.w, 0.0 );',
+          '    vec3 gDn = gD / max( length( gD ), 1e-4 );',
+          '    vec3 gAx = normalize( vec3( 0.1 * gloRibB.x, 1.0, 0.06 * gloRibB.x ) );',
+          '    float gWa = 0.0, gBr = 1.0;',
+          '    if ( gloRibB.x > 0.0 ) {',
+          '      gWa = ( ( gloN3( gD * 1.25 + 3.1 ) - 0.5 ) * 15.0 + ( gloN3( gD * 3.3 + 11.7 ) - 0.5 ) * 5.0 ) * gloRibB.x;',
+          '      gBr = mix( 1.0, 1.35 * smoothstep( 0.3, 0.62, gloN3( gD * 2.1 + 7.9 ) ), gloRibB.y );',
+          '    }',
+          '    float gPh = acos( clamp( dot( gDn, gAx ), -1.0, 1.0 ) ) * gloRib.y + ( gSp * 2.0 + gSt * 3.0 ) * gloRib.z + gWa;',
+          '    float gK = ( 1.0 - smoothstep( 1.1, 2.4, fwidth( gPh ) ) ) * ( 0.6 + 0.8 * gSt ) * ( 1.0 - vGloBite.x ) * gBr;',
+          '    vec3 gE = cross( gAx, gDn );',
+          '    if ( dot( gE, gE ) > 1e-6 ) {',
+          '      vec3 gT = normalize( cross( gE, gDn ) );',                               // down the ball, across the rings
+          '      gNo = normalize( gNo + gT * cos( gPh ) * gloRib.x * gK );',
+          '      diffuseColor.rgb *= 1.0 + 0.3 * gloRib.x * gK * sin( gPh );',            // a ridge is a touch paler than the groove beside it
+          '    }',
+          '    if ( gloRibB.z > 0.0 ) {',
+          '      vec3 gA2 = vec3( 0.6247, 0.7396, -0.2499 );',
+          '      float gP2 = acos( clamp( dot( gDn, gA2 ), -1.0, 1.0 ) ) * gloRib.y * 0.6 + ( gloN3( gD * 1.6 + 21.3 ) - 0.5 ) * 12.0;',
+          '      float gK2 = ( 1.0 - smoothstep( 1.1, 2.4, fwidth( gP2 ) ) ) * smoothstep( 0.42, 0.7, gloN3( gD * 1.9 + 4.4 ) ) * ( 1.0 - vGloBite.x ) * gloRibB.z;',
+          '      vec3 gE2 = cross( gA2, gDn );',
+          '      if ( dot( gE2, gE2 ) > 1e-6 ) gNo = normalize( gNo + normalize( cross( gE2, gDn ) ) * cos( gP2 ) * gloRib.x * gK2 );',
+          '    }',
+          '  }',
           '  normal = normalize( normalMatrix * gNo );',
           '  vec3 gR = inverseTransformDirection( reflect( - normalize( vViewPosition ), normal ), viewMatrix );',
           '  roughnessFactor = mix( roughnessFactor, max( roughnessFactor, gloGround ), 1.0 - smoothstep( -0.35, 0.02, gR.y ) );',   // the sand reflects soft (no grain)
@@ -1017,7 +1099,21 @@
           '  float gWrap = saturate( ( gNL + 0.5 ) / 1.5 ) - saturate( gNL );',
           '  reflectedLight.indirectDiffuse += gloTex.w * gWrap * gAoC * gAoC * directionalLights[ 0 ].color * material.diffuseColor * material.diffuseColor;',
           '}',
-          '#endif'
+          // frosted candy: light that crossed the ball leaves on the side away from the sun (strongest opposite it),
+          // deeper in colour where its path through the sugar was long. gloThru = (strength, how far round it
+          // reaches, the frosting's milky edge, how tight to the edge)
+          'if ( gloThru.x > 0.0 ) {',
+          '  float gNLb = dot( geometryNormal, directionalLights[ 0 ].direction );',
+          '  float gBack = pow( saturate( 0.5 - 0.5 * gNLb ), gloThru.y );',
+          '  vec3 gDeep = material.diffuseColor * ( 0.5 + 0.5 * material.diffuseColor );',
+          '  reflectedLight.indirectDiffuse += gloThru.x * gBack * gAoC * ( 1.0 - 0.6 * vGloBite.y ) * directionalLights[ 0 ].color * gDeep * RECIPROCAL_PI;',
+          '}',
+          '#endif',
+          // the frosting's milky edge: at grazing angles the frosted skin scatters the light all around it back out
+          'if ( gloThru.z > 0.0 ) {',
+          '  float gRim = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), gloThru.w );',
+          '  reflectedLight.indirectDiffuse += gloThru.z * gRim * gAoC * ( 1.0 - vGloBite.x ) * gloMean * mix( material.diffuseColor, vec3( 1.0 ), 0.55 ) * RECIPROCAL_PI;',
+          '}'
         ].join('\n'));
     };
   }
@@ -1061,8 +1157,12 @@
     };
   }
 
-  function lollipopMaterials(T, preset, hex, assets) {
+  // look: 'classic' (the preset asked for, on the paper stick) or 'frost' (the 'frost' preset, on a plastic tube in
+  // stickHex). One material set per look: build() keeps both and never recompiles on a swap.
+  function lollipopMaterials(T, preset, hex, assets, look, stickHex) {
     if (preset === 'glass') preset = 'jewel';
+    var tube = LOOKS[lookName(look)].stick === 'tube';
+    if (lookName(look) === 'frost') preset = 'frost';
     // placeholders: the renderer's own set (assets.ph, from build()), else a set owned by these materials
     var own = !(assets && assets.ph), N = own ? neutral(T) : assets.ph;
     var P = PRESETS[preset] || PRESETS.gloss, c = new T.Color(hex);
@@ -1078,30 +1178,41 @@
     } else if (preset === 'satin') {
       // a soft, broad sheen (0.8 / 0.5 bleached half the ball under the midday sun)
       Object.assign(o, { sheen: 0.3, sheenRoughness: 0.8, sheenColor: new T.Color(0xffffff) });
+    } else if (preset === 'frost') {
+      Object.assign(o, { sheen: P.sheen, sheenRoughness: P.sheenRough, sheenColor: c.clone().lerp(new T.Color(0xffffff), P.sheenMix) });
     }
     var candy = new T.MeshPhysicalMaterial(o);
+    candy.userData.gloSheenMix = preset === 'frost' ? P.sheenMix : null;   // (recolor keeps the sheen a tint of the candy)
+    var tri = P.tri || TRI;
     var cu = {
       gloSpots: { value: N.black }, gloStreaks: { value: N.black }, gloNormal: { value: N.flat },
-      gloTex: { value: new T.Vector4(TRI.spots, TRI.streaks, P.nrm, P.sss) },
+      gloTex: { value: new T.Vector4(tri.spots, tri.streaks, P.nrm, P.sss) },
       gloRough: { value: new T.Vector4(P.spots, P.streaks, P.rmin, P.rmax) },
       gloAlb: { value: P.alb },
       gloGround: { value: P.ground },
       gloBody: { value: new T.Vector2(P.flat || 0, P.body || 1) },
-      gloMean: { value: new T.Vector3(0, 0, 0) }   // mean irradiance over the candy (see syncLollipopMean)
+      gloMean: { value: new T.Vector3(0, 0, 0) },  // mean irradiance over the candy (see syncLollipopMean)
+      gloThru: { value: new T.Vector4(P.thru || 0, P.thruPow || 1, P.rim || 0, P.rimPow || 2) },
+      gloRib: { value: new T.Vector4(P.rib || 0, P.ribN || 0, P.ribWob || 0, dimsOf(look).CY) },  // the moulded ribs (frost only)
+      gloRibB: ribsUniform(T)                                                                       // how uneven they are (shared: GloCandy.ribs)
     };
     patchCandy(candy, cu);
     candy._glo = cu;
 
+    // the stick: rolled paper, or (the frost look) a plastic tube: the same shader, with no paper in it (no fibre
+    // maps, no glued edge), smoother, in its own colour and with a breath of its own glow (light inside the plastic)
+    var sc = new T.Color(tube ? (stickHex || TUBE.color) : 0xffffff);
     var stick = new T.MeshStandardMaterial({
-      color: 0xffffff, roughness: PAPER.rough, metalness: 0, envMapIntensity: 1.0,
-      map: N.white, roughnessMap: N.grey, normalMap: N.flat, normalScale: new T.Vector2(PAPER.normal, PAPER.normal)
+      color: sc, roughness: tube ? TUBE.rough : PAPER.rough, metalness: 0, envMapIntensity: 1.0,
+      emissive: tube ? sc.clone() : new T.Color(0x000000), emissiveIntensity: tube ? TUBE.glow : 1,
+      map: N.white, roughnessMap: N.grey, normalMap: N.flat, normalScale: tube ? new T.Vector2(0, 0) : new T.Vector2(PAPER.normal, PAPER.normal)
     });
-    var su = { gloPaper: { value: new T.Vector4(0, PAPER.w, PAPER.slope, PAPER.dark) } };
+    var su = { gloPaper: { value: new T.Vector4(0, PAPER.w, tube ? 0 : PAPER.slope, tube ? 0 : PAPER.dark) } };
     patchStick(stick, su);
     stick._glo = su;
     if (own) candy.addEventListener('dispose', keep(function () { N.dispose(); }));
 
-    var mats = { candy: candy, stick: stick, preset: preset };
+    var mats = { candy: candy, stick: stick, preset: preset, look: lookName(look), tube: tube };
     applyLollipopAssets(mats, assets);
     return mats;
   }
@@ -1114,6 +1225,7 @@
     if (t.smudge_spots) u.gloSpots.value = t.smudge_spots;
     if (t.smudge_streaks) u.gloStreaks.value = t.smudge_streaks;
     if (t.smudge_spots_normal) u.gloNormal.value = t.smudge_spots_normal;
+    if (mats.tube) return;                         // a plastic tube: no paper
     if (t.paper_color) s.map = t.paper_color;
     if (t.paper_rough) s.roughnessMap = t.paper_rough;
     if (t.paper_normal) s.normalMap = t.paper_normal;
@@ -1243,9 +1355,10 @@
   // the axis, y from the ball centre): the sphere, a rounded rectangle for the band (from the axis out to
   // R, outer edges rounded), joined by a round fillet (hg_sdf's fOpUnionRound: a circular fillet where
   // the band's flat faces meet the ball). The interaction's hit test uses the same function.
-  function headSpec() {
-    var B = LOLLY.BAND;
-    return { rb: LOLLY.RB, ro: LOLLY.R, yc: B.y, hh: B.h / 2, e: B.edge, f: B.fillet };
+  function headSpec(D) {
+    D = D || LOLLY;
+    var B = D.BAND;
+    return { rb: D.RB, ro: D.R, yc: B.y, hh: B.h / 2, e: B.edge, f: B.fillet };
   }
   function headSDF2(S, r, y) {
     var db = Math.sqrt(r * r + y * y) - S.rb;
@@ -1305,8 +1418,8 @@
     for (var i = 0; i < pts.length; i++) pts[i][4] /= s;
     return pts;
   }
-  function headArrays() {
-    var S = headSpec(), prof = headProfile(S), m = ringMesh(LOLLY.SEG, function () { return prof; }, true);
+  function headArrays(D) {
+    var S = headSpec(D), prof = headProfile(S), m = ringMesh(D.SEG, function () { return prof; }, true);
     m.spec = S; m.rows = prof.length;
     return m;
   }
@@ -1341,8 +1454,8 @@
   // The candy "collar": the fillet of sugar where the ball grips the stick (ball-local coordinates).
   // Per azimuth a circle tangent to the ball that meets the stick at a small contact angle (like a
   // meniscus, and with no depth fight against the paper); its radius wanders a little.
-  function collarArrays() {
-    var R = LOLLY.RB, rs = LOLLY.SR, A = 14, kap = 0.92, a0 = Math.acos(kap);
+  function collarArrays(D) {
+    var R = D.RB, rs = D.SR, A = 14, kap = 0.92, a0 = Math.acos(kap);
     return ringMesh(96, function (phi) {
       var rho = 0.13 * (1 + 0.2 * Math.sin(2 * phi + 0.7) + 0.08 * Math.sin(3 * phi + 2.1) + 0.05 * Math.sin(5 * phi + 4.0));
       var rc = rs + kap * rho, yc = -Math.sqrt((R + rho) * (R + rho) - rc * rc), aB = Math.atan2(-yc, rc);
@@ -1361,8 +1474,9 @@
 
   // Rolled-paper stick: flat end with a softly rounded edge; v in paper-tile units (fibres a touch
   // longer along the stick), u = exactly one tile around so the paper wraps seamlessly.
-  function stickArrays() {
-    var rs = LOLLY.SR, B = LOLLY.BOT, TOP = LOLLY.TOP, e = 0.032, rf = rs - e;
+  function stickArrays(D) {
+    if (D.stick === 'tube') return tubeArrays(D);
+    var rs = D.SR, B = D.BOT, TOP = D.TOP, e = 0.032, rf = rs - e;
     var tile = 2 * Math.PI * rs / PAPER.aroundTiles * 1.25;     // fibres a touch longer along the stick
     var pts = [], s = 0, last = null;
     function add(r, y, nr, ny) {
@@ -1382,26 +1496,60 @@
     return m;
   }
 
-  var lollyCache = null;                         // geometry + AO are identical for every lollipop
-  function lollipopArrays(T) {
-    if (lollyCache) return lollyCache;
-    var t0 = performance.now(), RB = LOLLY.RB, CY = LOLLY.CY, rs = LOLLY.SR;
-    var ball = headArrays(), collar = collarArrays(), stick = stickArrays(), S = ball.spec;
+  // The frost look's stick: a plastic tube, open at its foot. One continuous meridian (so one winding): the floor of
+  // the bore, down its inner wall, round the rim (a half circle, half the wall thick) and up the outside. rows.bore:
+  // the rows inside the bore, which the bake below darkens (no light reaches in).
+  function tubeArrays(D) {
+    var rs = D.SR, B = D.BOT, TOP = D.TOP, e = rs * D.wall * 0.5, ri = rs - 2 * e, depth = D.bore, rm = rs - e;
+    var pts = [], s = 0, last = null, k;
+    function add(r, y, nr, ny) {
+      if (last) s += Math.hypot(r - last[0], y - last[1]);
+      last = [r, y];
+      pts.push([r, y, nr, ny, s]);
+    }
+    for (k = 0; k <= 3; k++) add(ri * k / 3, B + depth, 0, -1);
+    add(ri, B + depth, -1, 0);
+    for (k = 1; k <= 4; k++) add(ri, B + depth - (depth - e) * k / 4, -1, 0);
+    var bore = pts.length;
+    for (k = 1; k <= 10; k++) { var a = Math.PI + Math.PI * k / 10; add(rm + e * Math.cos(a), B + e + e * Math.sin(a), Math.cos(a), Math.sin(a)); }
+    var y = B + e + 0.2;
+    for (; y < TOP - 1.7; y += 0.26) add(rs, y, 1, 0);
+    for (; y < TOP - 0.01; y += 0.055) add(rs, y, 1, 0);
+    add(rs, TOP, 1, 0);
+    add(rs, TOP, 0, 1); add(0, TOP, 0, 1);
+    var m = ringMesh(48, function () { return pts; });
+    m.bore = bore; m.boreDepth = depth;
+    return m;
+  }
+
+  var lollyCache = {};                           // per look: geometry + AO are identical for every lollipop of a look
+  function lollipopArrays(T, look) {
+    look = lookName(look);
+    if (lollyCache[look]) return lollyCache[look];
+    var D = dimsOf(look);
+    var t0 = performance.now(), RB = D.RB, CY = D.CY, rs = D.SR;
+    var ball = headArrays(D), collar = collarArrays(D), stick = stickArrays(D), S = ball.spec;
     // occluders in ball-local space (stick body, a conservative proxy of the collar) and stick space
-    var stickL = { a: [0, LOLLY.BOT + rs - CY, 0], b: [0, LOLLY.TOP - CY, 0], r: rs };
+    var stickL = { a: [0, D.BOT + rs - CY, 0], b: [0, D.TOP - CY, 0], r: rs };
     // proxy for the collar, used for the ball only: inside stick+collar wherever ball vertices are visible
     var collarL = { a: [0, -RB - 0.04, 0], b: [0, -RB, 0], r: rs + 0.02 };
     // head and stick are lathes around the y axis with on-axis occluders: bake one vertex per ring.
     // The head also shades itself where the band meets the ball (sphere + band puck): a soft crease above
     // and below the band, so it reads as raised in the indirect light too.
-    var cols = LOLLY.SEG + 1, aoS = bakeAORows(ball, cols, [stickL, collarL], { dist: 0.9, strength: 1.4 });
+    var cols = D.SEG + 1, aoS = bakeAORows(ball, cols, [stickL, collarL], { dist: 0.9, strength: 1.4 });
     var aoB = bakeAORows(ball, cols, [{ sphere: [0, 0, 0], r: S.rb }, { puck: [S.yc, S.hh, S.ro, S.e] }], { dist: 0.5, strength: 1.0 });
     for (var i = 0; i < aoS.length; i++) aoS[i] *= aoB[i];
     ball.ao = aoS;
     collar.ao = bakeAO(collar.position, collar.normal, [{ sphere: [0, 0, 0], r: RB }, stickL], { dist: 0.8, strength: 1.3 });
     stick.ao = bakeAORows(stick, stick.cols, [{ sphere: [0, CY, 0], r: RB }], { dist: 1.6, strength: 1.5 });
-    lollyCache = { ball: ball, collar: collar, stick: stick, ms: performance.now() - t0 };
-    return lollyCache;
+    if (stick.bore) {                              // inside the tube: dark at its floor, lighter toward the rim
+      for (var r = 0; r < stick.bore; r++) {
+        var up = (stick.position[(r * stick.cols) * 3 + 1] - D.BOT) / stick.boreDepth, dark = 0.2 + 0.6 * (1 - clamp(up, 0, 1)) * (1 - clamp(up, 0, 1));
+        for (var c2 = 0; c2 < stick.cols; c2++) stick.ao[r * stick.cols + c2] *= dark;
+      }
+    }
+    lollyCache[look] = { ball: ball, collar: collar, stick: stick, dims: D, ms: performance.now() - t0 };
+    return lollyCache[look];
   }
 
   function toGeometry(T, a) {
@@ -1417,19 +1565,19 @@
 
   function buildLollipop(T, mats, opts) {
     opts = opts || {};
-    var A = lollipopArrays(T);
+    var A = lollipopArrays(T, opts.look), D = A.dims;
     var g = new T.Group();
     var tiltG = new T.Group();
     tiltG.rotation.z = opts.tilt == null ? 0.24 : opts.tilt;
     var cgeo = toGeometry(T, A.ball);
     cgeo.userData.origPositions = A.ball.position.slice();
     cgeo.userData.origNormals = A.ball.normal.slice();
-    cgeo.userData.radius = LOLLY.RB;             // the ball (a true sphere), centred on the mesh origin
-    cgeo.userData.outerRadius = LOLLY.R;         // the band's outer radius: the head's widest point
+    cgeo.userData.radius = D.RB;                 // the ball (a true sphere), centred on the mesh origin
+    cgeo.userData.outerRadius = D.R;             // the band's outer radius: the head's widest point
     cgeo.userData.center = [0, 0, 0];
     cgeo.userData.head = A.ball.spec;            // profile parameters: exact hit test (see headSDF2)
     var candy = new T.Mesh(cgeo, mats.candy);
-    candy.position.y = LOLLY.CY;
+    candy.position.y = D.CY;
     candy.castShadow = true;                     // the ball's own terminator does its self-shading
     var collar = new T.Mesh(toGeometry(T, A.collar), mats.candy);
     collar.castShadow = true; collar.receiveShadow = true;
@@ -1437,6 +1585,7 @@
     var stick = new T.Mesh(toGeometry(T, A.stick), mats.stick);
     stick.rotation.y = PAPER.turn;
     stick.castShadow = true; stick.receiveShadow = true;
+    g.userData.look = lookName(opts.look);
     tiltG.add(candy, stick);
     g.add(tiltG);
     g.userData.kind = 'lollipop';
@@ -3344,19 +3493,27 @@
   // #3B872A for this input: dE2000 3.49 (its ten tone bands: mean dE2000 5.6). No input matches closer: the sky and
   // sand reflections lift every channel a little and the pack's blue is 0. (site/_qa/fidelity/calibrate-green.mjs)
   var GREEN_POP = '#2A9500';
+  // frost: the same pop in the frost look ({ look: 'frost', color, stick }): the ball's bubble-gum colour and the
+  // stick's. Collagen Boost's are from the client's photographs of the real pops (2026-12-19: coral pink on a red
+  // tube); the green and the mango (Vitamin C, "a little peach-colored") have no photograph yet: stand-ins, on a
+  // plain white tube.
+  var frostOf = function (id, color, stick) { var c = (FROST_TUNE.colors || {})[id] || {}; return Object.freeze({ color: c.color || color, stick: c.stick || stick }); };
   var PRODUCTS = {
-    'strawberry-pop': Object.freeze({ kind: 'lollipop', color: '#FF1493' }),   // No 1 Collagen Boost: the pack's pink
-    'green-pop': Object.freeze({ kind: 'lollipop', color: GREEN_POP }),        // No 2 Green Veggies (working name): its pack's green
-    'vitamin-c': Object.freeze({ kind: 'capsule', color: '#F2E8CF' })          // No 3 Liposomal Vitamin C: ivory capsules
+    'strawberry-pop': Object.freeze({ kind: 'lollipop', color: '#FF1493', frost: frostOf('strawberry-pop', '#EF4F76', '#DC1F2B') }),   // No 1 Collagen Boost: the pack's pink
+    'green-pop': Object.freeze({ kind: 'lollipop', color: GREEN_POP, frost: frostOf('green-pop', '#4FA83A', '#F4F1EA') }),       // No 2 Green Superfood: its pack's green
+    'vitamin-c': Object.freeze({ kind: 'lollipop', color: '#FF9E63', frost: frostOf('vitamin-c', '#F9A77E', '#F4F1EA') }),       // No 3 the Vitamin C pop: mango, peach
+    'swiss-capsules': Object.freeze({ kind: 'capsule', color: '#F2E8CF' })      // (shelved 2026-12-19: liposomal vitamin C, ivory capsules)
   };
-  PRODUCTS.pinkPop = PRODUCTS['strawberry-pop']; PRODUCTS.greenPop = PRODUCTS['green-pop']; PRODUCTS.capsules = PRODUCTS['vitamin-c'];
+  PRODUCTS.pinkPop = PRODUCTS['strawberry-pop']; PRODUCTS.greenPop = PRODUCTS['green-pop']; PRODUCTS.mangoPop = PRODUCTS['vitamin-c']; PRODUCTS.capsules = PRODUCTS['swiss-capsules'];
   var KINDS = ['lollipop', 'capsule', 'gummy'];
   // the colour a product gets when none is given, per kind
   var DEFAULT_COLOR = { lollipop: '#FF1493', capsule: '#F2E8CF', gummy: '#1FA453' };
-  // { kind, color }: kind 'lollipop' (the default) | 'capsule' | 'gummy'
+  // { kind, color, look, stick }: kind 'lollipop' (the default) | 'capsule' | 'gummy'; a lollipop's look 'classic'
+  // (the default) | 'frost', and for 'frost' its stick's colour (null: the red tube)
   function normProduct(p) {
     var k = p.kind === 'gummy' || p.kind === 'capsule' ? p.kind : 'lollipop';
-    return { kind: k, color: p.color || DEFAULT_COLOR[k] };
+    var look = k === 'lollipop' ? lookName(p.look) : 'classic';
+    return { kind: k, color: p.color || DEFAULT_COLOR[k], look: look, stick: look === 'frost' && p.stick ? p.stick : null };
   }
 
   function build(T, mount, opts) {
@@ -3460,7 +3617,7 @@
           keys.forEach(function (k, i) {
             queueUpload(gpu[k], i < keys.length - 1 ? null : function () {
               keys.forEach(function (kk) { assets.tex[kk] = gpu[kk]; });
-              if (mats.lolly) applyLollipopAssets(mats.lolly, assets);
+              eachLolly(function (m) { applyLollipopAssets(m, assets); });
               res(true);
             });
           });
@@ -3470,11 +3627,14 @@
 
     // One material set per kind, kept for this renderer's lifetime and recoloured on reuse: swapping
     // back and forth never recompiles a shader, and the kind not on show can be compiled at idle.
-    var mats = { lolly: null, gummy: null, capsule: null };
-    function lollyMats(hex) {
-      if (!mats.lolly) mats.lolly = lollipopMaterials(T, preset, hex, assets);
-      else recolor(mats.lolly.candy, hex);
-      return mats.lolly;
+    var mats = { lolly: {}, gummy: null, capsule: null };   // lolly: one set per look ('classic', 'frost')
+    function eachLolly(fn) { Object.keys(mats.lolly).forEach(function (k) { fn(mats.lolly[k]); }); }
+    function lollyMats(hex, look, stickHex) {
+      look = lookName(look);
+      var m = mats.lolly[look];
+      if (!m) m = mats.lolly[look] = lollipopMaterials(T, preset, hex, assets, look, stickHex);
+      else { recolor(m.candy, hex); if (m.tube) recolor(m.stick, stickHex || TUBE.color); }
+      return m;
     }
     function gummyMat(hex) {
       if (!mats.gummy) mats.gummy = gummyMaterial(T, hex, assets);
@@ -3489,9 +3649,15 @@
     function recolor(m, hex) {
       m.userData.gloTween = (m.userData.gloTween || 0) + 1;   // stop any colour tween still running on it
       m.color.set(hex);
+      tintOf(m);
+    }
+    // everything a material derives from its colour: its glow, a jewel's depth colour, the frosting's sheen
+    function tintOf(m) {
       if (m.emissive) m.emissive.copy(m.color);
       if (m.attenuationColor) m.attenuationColor.copy(m.color);
+      if (m.userData.gloSheenMix != null && m.sheenColor) m.sheenColor.copy(m.color).lerp(WHITE, m.userData.gloSheenMix);
     }
+    var WHITE = new T.Color(0xffffff);
     function modelFor(p) {
       var m;
       if (p.kind === 'gummy') {
@@ -3501,7 +3667,7 @@
       } else if (p.kind === 'capsule') {
         m = buildCapsules(T, capsuleMats(p.color), { ground: groundOn });
       } else {
-        m = buildLollipop(T, lollyMats(p.color), { tilt: tilt });
+        m = buildLollipop(T, lollyMats(p.color, p.look, p.stick), { tilt: tilt, look: p.look });
       }
       m.userData.kind = p.kind;
       return m;
@@ -3565,8 +3731,7 @@
         if (mat.userData.gloTween !== id) return;
         var e = easeInOut(k);
         mat.color.copy(from).lerp(to, e);
-        if (mat.emissive) mat.emissive.copy(mat.color);
-        if (mat.attenuationColor) mat.attenuationColor.copy(mat.color);
+        tintOf(mat);
       });
     }
 
@@ -3578,17 +3743,20 @@
       isBusy: function () { return swapping; }
     });
 
-    // A product of the same kind recolours in place (the pink and the green pop are one shape); another kind
-    // plays the swap (spin out, pop in).
+    // A product of the same kind and look recolours in place (the pops are one shape); another kind, or the same
+    // pop in its other look (another head, another stick), plays the swap (spin out, pop in).
     function setProduct(p0, o) {
       var p = Object.assign({}, product, p0 || {});
       // a new kind without a colour of its own takes its default (never the old product's colour)
       if (!(p0 && p0.color) && normProduct(p).kind !== product.kind) delete p.color;
+      if (p0 && p0.look && !('stick' in p0)) delete p.stick;   // a look named without a stick takes that look's own
       p = normProduct(p);
       var ms = ((o && o.duration) || 0.9) * 1000;
       if (swapping) { queued = [p, o]; return; }
-      if (p.kind === product.kind) {
+      if (p.kind === product.kind && p.look === product.look) {
         if (p.color !== product.color) lerpMatColor(model.userData.mat, p.color, ms * 0.8);
+        var lm = model.userData.mats;
+        if (lm && lm.tube && p.stick !== product.stick) lerpMatColor(lm.stick, p.stick || TUBE.color, ms * 0.8);
         product = p;
         return;
       }
@@ -3640,11 +3808,16 @@
       if (swapping || paused || !onScreen || document.hidden) { ric(warmOther, 4000); return; }
       warmed = true;
       var todo = kinds.filter(function (k) { return k !== product.kind; });
+      // the pop's other look, when the page may switch to it (opts.looks): its two materials, and its geometry + bake
+      (Array.isArray(opts.looks) ? opts.looks : []).map(lookName).forEach(function (lk) {
+        if (!(product.kind === 'lollipop' && product.look === lk) && todo.indexOf('look:' + lk) < 0) todo.push('look:' + lk);
+      });
       (function next() {
         if (!alive || !todo.length) return;
         if (swapping || paused || !onScreen || document.hidden) { ric(next, 2000); return; }
         var k = todo.shift(), list;
-        if (k === 'lollipop') { var s = mats.lolly || lollyMats(DEFAULT_COLOR.lollipop); list = [s.candy, s.stick]; }
+        if (k.indexOf('look:') === 0) { var lk = k.slice(5), sl = mats.lolly[lk] || lollyMats(DEFAULT_COLOR.lollipop, lk, null); list = [sl.candy, sl.stick]; lollipopArrays(T, lk); }
+        else if (k === 'lollipop') { var s = mats.lolly[product.look] || mats.lolly.classic || lollyMats(DEFAULT_COLOR.lollipop, 'classic', null); list = [s.candy, s.stick]; }
         else if (k === 'capsule') { var cs = mats.capsule || capsuleMats(DEFAULT_COLOR.capsule); list = [cs.shell, cs.ground]; }
         else list = [mats.gummy || gummyMat(DEFAULT_COLOR.gummy)];
         var tmp = new T.Scene(), geo = new T.BufferGeometry();
@@ -3660,11 +3833,13 @@
     // (measured once per panorama on the CPU) x pi x envMapIntensity, plus the sun's irradiance / 4.
     // A few multiplies per frame, so a relight, an HDRI upgrade or a page's own tweaks are always in.
     function syncLollipopMean() {
-      var c = mats.lolly && mats.lolly.candy, u = c && c._glo && c._glo.gloMean;
-      if (!u) return;
-      var m = env.mean || [0.5, 0.5, 0.5], k = Math.PI * (c.envMapIntensity == null ? 1 : c.envMapIntensity);
-      var s = rig.sun, si = s.intensity / 4;
-      u.value.set(m[0] * k + s.color.r * si, m[1] * k + s.color.g * si, m[2] * k + s.color.b * si);
+      var m = env.mean || [0.5, 0.5, 0.5], s = rig.sun, si = s.intensity / 4;
+      eachLolly(function (L) {
+        var c = L.candy, u = c._glo && c._glo.gloMean;
+        if (!u) return;
+        var k = Math.PI * (c.envMapIntensity == null ? 1 : c.envMapIntensity);
+        u.value.set(m[0] * k + s.color.r * si, m[1] * k + s.color.g * si, m[2] * k + s.color.b * si);
+      });
     }
     // per-frame model hooks (the capsules' contact shadows follow the sun, the spin and a rocking capsule)
     function syncModel() {
@@ -3761,8 +3936,8 @@
         Object.keys(u).forEach(function (k) { var v = u[k] && u[k].value; if (v && v.isTexture) forgetDeadGL(v); });
       }
       scene.traverse(function (o) { forgetDeadGL(o); forgetDeadGL(o.geometry); [].concat(o.material || []).forEach(forgetMat); });
-      [mats.lolly && mats.lolly.candy, mats.lolly && mats.lolly.stick, mats.gummy,
-        mats.capsule && mats.capsule.shell, mats.capsule && mats.capsule.ground].forEach(forgetMat);
+      eachLolly(function (L) { forgetMat(L.candy); forgetMat(L.stick); });
+      [mats.gummy, mats.capsule && mats.capsule.shell, mats.capsule && mats.capsule.ground].forEach(forgetMat);
       texClones.forEach(forgetDeadGL);
       ['black', 'flat', 'white', 'grey'].forEach(function (k) { forgetDeadGL(assets.ph[k]); });
       env.restore(); rig.restore();
@@ -3799,7 +3974,7 @@
         ix.dispose();
         disposeModel(model);
         if (incoming && incoming !== model) disposeModel(incoming);
-        if (mats.lolly) { mats.lolly.candy.dispose(); mats.lolly.stick.dispose(); }
+        eachLolly(function (L) { L.candy.dispose(); L.stick.dispose(); });
         if (mats.gummy) mats.gummy.dispose();
         if (mats.capsule) { mats.capsule.shell.dispose(); mats.capsule.ground.dispose(); }
         texClones.forEach(function (t) { t.dispose(); });
@@ -3818,7 +3993,9 @@
 
   window.GloCandy = {
     create: create, loadThree: loadThree, THREE_URL: THREE_URL, ASSET_BASE: ASSET_BASE,
-    PRODUCTS: PRODUCTS,                     // 'strawberry-pop' | 'green-pop' | 'vitamin-c' (+ pinkPop, greenPop, capsules): frozen
+    PRODUCTS: PRODUCTS,                     // 'strawberry-pop' | 'green-pop' | 'vitamin-c' (+ pinkPop, greenPop, mangoPop; capsules, shelved): frozen
+    LOOKS: ['classic', 'frost'],            // a lollipop's look: setProduct({ look: 'frost', color, stick })
+    RIBS: Object.keys(RIBS), ribs: setRibs, // the frosted pop's ribs: ribs('even' | 'random') for every pop on the page; ribs() reads it
     ENVIRONMENT_NAMES: ['beach', 'golden', 'studio', 'snow'],
     kinds: KINDS.slice(),                   // what create() / setProduct() can draw
     supports: function (kind) { return KINDS.indexOf(kind) >= 0; },
@@ -3835,7 +4012,7 @@
       PRESETS: PRESETS, SUGAR: SUGAR, CAPSULE: CAPSULE, CAPSULE_LAYOUT: CAPSULE_LAYOUT, GROUND_SHADE: GROUND_SHADE,
       GUMMY_GEO: GUMMY_GEO,
       stats: function () {                  // QA: one-off costs and what the idle jobs have prepared
-        var st = lollyCache ? { aoMs: lollyCache.ms, ballVerts: lollyCache.ball.position.length / 3 } : {};
+        var lc = lollyCache.classic || lollyCache.frost, st = lc ? { aoMs: lc.ms, ballVerts: lc.ball.position.length / 3, looks: Object.keys(lollyCache) } : {};
         st.capsuleGeo = CAPSULE_GEO ? { done: CAPSULE_GEO.done, ms: Math.round(CAPSULE_GEO.ms) } : null;
         st.gummyGeo = Object.keys(GUMMY_GEO).map(function (k) { var J = GUMMY_GEO[k]; return { N: +k, done: J.done, ms: Math.round(J.ms) }; });
         st.sugar = SUGAR.real ? 'cc0' : SUGAR.real === false ? 'cc0 failed' : SUGAR.realJ ? 'cc0 processing' : SUGAR.realP ? 'cc0 decoding' : SUGAR.proc ? 'procedural' : 'not started';

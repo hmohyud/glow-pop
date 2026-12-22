@@ -1,0 +1,46 @@
+  <!-- ═══════════ 9 · THE CAPSULES: Liposomal Vitamin C, made in Switzerland (Cabana Nº 3, coming soon) ═══════════
+       Swiss all year round, set in the International Typographic Style; its look, its tokens and the poster's motion
+       live in site/swiss.css. On phones the postcard comes right after the headline; from 1024px it stands beside the
+       copy. The facts are a numbered table under the Swiss flag. The poster (.alps-scene) is a moving Swiss travel
+       poster in layers of hand-made SVG (site/assets/swiss/, one set per season); what moves is its own box, moved by
+       transform and opacity only; it rests off screen (.is-offscreen) and stands still with reduced motion. -->
+  <section class="alps" id="capsules" aria-labelledby="alps-title">
+    <div class="wrap alps__grid">
+      <p class="eyebrow" data-reveal><i data-lucide="mountain-snow" aria-hidden="true"></i><span>Cabana N<span class="ord">o</span> 3 · Coming soon</span></p>
+      <h2 class="alps__title" id="alps-title" data-reveal>Liposomal <em>Vitamin C.</em></h2>
+      <figure class="postcard postcard--alps alps__visual" id="capsulesVisual" data-reveal>
+        <div class="postcard__card">
+          <div class="alps-scene" data-scene="alps" aria-hidden="true">
+            <!-- the poster, back to front: the sky, the sun, the far range and the peak · three clouds · the cable car · the hills,
+                 the viaduct, the village and the lake · the train (and its reflection) · glints, smoke · the parapet and its still
+                 life · the flag. The art is in site/assets/swiss/ (one set per season); everything here moves by transform or opacity -->
+            <i class="as-l as-back"></i>
+            <i class="as-cloud as-cloud--a"></i><i class="as-cloud as-cloud--b"></i><i class="as-cloud as-cloud--c"></i>
+            <i class="as-cab"><i></i></i>
+            <i class="as-l as-mid"></i>
+            <i class="as-rail"><i class="as-train"></i></i><i class="as-rail as-rail--refl"><i class="as-train"></i></i>
+            <i class="as-glints"><i style="left:16.5%;top:70.4%;width:1.25%;height:0.24%;animation-delay:0s"></i><i style="left:22%;top:72.6%;width:1.75%;height:0.24%;animation-delay:-0.9s"></i><i style="left:14.75%;top:75.2%;width:1.5%;height:0.24%;animation-delay:-1.7s"></i><i style="left:20%;top:78%;width:2.25%;height:0.24%;animation-delay:-2.4s"></i><i style="left:24.5%;top:80.6%;width:1.75%;height:0.24%;animation-delay:-0.4s"></i><i style="left:17.25%;top:82.2%;width:2.5%;height:0.24%;animation-delay:-3.1s"></i></i>
+            <i class="as-smoke"><i style="left:84.688%;top:60.5%;width:1.125%;height:0.9%;transform:translate(0.0%,0.0%) scale(0.6);opacity:0.7;animation-delay:0s"></i><i style="left:84.688%;top:60.5%;width:1.125%;height:0.9%;transform:translate(44.4%,-122.2%) scale(0.9);opacity:0.5;animation-delay:-2.6s"></i><i style="left:84.688%;top:60.5%;width:1.125%;height:0.9%;transform:translate(100.0%,-255.6%) scale(1.25);opacity:0.3;animation-delay:-5.2s"></i></i>
+            <i class="as-l as-front"></i>
+            <i class="as-flag"><i class="as-fl" style="transform-origin:0% 50%;clip-path:inset(-30% calc(91.66666666666667% - .5px) -30% 0);transform:translateY(0.48%) skewY(2.55deg)"><b class="as-fl__sh" style="left:0;width:calc(8.3333% + 0.5px);opacity:0.040"><b style="opacity:0.783"></b></b></i><i class="as-fl" style="transform-origin:8.3333% 50%;clip-path:inset(-30% calc(83.33333333333333% - .5px) -30% calc(8.333333333333334% - .5px));transform:translateY(0.85%) skewY(1.73deg)"><b class="as-fl__sh" style="left:calc(8.3333% - .5px);width:calc(8.3333% + 1px);opacity:0.048"><b style="opacity:0.692"></b></b></i><i class="as-fl" style="transform-origin:16.6667% 50%;clip-path:inset(-30% calc(75% - .5px) -30% calc(16.666666666666668% - .5px));transform:translateY(1.10%) skewY(-0.81deg)"><b class="as-fl__sh" style="left:calc(16.6667% - .5px);width:calc(8.3333% + 1px);opacity:0.056"><b style="opacity:0.410"></b></b></i><i class="as-fl" style="transform-origin:25% 50%;clip-path:inset(-30% calc(66.66666666666666% - .5px) -30% calc(25% - .5px));transform:translateY(0.98%) skewY(-4.24deg)"><b class="as-fl__sh" style="left:calc(25% - .5px);width:calc(8.3333% + 1px);opacity:0.065"><b style="opacity:0.029"></b></b></i><i class="as-fl" style="transform-origin:33.3333% 50%;clip-path:inset(-30% calc(58.333333333333336% - .5px) -30% calc(33.333333333333336% - .5px));transform:translateY(0.36%) skewY(-7.46deg)"><b class="as-fl__sh" style="left:calc(33.3333% - .5px);width:calc(8.3333% + 1px);opacity:0.073"><b style="opacity:0.000"></b></b></i><i class="as-fl" style="transform-origin:41.6667% 50%;clip-path:inset(-30% calc(50% - .5px) -30% calc(41.666666666666664% - .5px));transform:translateY(-0.73%) skewY(-9.28deg)"><b class="as-fl__sh" style="left:calc(41.6667% - .5px);width:calc(8.3333% + 1px);opacity:0.081"><b style="opacity:0.000"></b></b></i><i class="as-fl" style="transform-origin:50% 50%;clip-path:inset(-30% calc(41.666666666666664% - .5px) -30% calc(50% - .5px));transform:translateY(-2.09%) skewY(-8.80deg)"><b class="as-fl__sh" style="left:calc(50% - .5px);width:calc(8.3333% + 1px);opacity:0.089"><b style="opacity:0.000"></b></b></i><i class="as-fl" style="transform-origin:58.3333% 50%;clip-path:inset(-30% calc(33.33333333333333% - .5px) -30% calc(58.333333333333336% - .5px));transform:translateY(-3.38%) skewY(-5.59deg)"><b class="as-fl__sh" style="left:calc(58.3333% - .5px);width:calc(8.3333% + 1px);opacity:0.097"><b style="opacity:0.000"></b></b></i><i class="as-fl" style="transform-origin:66.6667% 50%;clip-path:inset(-30% calc(25% - .5px) -30% calc(66.66666666666667% - .5px));transform:translateY(-4.19%) skewY(0.08deg)"><b class="as-fl__sh" style="left:calc(66.6667% - .5px);width:calc(8.3333% + 1px);opacity:0.105"><b style="opacity:0.509"></b></b></i><i class="as-fl" style="transform-origin:75% 50%;clip-path:inset(-30% calc(16.66666666666667% - .5px) -30% calc(75% - .5px));transform:translateY(-4.18%) skewY(7.09deg)"><b class="as-fl__sh" style="left:calc(75% - .5px);width:calc(8.3333% + 1px);opacity:0.114"><b style="opacity:1.000"></b></b></i><i class="as-fl" style="transform-origin:83.3333% 50%;clip-path:inset(-30% calc(8.333333333333329% - .5px) -30% calc(83.33333333333333% - .5px));transform:translateY(-3.15%) skewY(13.65deg)"><b class="as-fl__sh" style="left:calc(83.3333% - .5px);width:calc(8.3333% + 1px);opacity:0.122"><b style="opacity:1.000"></b></b></i><i class="as-fl" style="transform-origin:91.6667% 50%;clip-path:inset(-30% -10% -30% calc(91.66666666666667% - .5px));transform:translateY(-1.12%) skewY(18.02deg)"><b class="as-fl__sh" style="left:calc(91.6667% - .5px);width:calc(8.3333% + 1px);opacity:0.130"><b style="opacity:1.000"></b></b></i></i>
+          </div>
+          <figcaption class="postcard__caption"><em>Greetings from the Alps</em><span>Cabana N<span class="ord">o</span> 3 · concept</span></figcaption>
+        </div>
+      </figure>
+      <p class="lede" data-reveal>Liposomal vitamin C in simple ivory capsules, made in Switzerland. The third cabana opens soon.</p>
+      <p class="swiss-badge" data-reveal><svg class="swiss-badge__flag" aria-hidden="true" focusable="false"><use href="#o-swiss"/></svg><span>Made in Switzerland</span></p>
+      <dl class="alps__facts" data-reveal>
+        <div><dt>Form</dt><dd>Liposomal vitamin C</dd></div>
+        <div><dt>Capsules</dt><dd>Ivory, <span class="nw">two-piece</span></dd></div>
+        <div><dt>Vitamin C</dt><dd><span class="ph">XX</span> mg a&nbsp;capsule</dd></div>
+        <div><dt>Per pack</dt><dd><span class="ph">XX</span> capsules</dd></div>
+        <div><dt>Price</dt><dd>$<span class="ph">XX</span></dd></div>
+        <div><dt>Launch</dt><dd><span class="ph">date</span></dd></div>
+      </dl>
+      <div class="alps__ctas" data-reveal>
+        <a class="btn" href="#waitlist" data-waitlist="vitamin-c"><i data-lucide="bell" aria-hidden="true"></i><span>Join the list</span></a>
+        <a class="btn btn--ghost" href="#cabanas" data-pick="vitamin-c">Visit its cabana</a>
+      </div>
+    </div>
+  </section>
+

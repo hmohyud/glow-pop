@@ -1,0 +1,41 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Model Pops — the pool is uncorked (spill.css, with site/spill.js)
+   · .spout: a short brass spout under the pool's lower edge, with a cork in it (.cork), made by spill.js at the top
+     of the club section. The first scroll that shows it works the cork loose (.is-loose); it pops (.is-free: from
+     then on spill.js moves it over the page) and the pool runs out.
+   · .spill: the water that has left the pool, drawn on one canvas over the page, only while there is some.
+   Neither takes pointer events; neither is printed.
+   ═══════════════════════════════════════════════════════════════════════════ */
+/* (absolute, at the top of the page: spill.js gives it the window's height and, each frame, slides it to where the window
+   is. So it scrolls with the page between frames, as the riding pop's sheet does, and cannot trail the spout.) */
+.spill { position: absolute; left: 0; top: 0; z-index: 38; display: none; width: 100%; pointer-events: none; will-change: transform; }
+
+.spout {
+  --sc: 1;
+  position: absolute; left: 50%; top: 0; z-index: 3; width: 72px; height: 52px; margin-left: -36px;
+  transform: scale(var(--sc)); transform-origin: 50% 0; pointer-events: none;
+  filter: drop-shadow(4px 6px 5px rgba(74, 13, 46, .2));
+}
+.spout canvas { display: block; }
+/* two layers, the cork between them: behind it the far half of the mouth's rim and the dark of the pipe (.spout__bore), in
+   front of it the near half of the rim and the rest of the brass (.spout__body) */
+.spout__body, .spout__bore { position: absolute; left: 0; top: 0; }
+/* the cork: its narrow end up the spout, behind the bead of the mouth */
+.cork { position: absolute; left: 20px; top: 31px; width: 32px; height: 40px; transform-origin: 50% 30%; }
+.cork.is-loose { animation: cork-loose .42s cubic-bezier(.3, 0, .7, 1) forwards; }
+@keyframes cork-loose {
+  0% { transform: translateY(0) rotate(0); }
+  18% { transform: translateY(1px) rotate(-3deg); }
+  36% { transform: translateY(2px) rotate(3.5deg); }
+  54% { transform: translateY(3.5px) rotate(-4.5deg); }
+  72% { transform: translateY(5px) rotate(5deg); }
+  88% { transform: translateY(7px) rotate(-3deg); }
+  100% { transform: translateY(9px) rotate(1deg); }
+}
+/* popped: a thing of the page now (absolute, in page coordinates), moved by spill.js (its centre at the transform's point) */
+.cork.is-free {
+  position: absolute; left: 0; top: 0; z-index: 39; margin: -20px 0 0 -16px; transform-origin: 50% 50%; animation: none;
+  pointer-events: none; will-change: transform; filter: drop-shadow(3px 6px 5px rgba(74, 13, 46, .2));
+}
+
+@media print { .spill, .spout, .cork { display: none !important; } }

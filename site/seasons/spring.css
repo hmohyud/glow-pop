@@ -30,8 +30,6 @@ html[data-season="spring"] {
 }
 
 /* the Sun Index: a lemon sun on a mimosa-gold ring, its path gilded in the same gold */
-html[data-season="spring"] .sun__disc { background: var(--sun); }
-html[data-season="spring"] .sunindex__arc .done { stroke: #E2AA14; }
 
 /* reduced motion (the particle canvas never starts): the same petals, as one still picture resting on the pool by
    the top-right corner, clear of the headline. Only once the page is up, and only while there is no canvas */

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Model Pops · Design archive</title>
-<meta name="description" content="Model Pops: the seasonal versions of the site and the archived design proposals.">
+<meta name="description" content="Model Pops: the site (summer, all year round), its shelved seasonal editions and the archived design proposals.">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Model Pops · Design archive">
@@ -66,8 +66,8 @@
   <h1>Model Pops · Design archive</h1>
 
   <section aria-labelledby="seasons-title">
-    <h2 id="seasons-title">The Model Pops site, by season</h2>
-    <p class="note">One version of the site for each season, so it never looks out of date. The site picks the season from each visitor’s own date; open any season here.</p>
+    <h2 id="seasons-title">The Model Pops site, and its seasonal editions</h2>
+    <p class="note">The site is summer all year round. The spring, autumn and winter editions are kept here on the shelf: open any of them to see it.</p>
     <div class="grid" id="seasons">
       <!-- rendered below; without JS these plain links still work -->
       <a class="card" href="../index.html?season=spring"><div class="meta"><span class="name">Spring</span></div></a>
@@ -84,17 +84,16 @@
   </section>
 </main>
 <script>
-  // The seasons, in the year's order. The live one is today's, by the same rule as the site (northern hemisphere,
-  // meteorological: Mar–May spring, Jun–Aug summer, Sep–Nov autumn, Dec–Feb winter).
+  // The seasons, in the year's order. The live one is summer, whatever the date (the client, 2026-12-19); the others
+  // are shelved editions the site still opens with ?season=<name>.
   // [id, name, months, palette (also the placeholder's colours: glow, top, bottom)]
   var SEASONS = [
-    ['spring', 'Spring', 'March to May · in bloom', ['#FFFDFB', '#F7E9E1', '#EEF7F0', '#FFDF5E', '#FF1493']],
-    ['summer', 'Summer', 'June to August · the Riviera', ['#FFFDF8', '#5DD6E8', '#1D9BD1', '#F5E6D0', '#FF1493']],
-    ['autumn', 'Autumn', 'September to November · golden hour', ['#FFFBF4', '#F2DEC6', '#D9822B', '#5B2342', '#FF1493']],
-    ['winter', 'Winter', 'December to February · après-ski', ['#FBFDFF', '#EBF2F8', '#8EC5E6', '#FFE08A', '#FF1493']]
+    ['spring', 'Spring', 'On the shelf · in bloom', ['#FFFDFB', '#F7E9E1', '#EEF7F0', '#FFDF5E', '#FF1493']],
+    ['summer', 'Summer', 'All year round · the Riviera', ['#FFFDF8', '#5DD6E8', '#1D9BD1', '#F5E6D0', '#FF1493']],
+    ['autumn', 'Autumn', 'On the shelf · golden hour', ['#FFFBF4', '#F2DEC6', '#D9822B', '#5B2342', '#FF1493']],
+    ['winter', 'Winter', 'On the shelf · après-ski', ['#FBFDFF', '#EBF2F8', '#8EC5E6', '#FFE08A', '#FF1493']]
   ];
-  var MONTHS = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
-  var live = MONTHS[new Date().getMonth()];
+  var live = 'summer';
   // the seasons whose thumbnails are in designs/thumbs/<season>/ (desktop-00.webp, mobile-00.webp): add each one here
   // once it is made; until then its placeholder shows and nothing is requested
   var THUMBS = ['spring', 'summer', 'autumn', 'winter'];

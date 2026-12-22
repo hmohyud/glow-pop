@@ -3,7 +3,7 @@
    Classic script (works from file:// and over http). No build step.
 
     0 · utilities                     8 · amenities (flip cards)
-    1 · data (PRODUCTS)               9 · the Sun Index
+    1 · data (PRODUCTS)               9 · (the Sun Index: shelved)
     1½ · the season (MP_SEASONS)     10 · shop menu + waitlist
     2 · icons                        11 · FAQ accordion
     3 · water engine (the one WebGL canvas)
@@ -38,168 +38,214 @@
      chip, shop bar, theme tokens, water tint, 3D candy, the menu (every available product, its signatures in
      BUNDLES) and the waitlist (every product still to open) all read from here. status: 'available' (on the
      menu; its cabana open to visit) or 'coming-soon' (on the waitlist; its cabana roped shut, with a tag).
-     Adding a product = adding one object. NEVER invent facts: every fact below comes from the client (the new
-     Collagen Boost label, the green pop's back-panel proof and their messages of 2026-11-20 and 2026-11-21);
-     anything not confirmed is a PH() placeholder (a dashed underline tagged TBD).
+     Adding a product = adding one object. NEVER invent facts: every fact below comes from the client (the printed
+     Collagen Boost label and wrapper, the green pop's back-panel proof and their messages of 2026-11-20,
+     2026-11-21 and 2026-12-19); what is not known is said to be still to come, never guessed.
      · Theme tokens: each colour is applied as var(--<id>-<token>, <hex>), so a season file (or swiss.css) can
        restyle any product in CSS alone (e.g. html[data-season="autumn"] { --strawberry-pop-stripe: #C2185B; }).
        Tokens: accent, deep, btn (white text on it: AA), text (small text on white: AA), display (big
        italic accents), tint, soft, stripe (awning and cabana stripes), trim (cabana piping and flag).
      · Copy may use {{key}}: the season's copy[key] (e.g. "Strawberry, {{spot}}" → "Strawberry, poolside").
-     · candy: what the 3D library draws ({ kind, color }), from its own presets (GloCandy.PRODUCTS)
-       when it has them, so the page and the 3D agree; cabana.still is the drawn stand-in's shading.
+     · candy: what the 3D library draws ({ kind, color }, and frost: { color, stick } for the pop's frosted look:
+       see POP LOOK in module 5), from its own presets (GloCandy.PRODUCTS) when it has them, so the page and the 3D
+       agree; cabana.still (and frostStill) is the drawn stand-in's shading.
      · label: the facts drawer. rows are [name, amount, %DV, class] in the printed order; class 'top' (calories),
        'in' / 'in2' (indented), 'bar' (a heavy rule above). The label print in #sugar (index.html) is the same
        Collagen Boost label, set by hand: site/_qa/check-facts.mjs keeps the two in step.              */
-  var PH = function (s) { return '<span class="ph">' + s + '</span>'; };
   var NO = 'N<span class="ord">o</span>';   // a proper numero: N and a raised, underlined o
   var PRESET = (window.GloCandy && window.GloCandy.PRODUCTS) || {};
-  var preset = function (k, hex) { return PRESET[k] && /^#[0-9a-f]{6}$/i.test(PRESET[k].color || '') ? PRESET[k].color : hex; };
-  // The green pop's name is not final: rename it HERE. Every mention on the page is drawn from it (the
-  // [data-name="green-pop"] spans in index.html and in the season copy are refilled from this at boot).
-  var GREEN = 'Green Veggies';
-  // The green pop's colour: the 3D library's own (GloCandy.PRODUCTS['green-pop'], the approved pop in the green
-  // of its pack art), the same hex when the library is missing. One source: the 3D pop, the water's tint and the
-  // drawn stand-in all take it from here.
+  var HEX = /^#[0-9a-f]{6}$/i;
+  var preset = function (k, hex) { return PRESET[k] && HEX.test(PRESET[k].color || '') ? PRESET[k].color : hex; };
+  // a pop's FROST look (the pop as it is made now: see POP LOOK below): its ball colour and its stick, from the 3D
+  // library's own presets when it has them (so the page and the 3D agree), else these
+  var frost = function (k, color, stick) {
+    var f = PRESET[k] && PRESET[k].frost;
+    return { color: f && HEX.test(f.color || '') ? f.color : color, stick: f && HEX.test(f.stick || '') ? f.stick : stick };
+  };
+  // The green pop's name: its label's ("Green Superfood Lollipops"). Rename it HERE: every mention on the page is
+  // drawn from it (the [data-name="green-pop"] spans in index.html and in the season copy are refilled at boot).
+  var GREEN = 'Green Superfood';
+  // The green pop's colour: the 3D library's own (GloCandy.PRODUCTS['green-pop'], the pop in the green of its pack
+  // art), the same hex when the library is missing. One source: the 3D pop, the water's tint and the drawn stand-in.
   var GREEN_POP = preset('green-pop', '#2A9500');
+  // The Vitamin C pop: mango, "a little peach-colored" (the client, 2026-12-19). A stand-in colour until it is seen.
+  var MANGO_POP = preset('vitamin-c', '#FF9E63');
+  // ONE PRICE: a pouch of ten pops (the client, 2026-12-19: "pack of 10 for $19.95"), one to three pouches at a time.
+  // No bundle saving and no subscription are known, so none is offered: add them here when they are.
+  var PRICE = 19.95;
+  var usd = function (n) { return '$' + n.toFixed(2); };
   // The Collagen Boost label's warning, verbatim
   var WARNING = 'WARNING: Biotin may interfere with certain laboratory test results. If you are pregnant, nursing, taking medication, have a medical condition, or are scheduled for lab tests, consult your healthcare practitioner before use. CHOKING HAZARD: Small parts. Not for children under 3 years of age. KEEP OUT OF REACH OF CHILDREN.';
+  // The green pop's, verbatim
+  var GREEN_WARNING = 'CAUTION: Small objects such as hard or soft candies may inadvertently become lodged in the throat. NOT SAFE FOR PETS.';
   var VEGGIES = 'Spirulina, broccoli, spinach, green cabbage, wheatgrass, kale, cauliflower, celery, white onion, zucchini, garlic, red cabbage, red onion, carrot, cayenne pepper, shiitake mushroom, sweet potato, green onion.';
   var PRODUCTS = [
     {
-      // Available now. The NEW label: four actives per pop (collagen peptides 500 mg, hyaluronic acid 10 mg,
-      // vitamin C 60 mg, biotin = vitamin B7 5,000 mcg), 16 calories, 0 g sugar (isomalt is its sugar alcohol).
-      // From the old pack, still standing: 15 g a pop, 10 pops to a bag.
+      // Available now. The printed label (the pouch's back panel and the single wrapper, 2026-12-19): 1 lollipop is
+      // 10 g (net wt 0.35 oz), 10 to a pouch (net wt 3.53 oz, 100 g); four actives per pop (collagen peptides 500 mg,
+      // hyaluronic acid 10 mg, vitamin C 60 mg, biotin = vitamin B7 5,000 mcg), 16 calories, 0 g sugar (isomalt is
+      // its sugar alcohol); suggested use: 1 lollipop daily. The wrapper's front: "Skin · Hair · Nails · No sugar
+      // added · Delicious taste"; its claims: GMO Free, Sugar Free, Zinc Free, Gluten Free.
       id: 'strawberry-pop', name: 'Collagen Boost', flavor: 'Strawberry', status: 'available', no: 1,
-      short: 'Collagen Boost', statusLabel: 'Available now', bag: '10 pops per bag',
-      candy: { kind: 'lollipop', color: preset('pinkPop', '#FF1493') },
+      short: 'Collagen Boost', statusLabel: 'Available now', bag: '10 pops per pouch',
+      candy: { kind: 'lollipop', color: preset('pinkPop', '#FF1493'), frost: frost('strawberry-pop', '#EF4F76', '#DC1F2B') },
       theme: { accent: '#FF1493', deep: '#7A1B4D', btn: '#E0007C', text: '#BF0068', display: '#E0007C', tint: '#FFE4F1', soft: '#FFB8DA', stripe: '#FF1493', trim: '#B5005E' },
-      cabana: { room: '#FCE4EF', room2: '#E8B4CB', still: ['#FF8CC6', '#FF1493', '#A3005A'] },
+      cabana: { room: '#FCE4EF', room2: '#E8B4CB', still: ['#FF8CC6', '#FF1493', '#A3005A'], frostStill: ['#FBC0CB', '#F3637F', '#C9405F'] },
       water: { deep: [0.10, 0.56, 0.80], shallow: [0.55, 0.89, 0.94], lagoon: 0 },
       copy: {
         heroEyebrow: 'Collagen Boost · Strawberry', heroCta: 'Shop Collagen Boost', heroHref: '#menu',
         heroLede: 'Collagen peptides, hyaluronic acid, vitamin C and biotin, in a really, really good strawberry lollipop, sweetened with isomalt and a touch of&nbsp;stevia.',
         heroProofs: '<li><i data-lucide="lollipop"></i><span><b>Sugar &amp; allulose free</b></span></li><li><i data-lucide="sparkles"></i><span><b>4</b> beauty actives</span></li><li><i data-lucide="flame"></i><span><b>16</b> calories</span></li>',
         heroCaption: '<span class="no" aria-hidden="true">' + NO + ' 1</span> Strawberry, {{spot}}', heroHint: '{{hintWater}} · tap the pop for a bite',
-        heroLabel: 'A glossy pink Model Pops Collagen Boost strawberry lollipop floating above the {{pool}}.',
+        heroLabel: 'A pink Model Pops Collagen Boost strawberry lollipop floating above the {{pool}}.',
         title: 'Collagen Boost, <em>Strawberry</em>',
         blurb: 'A sugar free strawberry beauty lollipop, sweetened with isomalt and stevia leaf, with 500&nbsp;mg of collagen peptides, hyaluronic acid, vitamin C and biotin in every pop.',
         // the client's own message, beside the label's "Sugar free": no allulose (never on the other products)
-        facts: [['Free from', 'Sugar &amp; allulose'], ['Each pop', '15&nbsp;g · 16&nbsp;calories'], ['Actives', '4 in every pop'], ['In the bag', '10 lollipops']],
-        cardCta: 'Shop Collagen Boost', cardHref: '#menu', note: 'Free shipping on every order',
-        barName: 'Collagen Boost', barNote: 'Sugar free · 10 per bag', barCta: 'Shop', barHref: '#menu',
+        facts: [['Free from', 'Sugar &amp; allulose'], ['Each pop', '10&nbsp;g · 16&nbsp;calories'], ['Actives', '4 in every pop'], ['In the pouch', '10 lollipops']],
+        cardCta: 'Shop Collagen Boost', cardHref: '#menu', note: usd(PRICE) + ' a pouch of ten',
+        barName: 'Collagen Boost', barNote: 'Sugar free · 10 per pouch', barCta: 'Shop', barHref: '#menu',
         pinNote: 'Shown for Collagen Boost strawberry pops.',
         ritualNote: 'Shown for Collagen Boost strawberry pops.'
       },
       label: {
         name: 'Collagen Boost label facts', meta: 'Sugar free · 16 calories · 4 actives per pop',
-        title: 'Collagen Boost', lines: ['Servings per container 1'], dv: true,
+        title: 'Collagen Boost', lines: ['Serving size 1 lollipop (10 g)', 'Servings per container 10'], dv: true,
         head: ['Amount per serving', '<span class="sr-only">Amount</span>', '% DV'],
         rows: [['Calories', '16', '', 'top'], ['Total Carbohydrate', '8 g', '3%'], ['Total Sugars', '0 g', '†', 'in'], ['Includes 0 g Added Sugars', '', '0%', 'in2'],
           ['Sugar Alcohol (Isomalt)', '8 g', '†', 'in'], ['Protein', '0.5 g', '1%'], ['Vitamin C (as Ascorbic Acid)', '60 mg', '67%', 'bar'],
           ['Biotin (Vitamin B7)', '5,000 mcg', '16,667%'], ['Hydrolyzed Collagen Peptides (Types I and III)', '500 mg', '†'], ['Hyaluronic Acid', '10 mg', '†']],
         foot: ['† Daily Value not established.'],
         ingredients: 'Isomalt, Hydrolyzed Collagen Peptides (Type I &amp; III), Ascorbic Acid, Hyaluronic Acid, Citric Acid, DL-Malic Acid, Natural Strawberry Flavor, Natural Color (Beet Root Powder), Stevia Leaf Extract, Lecithin.',
-        badges: ['GMO Free', 'Sugar Free', 'Gluten Free'],
-        known: [['Flavor', 'Strawberry'], ['Each pop', '15 g'], ['In the bag', '10 pops']],
+        use: 'As a dietary supplement, take 1 lollipop daily.',
+        badges: ['GMO Free', 'Sugar Free', 'Zinc Free', 'Gluten Free'],
+        known: [['On the front', 'Skin · Hair · Nails<a class="fn" href="#fda" aria-label="See the FDA statement">*</a> · No sugar added · Delicious taste'], ['What it is', 'Dietary supplement · Strawberry'], ['Each pop', '10 g (0.35 oz)'], ['In the pouch', '10 pops · 100 g (3.53 oz)'], ['Price', usd(PRICE) + ' a pouch']],
         warning: WARNING
       }
     },
     {
-      // Available now: it launches with Collagen Boost (the client, 2026-11-21: "they'll be released same time as
-      // the main lollipops"). The name is a working name (GREEN). A green veggie lollipop that "will also have
-      // electrolytes" (the client's words: never name or quantify them, and never state them as a fact beside the
-      // proof, which lists none: always "with electrolytes (details to come)"). Its facts are from the large bag's
-      // back-panel PROOF ("confirm before production"), so they are marked as such. No flavour and no colour are
-      // stated (unknown: the 3D pop is a stand-in in the green of its pack art). Its price, like Collagen Boost's,
-      // is a placeholder (the menu). bag and servings: the menu card's sub line.
+      // Available now, with Collagen Boost (the client, 2026-11-21). Its back-panel proof of 2026-12-19 (still marked
+      // "confirm before production"): Green Superfood Lollipops · no sugar added · delicious taste · dietary
+      // supplement · 10 lollipops; a serving is 2 lollipops (15 g), 5 servings per container; a 2010 mg whole veggies
+      // blend; six badges and a caution, all as printed. The client adds that its sugar alcohols are xylitol and
+      // erythritol. No flavour and no suggested use are stated: never a flavour, never a daily count for it. No
+      // photo of it exists either: the 3D pop is a stand-in in the green of its pack art.
       id: 'green-pop', name: GREEN, flavor: null, status: 'available', no: 2,
-      short: GREEN, statusLabel: 'Available now', still: 'green|veggie', bag: '60 pops per bag', servings: '30 servings',
-      candy: { kind: 'lollipop', color: GREEN_POP },
+      short: GREEN, statusLabel: 'Available now', still: 'green|veggie', bag: '10 pops per pouch', servings: '5 servings of two',
+      candy: { kind: 'lollipop', color: GREEN_POP, frost: frost('green-pop', '#4FA83A', '#F4F1EA') },
       theme: { accent: '#3DBE45', deep: '#0E4D35', btn: '#17803D', text: '#13723A', display: '#1B8A3E', tint: '#E9F8E3', soft: '#B5E7A4', stripe: '#4FC24A', trim: '#17773A' },
-      cabana: { room: '#E9F7E2', room2: '#B9E2A9', still: ['#B8EC69', GREEN_POP, '#1A7201'] },   // still: lit and shade = the pack art's rim and shadow
+      cabana: { room: '#E9F7E2', room2: '#B9E2A9', still: ['#B8EC69', GREEN_POP, '#1A7201'], frostStill: ['#BFE6A8', '#4FA83A', '#2C7A22'] },   // still: lit and shade = the pack art's rim and shadow
       water: { deep: [0.06, 0.52, 0.56], shallow: [0.55, 0.90, 0.82], lagoon: 1 },
       copy: {
         heroEyebrow: GREEN + ' · In a lollipop', heroCta: 'Shop ' + GREEN, heroHref: '#menu',
-        heroLede: 'A whole veggies blend, from spirulina and broccoli to spinach and kale, in a green lollipop with electrolytes (details ' + PH('to come') + '). Two pops a serving: 30 calories and 8&nbsp;g of fiber.',
-        heroProofs: '<li><i data-lucide="leafy-green"></i><span><b>Whole veggies</b> blend</span></li><li><i data-lucide="flame"></i><span><b>30</b> calories a serving</span></li><li><i data-lucide="lollipop"></i><span><b>60</b> pops a bag</span></li>',
+        heroLede: 'A whole veggies blend, from spirulina and broccoli to spinach and kale, in a green lollipop with no sugar added, sweetened with xylitol and erythritol. Two pops a serving: 30 calories and 8&nbsp;g of fiber.',
+        heroProofs: '<li><i data-lucide="leafy-green"></i><span><b>Whole veggies</b> blend</span></li><li><i data-lucide="wheat"></i><span><b>8&nbsp;g</b> fiber a serving</span></li><li><i data-lucide="flame"></i><span><b>30</b> calories a serving</span></li>',
         heroCaption: '<span class="no" aria-hidden="true">' + NO + ' 2</span> ' + GREEN + ', {{spot}}', heroHint: '{{hintWater}} · tap the pop for a bite',
-        heroLabel: 'A glossy green Model Pops ' + GREEN + ' lollipop floating above the {{pool}}.',
+        heroLabel: 'A green Model Pops ' + GREEN + ' lollipop floating above the {{pool}}.',
         title: GREEN + ', <em>in a lollipop</em>',
-        blurb: 'A green veggie lollipop, with electrolytes (details ' + PH('to come') + '). Its label proof lists a 2010&nbsp;mg whole veggies blend, 30 calories, 8&nbsp;g of fiber, 0&nbsp;g sugar and 5&nbsp;g sugar alcohol in every two-pop serving.',
-        facts: [['Made with', 'Whole veggies blend'], ['Electrolytes', 'Details ' + PH('to come')], ['A serving', '2&nbsp;pops · 30&nbsp;calories'], ['Large bag', '60 lollipops']],
-        cardCta: 'Shop ' + GREEN, cardHref: '#menu', note: 'Facts from its label proof, subject to change',
-        barName: GREEN, barNote: 'Veggie lollipop · 60 per bag', barCta: 'Shop', barHref: '#menu',
+        blurb: 'A green lollipop with a 2010&nbsp;mg whole veggies blend, 8&nbsp;g of fiber and 30 calories in every two-pop serving. No sugar added: it is sweetened with xylitol and erythritol, two sugar alcohols.',
+        facts: [['Made with', 'Whole veggies blend'], ['Sweetened with', 'Xylitol &amp; erythritol'], ['A serving', '2&nbsp;pops · 30&nbsp;calories'], ['In the pouch', '10 lollipops']],
+        cardCta: 'Shop ' + GREEN, cardHref: '#menu', note: usd(PRICE) + ' a pouch of ten',
+        barName: GREEN, barNote: 'No sugar added · 10 per pouch', barCta: 'Shop', barHref: '#menu',
         pinNote: 'Shown for Collagen Boost strawberry pops. <a href="#cabanaLabel" data-show-label="green-pop">See what’s in ' + GREEN + '</a>.',
         ritualNote: 'Shown for Collagen Boost strawberry pops.'
       },
       label: {
-        name: GREEN + ' nutrition facts, from the label proof', meta: 'From the label proof · subject to change',
-        title: GREEN, source: 'Nutrition facts from the back-panel proof · subject to change',
-        lines: ['30 servings per container', 'Serving size 2 lollipops (15 g)'], dv: true,
+        name: GREEN + ' nutrition facts', meta: 'No sugar added · 30 calories a serving',
+        title: GREEN + ' Lollipops', source: 'From its back-panel proof, to be confirmed before production',
+        lines: ['5 servings per container', 'Serving size 2 lollipops (15 g)'], dv: true,
         head: ['Amount per serving', '<span class="sr-only">Amount</span>', '% DV*'],
         rows: [['Calories', '30', '', 'top'], ['Total Fat', '0 g', '0%'], ['Saturated Fat', '0 g', '0%', 'in'], ['Trans Fat', '0 g', '', 'in'],
           ['Cholesterol', '0 mg', '0%'], ['Sodium', '0 mg', '0%'], ['Total Carbohydrate', '15 g', '5%'], ['Dietary Fiber', '8 g', '30%', 'in'],
           ['Total Sugars', '0 g', '', 'in'], ['Includes 0 g Added Sugars', '', '0%', 'in2'], ['Sugar Alcohol', '5 g', '', 'in'], ['Protein', '0 g', '0%'],
           ['Whole Veggies Blend<span class="sf-src">' + VEGGIES + '</span>', '2010 mg', '', 'bar']],
         foot: ['* The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.'],
-        known: [['Large bag', '60 lollipops'], ['On the front', 'Delicious taste']],
-        tbd: [['Final name', PH('to come')], ['Flavor', PH('to come')], ['Electrolytes', 'Details ' + PH('to come')], ['Price', '$' + PH('XX')]]
+        badges: ['No Artificial Colors', 'No Artificial Flavors', 'Sugar Free', 'Non-GMO', 'High Source of Fiber', 'Tooth Friendly'],
+        known: [['On the front', 'No sugar added · Delicious taste'], ['Sugar alcohols', 'Xylitol and erythritol'], ['In the pouch', '10 lollipops'], ['Price', usd(PRICE) + ' a pouch']],
+        warning: GREEN_WARNING
       }
     },
     {
-      // Coming soon: liposomal vitamin C capsules made in Switzerland (the client's words), regular two-piece
-      // capsules in ivory / white (their reference photo). mg per capsule, the count and the price are unknown.
-      // Its alpine look (the tokens, and the #capsules section) lives in site/swiss.css.
-      id: 'vitamin-c', name: 'Liposomal Vitamin C', flavor: null, status: 'coming-soon', no: 3,
-      short: 'Vitamin C', statusLabel: 'Coming soon', tag: 'Opening soon', tagNote: 'Made in Switzerland', waitlist: 'capsules · made in Switzerland', still: 'capsul', bag: 'capsules per pack to come',
-      candy: { kind: 'capsule', color: preset('capsules', '#F2E8CF') },
-      // (stripe, trim and the cabana's room: the sand-and-cream canvas the client chose, as in swiss.css)
-      theme: { accent: '#D52B1E', deep: '#15294A', btn: '#1B3A63', text: '#24507E', display: '#2A6597', tint: '#EAF2F8', soft: '#BCD6EA', stripe: '#E2D2B6', trim: '#A38A62' },
-      cabana: { room: '#F6F0E5', room2: '#DCCDB4', still: ['#FFFDF6', '#F2E8CF', '#B9AB86'] },
-      water: { deep: [0.05, 0.42, 0.62], shallow: [0.68, 0.92, 0.96], lagoon: 0 },
+      // Coming soon: the Vitamin C pop (the client, 2026-12-19: "there will be vitamin c lollipops ... mango flavor
+      // and look a little peach-colored"). It opens after the two main pops. Nothing else is known: no label, no
+      // amounts, no price, no date, so none is stated; the 3D pop is a stand-in in that colour. (It takes the place of
+      // the Swiss capsules, shelved the same day: site/shelf/.)
+      id: 'vitamin-c', name: 'Vitamin C', flavor: 'Mango', status: 'coming-soon', no: 3,
+      short: 'Vitamin C', statusLabel: 'Coming soon', tag: 'Opening soon', tagNote: 'Mango', waitlist: 'pops · mango', bag: 'label to come',
+      candy: { kind: 'lollipop', color: MANGO_POP, frost: frost('vitamin-c', '#F9A77E', '#F4F1EA') },
+      theme: { accent: '#FF9552', deep: '#7A3413', btn: '#C2470C', text: '#AD4209', display: '#CF5712', tint: '#FFF1E4', soft: '#FFD3AE', stripe: '#FFAE78', trim: '#C2632A' },
+      cabana: { room: '#FFF0E0', room2: '#F2C8A0', still: ['#FFD0AA', MANGO_POP, '#C4622A'], frostStill: ['#FDD9C4', '#F9A77E', '#D07A4E'] },
+      water: { deep: [0.07, 0.54, 0.74], shallow: [0.58, 0.90, 0.92], lagoon: 0 },
       copy: {
-        heroEyebrow: 'Liposomal Vitamin C · Coming soon', heroCta: 'Join the list', heroHref: '#waitlist',
-        heroLede: 'Liposomal vitamin C capsules, made in Switzerland: the third cabana, opening soon. The amount per capsule, the count and the price are ' + PH('to come') + '.',
-        heroProofs: '<li><i data-lucide="pill"></i><span><b>Liposomal</b> vitamin C</span></li><li><i data-lucide="mountain-snow"></i><span>Made in <b>Switzerland</b></span></li><li><i data-lucide="calendar"></i><span>Launch ' + PH('date') + '</span></li>',
-        heroCaption: '<span class="no" aria-hidden="true">' + NO + ' 3</span> Liposomal Vitamin&nbsp;C, concept render', heroHint: '{{hintWater}} · tap the capsules',
-        heroLabel: 'Liposomal Vitamin C, concept render: three ivory two-piece capsules floating above the {{pool}}.',
-        title: 'Liposomal Vitamin C, <em>made in Switzerland</em>',
-        blurb: 'Liposomal vitamin C in ivory two-piece capsules, made in Switzerland. The amount per capsule, the count and the price are ' + PH('to come') + '.',
-        facts: [['Format', 'Capsules'], ['Made in', 'Switzerland'], ['Vitamin C', PH('XX') + ' mg a capsule'], ['Per pack', PH('XX') + ' capsules']],
-        cardCta: 'Join the list', cardHref: '#waitlist', note: 'Concept render: the final capsules may differ',
-        barName: 'Liposomal Vitamin C', barNote: 'Made in Switzerland · coming soon', barCta: 'Join list', barHref: '#waitlist',
-        pinNote: 'Shown for Collagen Boost strawberry pops. <a href="#capsules">See Liposomal Vitamin C</a>.',
+        heroEyebrow: 'Vitamin C · Mango · Coming soon', heroCta: 'Join the list', heroHref: '#waitlist',
+        heroLede: 'A vitamin C lollipop in mango, peach in color and next in the lineup. It opens after the first two pops: its label facts, price and date are still to come.',
+        heroProofs: '<li><i data-lucide="citrus"></i><span><b>Vitamin C</b></span></li><li><i data-lucide="lollipop"></i><span><b>Mango</b> flavor</span></li><li><i data-lucide="bell"></i><span>Coming soon</span></li>',
+        heroCaption: '<span class="no" aria-hidden="true">' + NO + ' 3</span> Mango, coming soon', heroHint: '{{hintWater}} · tap the pop for a bite',
+        heroLabel: 'A peach-colored Model Pops Vitamin C mango lollipop floating above the {{pool}}: a stand-in, the final pop may differ.',
+        title: 'Vitamin C, <em>Mango</em>',
+        blurb: 'A vitamin C lollipop in mango, peach in color. It joins the lineup after the first two pops: its label facts, price and date are still to come.',
+        facts: [['Flavor', 'Mango'], ['Made with', 'Vitamin C'], ['Format', 'Lollipop'], ['Opens', 'Soon']],
+        cardCta: 'Join the list', cardHref: '#waitlist', note: 'A stand-in: the final pop may differ',
+        barName: 'Vitamin C', barNote: 'Mango · coming soon', barCta: 'Join list', barHref: '#waitlist',
+        pinNote: 'Shown for Collagen Boost strawberry pops.',
         ritualNote: 'Shown for Collagen Boost strawberry pops.'
       },
       label: {
-        name: 'Liposomal Vitamin C facts', meta: 'Coming soon · amounts to come',
-        title: 'Liposomal Vitamin C', lines: ['Two-piece capsules · Made in Switzerland'],
-        head: ['Active', 'Per capsule'],
-        rows: [['Vitamin C (liposomal)', PH('XX') + ' mg']],
-        foot: ['The amount per capsule, the capsules per pack and the suggested use are still to come.'],
-        known: [['Form', 'Liposomal vitamin C'], ['Format', 'Two-piece capsules, ivory'], ['Made in', 'Switzerland']],
-        tbd: [['Per pack', PH('XX') + ' capsules'], ['Suggested use', PH('to come')], ['Price', '$' + PH('XX')], ['Launch', PH('date')]]
+        name: 'Vitamin C pop facts', meta: 'Coming soon · label to come',
+        title: 'Vitamin C, Mango', lines: ['Lollipops · label to come'],
+        head: ['On the label', ''],
+        rows: [['Vitamin C', 'Amount to come']],
+        foot: ['Its supplement facts, ingredients and suggested use will be listed here once its label is final.'],
+        known: [['Format', 'Lollipop'], ['Flavor', 'Mango'], ['Color', 'Peach']],
+        tbd: [['Supplement facts', 'With its label'], ['Price', 'To be announced'], ['Launch', 'To be announced']]
       }
     }
   ];
-  // The Beach Club Menu: each available product's signatures, served by the bag (prices, savings and terms are
-  // unknown → placeholders). Only what the labels say: Collagen Boost, 10 pops a bag (one a day: the Sun Index);
-  // Green Veggies, 60 pops a bag, 30 servings of 2 (its proof; how many a day is not known, so no month for it).
-  // A signature keeps its id across products (The Single, The Duo), so switching keeps the choice where it can.
+  // The Beach Club Menu: each available product's signatures, served by the pouch at PRICE. Only what the labels
+  // say: Collagen Boost, 10 pops a pouch, one a day (its suggested use), so three pouches make a month; Green
+  // Superfood, 10 pops a pouch, 5 servings of two (no daily count is stated for it, so no month).
+  // n: pouches. A signature keeps its id across products, so switching keeps the choice.
   var BUNDLES = {
     'strawberry-pop': [
-      { id: 'single', name: 'The Single', desc: 'One bag, ten pops. A taste of the club.' },
-      { id: 'duo', name: 'The Duo', desc: 'Two bags, twenty pops. Save ' + PH('XX%') + '.' },
-      { id: 'month', name: 'The Month', desc: 'Three bags, thirty pops: one a day for a month. Save ' + PH('XX%') + '.' }
+      { id: 'single', name: 'The Single', n: 1, desc: 'One pouch, ten pops. A taste of the club.' },
+      { id: 'duo', name: 'The Duo', n: 2, desc: 'Two pouches, twenty pops.' },
+      { id: 'trio', name: 'The Month', n: 3, desc: 'Three pouches, thirty pops: one a day for a month.' }
     ],
     'green-pop': [
-      { id: 'single', name: 'The Single', desc: 'One bag, 60 pops: 30 servings of two.' },
-      { id: 'duo', name: 'The Duo', desc: 'Two bags, 120 pops: 60 servings. Save ' + PH('XX%') + '.' }
+      { id: 'single', name: 'The Single', n: 1, desc: 'One pouch, ten pops: five servings of two.' },
+      { id: 'duo', name: 'The Duo', n: 2, desc: 'Two pouches, twenty pops: ten servings.' },
+      { id: 'trio', name: 'The Trio', n: 3, desc: 'Three pouches, thirty pops: fifteen servings.' }
     ]
   };
   var byId = function (id) { for (var i = 0; i < PRODUCTS.length; i++) if (PRODUCTS[i].id === id) return PRODUCTS[i]; return null; };
   var state = { product: PRODUCTS[0] };
+  /* POP LOOK. The pop is drawn in one of two looks: 'frost', the pop as it is made (the client's photographs of
+     2026-12-19: a frosted, bubble-gum candy on a red stick), and 'classic', the earlier glossy pop on a white paper
+     stick. 'frost' is the site's; ?pop=classic (or old) | frost (or new) picks one, and the demo's switch
+     (.pop-switch, beside the archive pill) flips between them so the two can be compared; the choice is remembered
+     (localStorage). Everything that draws the pop reads it: the 3D candies (candyOf), the water's tinted shadow,
+     the drawn stand-ins and the swatches (popColor, popStick). */
+  var LOOKS = ['frost', 'classic'], LOOK_KEY = 'mp-pop-look';
+  var look = (function () {
+    var q = (params.get('pop') || '').toLowerCase(), s = '';
+    q = q === 'new' ? 'frost' : q === 'old' ? 'classic' : q;
+    try { s = localStorage.getItem(LOOK_KEY) || ''; } catch (e) {}
+    return LOOKS.indexOf(q) >= 0 ? q : LOOKS.indexOf(s) >= 0 ? s : 'frost';
+  })();
+  html.setAttribute('data-pop', look);
+  // HOW EVEN THE NEW POP'S RIBS ARE (the demo's third choice, "Random"): 'even', as moulded, or 'random' (they wander,
+  // break and cross: the library's GloCandy.ribs, one uniform for every pop). ?ribs=random | even; remembered.
+  var RIBS = ['even', 'random'], RIBS_KEY = 'mp-pop-ribs';
+  var ribs = (function () {
+    var q = (params.get('ribs') || '').toLowerCase(), s = '';
+    try { s = localStorage.getItem(RIBS_KEY) || ''; } catch (e) {}
+    return RIBS.indexOf(q) >= 0 ? q : RIBS.indexOf(s) >= 0 ? s : 'even';
+  })();
+  if (window.GloCandy && GloCandy.ribs) GloCandy.ribs(ribs);
+  var popOf = function (p) { var c = p.candy; return look === 'frost' && c.kind === 'lollipop' && c.frost ? c.frost : null; };
+  var popColor = function (p) { var f = popOf(p); return f ? f.color : p.candy.color; };
+  var popStick = function (p) { var f = popOf(p); return f ? f.stick : '#FFFEFB'; };          // (the classic paper stick)
+  var popGlow = function (p) { return popOf(p) ? 1.7 : 1; };   // a frosted candy's shadow on the pool floor carries more of its colour
+  var popStill = function (p) { return popOf(p) && p.cabana.frostStill ? p.cabana.frostStill : p.cabana.still; };
   var SUN_HOT = [0.44, -0.08];  // one sun, high and to the upper left: where the water's glints gather (viewport fraction)
 
   /* ───────────────────────── 1½ · The season ─────────────────────────
@@ -253,6 +299,13 @@
   }
   // the season's words go in first, before anything else this file sets up (they show at the next paint)
   applySeasonCopy();
+  // SUMMER, YEAR-ROUND, said by someone who knows the date: the visitor's own month out there, summer in here
+  (function () {
+    var el = $('[data-yearround]'); if (!el) return;
+    var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    if (SEASON_NAME === 'summer') el.textContent = MONTHS[new Date().getMonth()] + ' out there, summer in here';
+    else el.textContent = (SEASON.label || 'Season') + ' edition, from the shelf';
+  })();
 
   /* ───────────────────────── 2 · Icons (one outlined set: Lucide) ───────────────────────── */
   function icons() {
@@ -308,6 +361,10 @@
     'uniform vec4 uShelf; uniform vec4 uShade; uniform float uPoolWarm; uniform vec2 uHot;',
     /* the hero's sunlit shallows: uBeach = (the slope's direction x, y, where it starts, its width), viewport px */
     'uniform vec4 uBeach;',
+    /* the hero's pool running out (site/spill.js): uDrain = (the waterline, the outlet's x, how far along 0..1, the pool's
+       height), pool-local px. Nothing along (0) is a full pool, and none of this costs anything. uMos = (the floor
+       mark's centre x, y, its radius, -), uMosCol its stripe colour, uMosTex its mask (red: stripes, alpha: its shape) */
+    'uniform vec4 uDrain; uniform vec4 uMos; uniform vec3 uMosCol; uniform sampler2D uMosTex;',
     /* the season: uFx = (cool, steam, snow, -), uGain = (caustics, glints) */
     'uniform vec4 uFx; uniform vec2 uGain;',
     /* the candy shadow: uSil = the candy's silhouette (premultiplied RGBA), uSilBox = where it lies on the
@@ -392,9 +449,21 @@
        across it, a few centimetres deep over white plaster, so the pool stays one body of water */
     '  float beach = 0.0;',
     '  if (uBeach.w > 0.0) beach = 1.0 - smoothstep(0.0, uBeach.w, dot(sp, uBeach.xy) - uBeach.z + (vnoise(pp / 560.0 + 7.3) - 0.5) * 64.0);',
-    '  vec2 rg = rippleGrad(pp); vec2 g = swellGrad(pp, t) + rg;',
-    /* the floor wavers with the depth of water over it: barely at all in the shallows */
-    '  vec2 refr = g * 380.0 * (1.0 - 0.6 * beach); vec2 fp = pp + refr;',
+    '  float dry = 0.0, wetb = 0.0, dl = 1e4, dsh = 0.0, pud = 0.0, pk = 0.0, bch = beach;',
+    '  if (uDrain.z > 0.0) {',
+    '    dl = pp.y - uDrain.x + (vnoise(vec2(pp.x / 150.0, 3.1 + t * 0.05)) - 0.5) * 54.0 + (vnoise(vec2(pp.x / 41.0, 9.7 + t * 0.35)) - 0.5) * 12.0;',
+    '    dry = 1.0 - smoothstep(-5.0, 5.0, dl);',
+    '    dsh = 1.0 - smoothstep(0.0, 150.0, dl);',
+    '    beach = max(beach, dsh);',
+    '    wetb = (1.0 - smoothstep(0.0, 190.0, -dl)) * dry;',   /* the floor just behind the line is still wet */
+    /* what stays behind on the floor: puddles a finger deep where it dips, near the water (further up they have dried) */
+    '    pk = vnoise(pp / 170.0 + vec2(3.7, 8.1)) * 0.6 + vnoise(pp / 61.0 + vec2(1.3, 4.9)) * 0.4 + 0.2 * (1.0 - smoothstep(0.0, 420.0, -dl)) - 0.1;',
+    '    pud = smoothstep(0.585, 0.63, pk) * dry;',
+    '  }',
+    '  float wk = 1.0 - dry * (1.0 - pud);',   /* how much water there is to move here: a pool, a puddle, none */
+    '  vec2 rg = rippleGrad(pp) * wk; vec2 g = (swellGrad(pp, t) + rg) * wk;',
+    /* the floor wavers with the depth of water over it: barely at all in the shallows (or in a puddle) */
+    '  vec2 refr = g * 380.0 * (1.0 - 0.6 * beach) * (1.0 - 0.82 * dry); vec2 fp = pp + refr;',
     '  vec2 view = max(uRes / uPx, vec2(1.0)); vec2 vp = sp / view;',
     '  float warm = uPoolWarm;',
     /* depth: shallow on the left, deep toward the right (and nothing at all on the hero's beach entry) */
@@ -444,6 +513,36 @@
     /* refracted floor tiles in the deep part (none on the plaster shelf) */
     '  vec2 tl = abs(fract(fp / 92.0) - 0.5); float grout = smoothstep(0.476, 0.5, max(tl.x, tl.y)) * (1.0 - max(shelf, beach));',
     '  col = mix(col, col * 1.06 + vec3(0.03, 0.05, 0.05), grout * 0.2);',
+    /* the pool's floor where the water has left it (only while the pool runs out, and after: uDrain.z): small glass
+       tiles in pale aqua, each its own shade, each with a bevel that takes the sun; the club's mark is laid into them
+       under the pop. It shows through the shallows at the shoreline; whole and glistening above it; under a finger of
+       clear water in the puddles the water left near its edge */
+    '  if (uDrain.z > 0.0 && (dry > 0.0 || dsh > 0.0)) {',
+    '    vec2 fq = mix(fp, pp, dry * (1.0 - pud));',
+    '    vec2 tq = fq / 23.0, tid = floor(tq), tf = fract(tq) - 0.5;',
+    '    float th = hash21(tid + 3.7), th2 = hash21(tid * 1.7 + 11.3), te = max(abs(tf.x), abs(tf.y));',
+    '    float tv = 1.0 - 0.55 * bch;',                                                          /* quieter under the copy */
+    '    vec3 tc = vec3(0.8, 0.928, 0.94) + (th - 0.5) * vec3(0.11, 0.05, 0.04) * tv;',
+    '    tc = mix(tc, vec3(0.66, 0.875, 0.905), step(0.92, th2) * 0.7 * tv);',
+    '    tc = mix(tc, vec3(0.95, 0.98, 0.975), step(th2, 0.07) * 0.8 * tv);',
+    '    if (uMos.z > 0.0) {',
+    '      vec2 mq = (fq - uMos.xy) / uMos.z;',
+    '      if (abs(mq.x) < 1.0 && abs(mq.y) < 1.0) {',
+    '        vec4 m = texture2D(uMosTex, mq * 0.5 + 0.5);',
+    '        tc = mix(tc, mix(vec3(0.985, 0.972, 0.94), uMosCol * 0.93 + 0.04, m.r) * (0.96 + 0.08 * th), m.a);',
+    '      }',
+    '    }',
+    '    tc *= 1.0 - (tf.x + tf.y) * smoothstep(0.24, 0.46, te) * 0.1;',                         /* lit on the edges that face the sun, shaded on the others */
+    '    vec3 fl = mix(tc, vec3(0.93, 0.966, 0.96), smoothstep(0.43, 0.495, te) * 0.8);',       /* the grout */
+    '    fl = mix(fl, fl * vec3(0.87, 0.945, 0.97), max(wetb * 0.7, pud * 0.9));',              /* wet: a shade deeper and bluer */
+    '    float rimD = exp(-(pk - 0.6) * (pk - 0.6) / 0.0004);',
+    '    fl = mix(fl, fl * vec3(0.82, 0.91, 0.94), rimD * 0.3 * dry);',                         /* a puddle\'s edge */
+    /* a few tiles catch the sun, now and then */
+    '    float tw = max(sin(t * (0.7 + 2.3 * th) + th2 * 50.0), 0.0); tw *= tw; tw *= tw; tw *= tw;',
+    '    fl += vec3(1.0, 1.0, 0.97) * step(0.93, hash21(tid * 0.37 + 5.9)) * tw * exp(-dot(tf + 0.12, tf + 0.12) * 26.0) * 0.5;',
+    '    col = mix(col, mix(fl * mix(vec3(1.0), col, 0.55), fl, dry), max(dry, dsh * 0.8));',
+    '    col += vec3(1.0, 1.0, 0.98) * exp(-dl * dl / 46.0) * 0.2;',                             /* a line of light at the water\'s edge */
+    '  }',
     /* the floating candy's shadow: its real silhouette, cast down-right from the one sun (upper left) and
        softened by the water; tinted where the light passes through coloured candy (never the paper stick),
        with the lens's focused spots and a bright caustic rim around the glassy parts. Where the copy sits
@@ -507,9 +606,10 @@
     '  }',
     /* caustics: crisp in the shallows, softer and dimmer with depth, golden late in the day */
     /* (in a few centimetres of water the swell's lenses never come to a focus: broad, faint and even there) */
-    '  float cs = caustic(fp, t * 0.8, mix(mix(26.0, 11.0, depth), 13.0, beach));',
     '  float patchy = mix(0.5 + 0.95 * vnoise(fp / 310.0 + vec2(t * 0.02, -t * 0.016)), 0.95, beach * 0.6);',
-    '  float amp = mix(0.34, 0.16, depth) * patchy * (1.0 - shelf * (0.5 + warm * 0.2)) * (1.0 - beach * 0.62) * (1.0 - snow) * uGain.x;',
+    '  float amp = mix(0.34, 0.16, depth) * patchy * (1.0 - shelf * (0.5 + warm * 0.2)) * (1.0 - beach * 0.62) * (1.0 - snow) * (1.0 - dry * (1.0 - 0.5 * pud)) * uGain.x;',
+    '  float cs = 0.0;',   /* (the net is only worked out where there is water to carry it: the emptied floor pays nothing for it) */
+    '  if (amp > 0.001) cs = caustic(fp, t * 0.8, mix(mix(26.0, 11.0, depth), 13.0, beach));',
     '  float ca = cs * amp * lit * (1.0 + rim);',
     '  col += mix(mix(vec3(0.86, 1.0, 1.0), vec3(0.93, 0.98, 1.0), uFx.x), vec3(1.0, 0.86, 0.6), warm) * ca * (1.0 - warm * beach * 0.7);',
     /* golden hour over the pale shallows: the net is laid in gold over the aqua (added light there would only
@@ -517,7 +617,7 @@
     '  if (warm * beach > 0.0) col = mix(col, vec3(1.0, 0.84, 0.56), clamp(ca * 2.2, 0.0, 0.85) * warm * beach);',
     /* glints gather toward the sun (upper left) in drifting patches on the wave crests */
     '  vec2 hv = (vp - uHot) * vec2(view.x / view.y, 1.0);',
-    '  float hot = exp(-dot(hv, hv) * 2.6) * lit * (1.0 - max(shelf, beach) * 0.6) * (1.0 - snow) * uGain.y;',
+    '  float hot = exp(-dot(hv, hv) * 2.6) * lit * (1.0 - max(shelf, beach) * 0.6) * (1.0 - snow) * (1.0 - dry * (1.0 - 0.7 * pud)) * uGain.y;',
     '  if (hot > 0.015) {',
     '    float crest = smoothstep(0.42, 0.78, vnoise(pp * 0.013 + vec2(t * 0.08, -t * 0.06)));',
     '    col += mix(vec3(1.0, 0.98, 0.93), vec3(1.0, 0.84, 0.58), warm) * glints(pp, t) * hot * crest * 1.3;',
@@ -617,7 +717,8 @@
     if (!canvas || params.get('nowater') === '1') return null;
     var gl = null, pcx = null, prog = null, U = {}, phase = 'idle';   // idle → linking → ready (failed; lost)
     var UNIFORMS = ['uRes', 'uPx', 'uTime', 'uScroll', 'uDeep', 'uShallow', 'uLagoon', 'uCandy', 'uSea', 'uHz', 'uSun', 'uWarm', 'uGlit', 'uHaze',
-      'uShelf', 'uBeach', 'uShade', 'uPoolWarm', 'uHot', 'uFx', 'uGain', 'uSil', 'uSilBox', 'uSilK', 'uLens', 'uSilClip', 'uLeak', 'uRip', 'uRipN'];
+      'uShelf', 'uBeach', 'uShade', 'uPoolWarm', 'uHot', 'uFx', 'uGain', 'uSil', 'uSilBox', 'uSilK', 'uLens', 'uSilClip', 'uLeak', 'uRip', 'uRipN',
+      'uDrain', 'uMos', 'uMosCol', 'uMosTex'];
     // Ripple slots: 32 with a mouse, 24 on touch screens (fewer pixels to shade), never more than the GPU's
     // fragment uniform budget leaves room for (the rest of the shader uses ~34 vectors). Set once it starts.
     var RIP_CAP = coarse ? 24 : 32, RIP_MAX = 0;
@@ -636,7 +737,7 @@
       if (!gl) {
         try { gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'default' }); } catch (e) { gl = null; }
         if (!gl) { noGL = true; fail(); markTried(); return; }
-        RIP_MAX = Math.max(8, Math.min(RIP_CAP, (gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) || 64) - 35));
+        RIP_MAX = Math.max(8, Math.min(RIP_CAP, (gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) || 64) - 40));
         ripGPU = new Float32Array(RIP_MAX * 4); ripStats.cap = RIP_MAX;
         markTried();
       }
@@ -671,6 +772,15 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       gl.uniform1i(U.uSil, 0);
+      // the floor mark's mask (site/spill.js hands it over: api.mosaic): unit 1
+      mos.tex = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mos.tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.uniform1i(U.uMosTex, 1);
+      gl.activeTexture(gl.TEXTURE0);
+      mos.ok = false; mos.dirty = !!mos.src;           // (uploaded again after a restore)
       sil.ok = false; sil.dirty = !!sil.src;           // (uploaded again after a restore)
       resize();
       if (!baked) bake();
@@ -678,6 +788,7 @@
       kick();
     }
     var sil = { src: null, dirty: false, ok: false, ver: 0, upMs: 0, ups: 0 };
+    var mos = { src: null, dirty: false, ok: false, tex: null };
     var benchQ = { rip: null, noShadow: false };   // QA overrides for api.bench()
 
     var windows = $$('.is-window').map(function (el) {
@@ -708,7 +819,7 @@
     var pxRatio = 1, cssW = 1, cssH = 1;
     var tintTarget = seasonTint(state.product.water);
     var tint = { deep: tintTarget.deep.slice(), shallow: tintTarget.shallow.slice(), lagoon: tintTarget.lagoon };
-    var candyCol = hexRgb(state.product.candy.color), candyTarget = candyCol.slice();
+    var candyCol = hexRgb(popColor(state.product)).map(function (v) { return v * popGlow(state.product); }), candyTarget = candyCol.slice();
     var poolWarm = 0;
     var api = { shadow: null, sun: null, warm: 0.05, visible: false, easing: false, lastSig: '', ema: 16, frames: 0, ready: false };
     var shown = false;
@@ -826,7 +937,14 @@
       return [gx, gy];
     };
     api.setTint = function (w) { tintTarget = seasonTint(w); api.lastSig = ''; };
-    api.setCandy = function (hex) { candyTarget = hexRgb(hex); api.lastSig = ''; };
+    // THE POOL EMPTYING (site/spill.js). api.drain = { el (the pool's section), line (the waterline, px from its top),
+    // x (the outlet, px from its left), amt (how far along, 0 = a full pool .. 1 = empty), h (the pool's height),
+    // mos: [x, y, radius] (the floor mark, px from its top left), col [r, g, b] (its stripes) } or null;
+    // api.mosaic(canvas): the mark's mask (red: the stripes, alpha: its own shape).
+    api.drain = null;
+    api.mosaic = function (src) { mos.src = src; mos.dirty = true; api.lastSig = ''; };
+    api.tints = function () { return { deep: tint.deep.slice(), shallow: tint.shallow.slice() }; };   // the water's colours now (the spill pours the same water)
+    api.setCandy = function (hex, gain) { candyTarget = hexRgb(hex).map(function (v) { return v * (gain || 1); }); api.lastSig = ''; };   // gain: how much of its colour its shadow carries
 
     // read phase: which windows are on screen, and the rects the shader needs (called from the frame loop)
     var vis = { any: false, sea: null, pool: null, top: 0, bottom: 0 };
@@ -942,6 +1060,24 @@
         n++;
       }
       ripLive = n; if (n > ripStats.maxLive) ripStats.maxLive = n;
+      var dr = api.drain;
+      if (mos.dirty && mos.src) {
+        try {
+          gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mos.tex);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mos.src);
+          mos.ok = true;
+        } catch (e) { mos.ok = false; }
+        gl.activeTexture(gl.TEXTURE0);
+        mos.dirty = false;
+      }
+      if (dr && pool && pool.w.el === dr.el) {
+        gl.uniform4f(U.uDrain, dr.line, dr.x || 0, dr.amt, dr.h || 1);
+        if (mos.ok && dr.mos && dr.amt > 0) {
+          gl.uniform4f(U.uMos, dr.mos[0], dr.mos[1], dr.mos[2], 0);
+          gl.uniform3f(U.uMosCol, dr.col[0], dr.col[1], dr.col[2]);
+        } else gl.uniform4f(U.uMos, 0, 0, 0, 0);
+      } else { gl.uniform4f(U.uDrain, 0, 0, 0, 0); gl.uniform4f(U.uMos, 0, 0, 0, 0); }
       gl.uniform4fv(U.uRip, ripGPU);
       gl.uniform1f(U.uRipN, n);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -1035,8 +1171,7 @@
   function applyAccent(p) {
     var s = html.style;
     TOKENS.forEach(function (t) { s.setProperty(t[1], tok(p, t[0])); });
-    // the parasol mark (.brand__mark) takes the accent; Vitamin C's is cut from its sand-and-cream canvas instead
-    s.setProperty('--mark', tok(p, p.id === 'vitamin-c' ? 'stripe' : 'accent'));
+    s.setProperty('--mark', tok(p, 'accent'));   // the parasol mark (.brand__mark) takes the accent
   }
   function bindCopy(p) {
     var c = p.copy;
@@ -1077,7 +1212,8 @@
     var card = $('#cabanaCard');
     if (card && !reduce) { card.classList.add('is-swapping'); setTimeout(function () { bindCopy(p); card.classList.remove('is-swapping'); }, 300); }
     else bindCopy(p);
-    if (Water) { Water.setTint(p.water); Water.setCandy(p.candy.color); }
+    if (Water) { Water.setTint(p.water); Water.setCandy(popColor(p), popGlow(p)); }
+    paintPop(p);
     heroCandyTo(p, false);                         // the hero: the 3D candy, or its drawn stand-in
     silWake(2600);
     updateCabanas(true);                           // the cabana candy changes inside its cabana's curtains
@@ -1104,8 +1240,14 @@
     var L = window.GloCandy && GloCandy.lighting, E = L && L.ENVIRONMENTS;
     return E && E[want] ? want : 'beach';
   }
-  // what the library is asked to draw: { kind, color } (style is always null: every pop is the approved pop)
-  function candyOf(p) { return { kind: p.candy.kind, color: p.candy.color, style: p.candy.style || null }; }
+  // what the library is asked to draw: { kind, color, look, stick } in the page's pop look (style: its name, for
+  // the cabana's "same as now?" test)
+  function candyOf(p) {
+    var f = popOf(p);
+    return { kind: p.candy.kind, color: popColor(p), look: f ? 'frost' : 'classic', stick: f ? f.stick : null, style: (f ? 'frost:' + f.stick : 'classic') };
+  }
+  // the drawn stand-ins and swatches follow the look too: --pop (the ball) and --pop-stick on <html>
+  function paintPop(p) { html.style.setProperty('--pop', popColor(p)); html.style.setProperty('--pop-stick', popStick(p)); }
   // the product the 3D views hold: the chosen one if it can be drawn, else the last one that could
   var drawable = function (p) { return canDraw(p.candy.kind) ? p : PRODUCTS[0]; };
   function mountCandy(el, fallback, opts, onReady, onFail) {
@@ -1120,6 +1262,8 @@
     var p = drawable(state.product), cfg = SEASON.candy || {};
     GloCandy.create(el, Object.assign({
       preset: 'gloss',
+      kinds: ['lollipop'],           // every product is a pop (the capsules are shelved: nothing of theirs is prepared)
+      looks: LOOKS,                  // both looks are made ready at idle, so the demo's switch never stalls
       product: candyOf(p),
       environment: seasonEnv(),      // the season's light (summer: midday beach reflections + a real sun shadow, front left)
       exposure: isFinite(+cfg.exposure) && +cfg.exposure > 0 ? +cfg.exposure : undefined,
@@ -1128,6 +1272,54 @@
     }, opts || {})).then(function (api) {
       if (!api) { fail(); return; }
       if (onReady) onReady(api, p);   // p: the product it was created with (the choice may have moved on)
+    });
+  }
+
+  // THE DEMO'S SWITCH between the looks (.pop-switch: New, Random, Classic; index.html). The hero's pop and the cabana's
+  // swap in place (the library spins one out and the other in), and everything drawn from the pop's colour follows.
+  function setLook(next) {
+    if (LOOKS.indexOf(next) < 0 || next === look) return;
+    look = next;
+    try { localStorage.setItem(LOOK_KEY, look); } catch (e) {}
+    html.setAttribute('data-pop', look);
+    var p = state.product;
+    paintPop(p);
+    if (Water) Water.setCandy(popColor(p), popGlow(p));
+    heroCandyTo(p, false); silWake(2600);
+    cabanaCandyTo(p, 'now');
+    $$('.cabana', cabRow).forEach(function (li) {
+      var q = byId(li.getAttribute('data-id')); if (!q) return;
+      var st = popStill(q), s = li.style;
+      s.setProperty('--still-hi', st[0]); s.setProperty('--still', st[1]); s.setProperty('--still-lo', st[2]); s.setProperty('--still-stick', popStick(q));
+    });
+    $$('#menuPick .pick, #waitlistOpts .wl-opt').forEach(function (el) {
+      var q = byId(el.getAttribute('data-id')), dot = q && (el.classList.contains('pick') ? el : $('.wl-opt__thumb', el));
+      if (dot) dot.style.setProperty('--dot', popColor(q));
+    });
+    syncLook();
+    kick();
+  }
+  function setRibs(next) {
+    if (RIBS.indexOf(next) < 0 || next === ribs) return;
+    ribs = next;
+    try { localStorage.setItem(RIBS_KEY, ribs); } catch (e) {}
+    if (window.GloCandy && GloCandy.ribs) GloCandy.ribs(ribs);
+    syncLook(); silWake(600); kick();
+  }
+  // (a button names a look, and may name the ribs too: "New" and "Random" are both the frosted pop)
+  function syncLook() {
+    $$('[data-pop-look]').forEach(function (b) {
+      var r = b.getAttribute('data-pop-ribs');
+      b.setAttribute('aria-pressed', b.getAttribute('data-pop-look') === look && (!r || r === ribs) ? 'true' : 'false');
+    });
+  }
+  function initLook() {
+    paintPop(state.product);
+    syncLook();
+    doc.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-pop-look]'); if (!b) return;
+      if (b.getAttribute('data-pop-ribs')) setRibs(b.getAttribute('data-pop-ribs'));
+      setLook(b.getAttribute('data-pop-look'));
     });
   }
 
@@ -1165,6 +1357,19 @@
   function headRipple(amp) {
     if (!Water || !heroState.head) return;
     Water.ripple(heroState.head[0], heroState.head[1], amp, 'candy');
+  }
+  // Now and then (very rarely: every 26 to 56 s) the floating pop sends a slow ring out from under its head, and a fainter
+  // one after it, as anything that bobs on water does. Not while it is still dropping in, not with reduced motion,
+  // not in a hidden tab, and not once the pool has run out from under it (site/spill.js).
+  var idleRip = 0;
+  function idleRipple(t) {
+    if (!idleRip) { idleRip = t + 14 + Math.random() * 12; return; }
+    if (t < idleRip) return;
+    idleRip = t + 26 + Math.random() * 30;
+    if (reduce || doc.hidden || !heroState.head || (heroState.drop0 && !heroState.dropDone)) return;
+    if (Water && Water.drain && Water.drain.amt > 0.35) return;
+    headRipple(0.42);
+    setTimeout(function () { headRipple(0.25); kick(); }, 560);
   }
 
   /* The hero pop's shadow is its own silhouette: every frame the 3D candy renders (the library's onRender
@@ -1291,7 +1496,7 @@
     cast.kind = p.candy.kind; cast.lensN = 0; cast.leakN = 0;
     if (p.candy.kind === 'capsule') {
       var S = placeCaps(w0, h0);
-      g.fillStyle = p.candy.color;
+      g.fillStyle = popColor(p);
       CAPS.forEach(function (c) {
         var L = c.len * S, D = L / CAP_RATIO;
         g.save(); g.translate(c.x * w0, c.y * h0); g.rotate((c.rot + 90) * Math.PI / 180);
@@ -1299,9 +1504,9 @@
       });
     } else {
       g.save(); g.translate(0.5 * w0, 0.46 * h0); g.rotate(14 * Math.PI / 180);
-      g.fillStyle = '#F3EEE7'; capsule(g, -6, 0, 12, 0.44 * h0); g.fill(); g.restore();
+      g.fillStyle = popOf(p) ? popStick(p) : '#F3EEE7'; capsule(g, -6, 0, 12, 0.44 * h0); g.fill(); g.restore();
       var D0 = Math.min(0.52 * w0, 250), bcx = 0.5 * w0 - 0.06 * D0, bcy = 0.1 * h0 + D0 / 2;
-      g.fillStyle = p.candy.color; g.beginPath(); g.arc(bcx, bcy, D0 / 2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = popColor(p); g.beginPath(); g.arc(bcx, bcy, D0 / 2, 0, Math.PI * 2); g.fill();
       cast.lens[0] = bcx / w0; cast.lens[1] = bcy / h0; cast.lens[2] = D0 / 2 / h0; cast.lensN = 1;
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -1352,6 +1557,7 @@
     var SW = W, SH = H;
     if (cast.fallback && heroState.flW) { SW = heroState.flW; SH = heroState.flH; bx = cx - SW / 2; by = cy - SH / 2; }
     heroState.head = cast.lensN ? [bx + cast.lens[0] * SW, by + cast.lens[1] * SH] : cluster ? [cx, cy] : [cx - 0.36 * u, cy - 1.46 * u];
+    idleRipple(st.t);
 
     // caption: beside the stick's end, on the side away from the shadow
     if (heroCaption && heroState.capW) {
@@ -1383,7 +1589,7 @@
       if (i >= cast.lensN) { L[j + 3] = 0; continue; }
       var R = 1.54 * cast.lens[i * 3 + 2] * SH * soft;
       L[j] = bx + cast.lens[i * 3] * SW + ox + 0.1 * R; L[j + 1] = by + cast.lens[i * 3 + 1] * SH + oy + 0.08 * R;
-      L[j + 2] = Math.max(R, 1); L[j + 3] = cast.kind === 'lollipop' ? 1 : 0;   // opaque capsules focus no light
+      L[j + 2] = Math.max(R, 1); L[j + 3] = cast.kind === 'lollipop' ? (look === 'frost' ? 0.45 : 1) : 0;   // frosted candy scatters more than it focuses; opaque capsules focus no light
     }
     for (i = 0; i < 3; i++) {
       var K = sh.leak, q = i * 4;
@@ -1712,10 +1918,9 @@
      curtains close as the candy sinks away, then, hidden, it becomes the new product in the new cabana,
      whose curtains part as it rises back up. It never travels between cabanas.
      A season can restyle them in CSS: the stripes follow --<id>-stripe and --<id>-trim, the white stripe
-     --stripe-2, and each cabana carries hidden snow (.cab-snow, see cabSnow) for a season to show. Nº 3 keeps the
-     sand-and-cream canvas the client chose (set in style.css) and, when chosen, flies the Swiss flag.  */
+     --stripe-2, and each cabana carries hidden snow (.cab-snow, see cabSnow) for a season to show.  */
   var cabRow = $('#cabanaRow'), cabMount = $('#cabanaCandy'), cabScroller = $('.cabana-scroller');
-  var cab = { api: null, kind: state.product.candy.kind, color: state.product.candy.color, style: state.product.candy.style || null, token: 0, timer: 0, leaveAt: 0 };
+  var cab = { api: null, kind: state.product.candy.kind, color: popColor(state.product), style: candyOf(state.product).style, token: 0, timer: 0, leaveAt: 0 };
   var CAB_LEAVE = 300;   // ms: the candy has sunk away and the old curtains are mostly drawn
   var CAB = (function () {
     var s = 11, x0 = 10, n = 20, x1 = x0 + n * s, r = s / 2, rs = r - 1.9, tw = 108 / n, k;   // 20 stripes, 5.5 apart at the ridge
@@ -1755,7 +1960,6 @@
     '<feMerge><feMergeNode in="d"/><feMergeNode in="l"/></feMerge></filter>' +
     '<rect width="64" height="64" filter="url(#w)"/></svg>');
   // the Swiss flag (square, never the shield): a red field and a white cross, arms a sixth longer than wide
-  var SWISS = '<svg class="cabana__tag-flag" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="2.5" fill="#D52B1E"/><path d="M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z" fill="#fff"/></svg>';
   var FOLDS = [[0, 'rgba(74,13,46,0)'], [0.08, 'rgba(74,13,46,.1)'], [0.17, 'rgba(255,255,255,.12)'], [0.28, 'rgba(74,13,46,.12)'], [0.39, 'rgba(255,255,255,.1)'],
     [0.5, 'rgba(74,13,46,.12)'], [0.61, 'rgba(255,255,255,.1)'], [0.73, 'rgba(74,13,46,.12)'], [0.85, 'rgba(255,255,255,.12)'], [0.94, 'rgba(74,13,46,.1)'], [1, 'rgba(74,13,46,.18)']];
   function stop(o, c) { return '<stop offset="' + o + '" style="stop-color:' + c + '"/>'; }
@@ -1820,7 +2024,6 @@
   }
   function cabanaArt(p, i) {
     var id = 'cab' + i, soon = p.status !== 'available';
-    var swiss = p.id === 'vitamin-c';   // made in Switzerland: its cabana flies the Swiss flag
     var defs = '<defs>' +
       '<pattern id="' + id + 's" patternUnits="userSpaceOnUse" x="10" y="0" width="' + 2 * CAB.s + '" height="300"><rect width="' + CAB.s + '" height="300" style="fill:var(--c)"/><rect x="' + CAB.s + '" width="' + CAB.s + '" height="300" style="fill:var(--c2)"/></pattern>' +
       '<pattern id="' + id + 'w" patternUnits="userSpaceOnUse" width="44" height="44"><image href="' + WEAVE + '" width="44" height="44"/></pattern>' +
@@ -1852,11 +2055,11 @@
           '<path d="M' + xc + ' ' + (-rc) + 'V' + rc + '" stroke="rgba(120,96,50,.42)" stroke-width=".55"/>' +
           '<path d="M' + (x0 + r) + ' ' + (-r * 0.55) + 'H' + (x1 - r) + '" stroke="rgba(255,255,255,.75)" stroke-width=".9" stroke-linecap="round"/></g>';
       };
-      still = '<g class="cab-still"><ellipse cx="124" cy="241.4" rx="21" ry="2.2" fill="rgba(110,86,46,.28)" filter="url(#' + id + 'b)"/>' +
-        capsuleAt(129, 235.6, 26, 7) + capsuleAt(113, 236.2, 27, -5) + capsuleAt(117, 225, 27, -52) + '</g>';
+      still = '<g class="cab-still"><ellipse cx="124" cy="262.4" rx="21" ry="2.2" fill="rgba(110,86,46,.28)" filter="url(#' + id + 'b)"/>' +
+        capsuleAt(129, 256.6, 26, 7) + capsuleAt(113, 257.2, 27, -5) + capsuleAt(117, 246, 27, -52) + '</g>';
     } else {
-      still = '<g class="cab-still"><rect x="118.5" y="196" width="3" height="45" rx="1.5" fill="#FFFEFB" stroke="rgba(74,13,46,.22)" stroke-width=".6"/>' +
-        '<circle cx="120" cy="180" r="19" style="fill:url(#' + id + 'c)"/><ellipse cx="113" cy="172.5" rx="5.2" ry="3.2" fill="#fff" opacity=".8" transform="rotate(-32 113 172.5)"/></g>';
+      still = '<g class="cab-still"><rect x="118.5" y="217" width="3" height="45" rx="1.5" style="fill:var(--still-stick, #FFFEFB)" stroke="rgba(74,13,46,.22)" stroke-width=".6"/>' +
+        '<circle cx="120" cy="201" r="19" style="fill:url(#' + id + 'c)"/><ellipse cx="113" cy="193.5" rx="5.2" ry="3.2" fill="#fff" opacity=".8" transform="rotate(-32 113 193.5)"/></g>';
     }
     var back = '<svg class="cabana__svg cabana__svg--back" viewBox="0 0 240 300" aria-hidden="true" focusable="false">' + defs +
       // the sun is up-left: the shadow falls right and back across the sand, darker and crisper by the base
@@ -1866,16 +2069,12 @@
       '<rect x="27" y="100" width="186" height="192" style="fill:url(#' + id + 'r)"/>' +
       '<rect x="27" y="100" width="186" height="192" style="fill:url(#' + id + 's)" opacity=".14"/>' +
       '<rect class="cab-deck" x="27" y="272" width="186" height="20"/>' +
-      '<path class="cab-plinth-top" d="M100 241H140L143 246H97Z"/><rect class="cab-plinth" x="97" y="246" width="46" height="46"/><rect class="cab-plinth-side" x="135" y="246" width="8" height="46"/>' +
+      '<path class="cab-plinth-top" d="M100 262H140L143 267H97Z"/><rect class="cab-plinth" x="97" y="267" width="46" height="25"/><rect class="cab-plinth-side" x="135" y="267" width="8" height="25"/>' +
       still + '</svg>';
     var ropeL = '<path class="cab-rope" d="M27 200C33 197 40 197 43 201C41 206 34 207 27 205"/><path class="cab-rope" d="M42 205V212"/><path class="cab-tassel" d="M42 211C39.4 213.5 39 219 42 222C45 219 44.6 213.5 42 211Z"/>';
     var ropeR = '<path class="cab-rope" d="M213 200C207 197 200 197 197 201C199 206 206 207 213 205"/><path class="cab-rope" d="M198 205V212"/><path class="cab-tassel" d="M198 211C195.4 213.5 195 219 198 222C201 219 200.6 213.5 198 211Z"/>';
-    // the flag, hoisted when the cabana is chosen: a pennant in its stripe, or for Nº 3 the Swiss flag
-    var cloth = swiss
-      ? '<rect x="120.6" y="14" width="13" height="13" rx=".5" fill="#D52B1E"/>' +
-        '<path d="M125.88 16.44h2.44v2.84h2.84v2.44h-2.84v2.84h-2.44v-2.84h-2.84v-2.44h2.84z" fill="#fff"/>' +
-        '<rect x="120.6" y="14" width="13" height="13" rx=".5" style="fill:url(#' + id + 'F)"/>'
-      : '<path d="M120.7 14.6L143 20.1L120.7 25.6Z" style="fill:var(--c);stroke:var(--c-deep);stroke-width:.8;stroke-linejoin:round"/>' +
+    // the flag, hoisted when the cabana is chosen: a pennant in its stripe
+    var cloth = '<path d="M120.7 14.6L143 20.1L120.7 25.6Z" style="fill:var(--c);stroke:var(--c-deep);stroke-width:.8;stroke-linejoin:round"/>' +
         '<path d="M120.7 14.6L143 20.1L120.7 25.6Z" style="fill:url(#' + id + 'F)"/>';
     var fabric = function (d, fill) { return '<path class="cab-fabric' + (fill === 'w' ? ' cab-weave' : '') + '" d="' + d + '" style="fill:url(#' + id + fill + ')"/>'; };
     var curtain = function (side, d, hem) {   // stripes, woven grain, folds, the light; then the stitched hem
@@ -1914,17 +2113,17 @@
         '<path class="cab-stitch cab-stitch--a" d="' + CAB.stitchA + '"/><path class="cab-stitch cab-stitch--b" d="' + CAB.stitchB + '"/>' +
         '<path class="cab-stitch cab-stitch--b" d="M10 84.6H230"/></g>' +
     '</svg>';
-    // the tag on the rope: "Opening soon", the name (and for Nº 3, made in Switzerland); "Concept render" once open
+    // the tag on the rope: "Opening soon", the name and its note (the flavour); "Concept render" once open
     var tag = soon ? '<span class="cabana__tag"><span class="cabana__tag-a"><small>' + p.tag + '</small><b>' + p.name + '</b>' +
-        (p.tagNote ? '<small class="cabana__tag-note">' + (swiss ? SWISS : '') + p.tagNote + '</small>' : '') +
+        (p.tagNote ? '<small class="cabana__tag-note">' + p.tagNote + '</small>' : '') +
       '</span><span class="cabana__tag-b">Concept render</span></span>' : '';
     return back + '<div class="cabana__stage"></div>' + flag + front + valance + cabSnow(i, id) + tag;
   }
   function renderCabanas() {
     if (!cabRow) return;
     cabRow.innerHTML = PRODUCTS.map(function (p, i) {
-      var sel = p === state.product, C = p.cabana, st = C.still;
-      var vars = '--c:' + tok(p, 'stripe') + ';--c2:var(--stripe-2, #FFFDF8);--c-deep:' + tok(p, 'trim') + ';--room:' + C.room + ';--room-2:' + C.room2 + ';--still-hi:' + st[0] + ';--still:' + st[1] + ';--still-lo:' + st[2];
+      var sel = p === state.product, C = p.cabana, st = popStill(p);
+      var vars = '--c:' + tok(p, 'stripe') + ';--c2:var(--stripe-2, #FFFDF8);--c-deep:' + tok(p, 'trim') + ';--room:' + C.room + ';--room-2:' + C.room2 + ';--still-hi:' + st[0] + ';--still:' + st[1] + ';--still-lo:' + st[2] + ';--still-stick:' + popStick(p);
       var cls = 'cabana' + (sel ? ' is-selected is-open' : '') + (canDraw(p.candy.kind) ? '' : ' is-flat');
       return '<li class="' + cls + '" data-id="' + p.id + '" style="' + vars + '">' +
         '<div class="cabana__art" aria-hidden="true">' + cabanaArt(p, i) + '</div>' +
@@ -1995,7 +2194,7 @@
     if (flat) { cab.api.pause(); return; }
     cab.api.resume();
     var c = candyOf(p);
-    if (cab.kind === c.kind && cab.color === c.color && cab.style === c.style) return;
+    if (cab.kind === c.kind && cab.color === c.color && cab.style === c.style) return;   // (style: the look and its stick)
     cab.api.setProduct(c, { duration: how === 'hidden' ? 0.05 : 0.8 });
     cab.kind = c.kind; cab.color = c.color; cab.style = c.style;
     cabMount.setAttribute('data-kind', c.kind);   // the capsules lie on the plinth: CSS sets them down onto it
@@ -2042,6 +2241,7 @@
     };
     var side = '';
     if (L.ingredients) side += block('Ingredients', '<p class="label-side__ing">' + L.ingredients + '</p>');
+    if (L.use) side += block('Suggested use', '<p class="label-side__ing">' + L.use + '</p>');
     if (L.badges) side += '<ul class="label-badges" aria-label="On the label">' + L.badges.map(function (b) { return '<li>' + b + '</li>'; }).join('') + '</ul>';
     if (L.known) side += block(L.tbd ? 'What we know' : 'Also on the pack', dl(L.known));
     if (L.tbd) side += block('Still to come', dl(L.tbd));
@@ -2118,385 +2318,10 @@
     });
   }
 
-  /* ───────────────────────── 9 · The Sun Index ─────────────────────────
-     Your first month, told as one summer day: the sun rises on Day 1 and sets on Day 30, and the sky and sea
-     warm as it goes. The arc stays quiet (its feet labelled Day 1 and Day 30, the third bag's days a warm
-     band that lights with its card, the path behind the sun gilded); the card's pouches carry the count.
-     STATIC by default (every stop listed with its pouches as they stand on its day: no JS, reduced motion,
-     or a screen too short); PINNED (.is-pinned) when it fits: scrolling runs the month day by day at one
-     steady pace (a short rest on each stop's day) and scrubs it both ways; the dots, a swipe on the card,
-     or focus entering a stop jumps there. Every stop stays in the accessibility tree; the drawing is
-     aria-hidden.                                                                                        */
-
-  // Three striped pouches with ten pops in each, in the sun's engraved line (flat fills, one hairline).
-  // set(day): pop k (1–30) lifts out of its bag on day k with a little pop and has gone by day k + 1; a bag
-  // folds and fades once its last pop has left. Days between whole days are drawn in between, so scrolling
-  // scrubs it both ways. Only the pops that change are touched.
-  var pouchN = 0;
-  function Pouches(svg) {
-    var NS = 'http://www.w3.org/2000/svg', BW = 56, GAP = 30, PER = 10, SINK = [28, 42];
-    // the bouquet, back row first: the order the pops leave in, and are drawn in (the front row overlaps)
-    var SPOTS = [[28, -27], [15.5, -25], [40.5, -25], [6.5, -16.5], [49.5, -16.5], [19.5, -18], [36.5, -18], [12, -8], [44, -8], [28, -9]];
-    var BODY = 'M4.5 0H51.5C52.6 13 56 28 56 48Q56 62.5 46 64.6Q28 66.6 10 64.6Q0 62.5 0 48C0 28 3.4 13 4.5 0Z';
-    var clipId = 'bagclip' + (++pouchN), pops = [], bags = [];
-    function el(n, a, parent) { var e = doc.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); parent.appendChild(e); return e; }
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    svg.setAttribute('viewBox', '-6 -54 240 124');
-    el('path', { d: BODY }, el('clipPath', { id: clipId }, el('defs', {}, svg)));
-    for (var b = 0; b < 3; b++) {
-      var gb = el('g', { transform: 'translate(' + b * (BW + GAP) + ' 0)' }, svg);
-      el('ellipse', { class: 'bag__shadow', cx: 28, cy: 66, rx: 30, ry: 3.2 }, gb);
-      var mouth = el('path', { class: 'bag__mouth', d: 'M4.5 0Q28 -7 51.5 0Z' }, gb);
-      for (var i = 0; i < PER; i++) {
-        var s = SPOTS[i], dx = s[0] - SINK[0], dy = s[1] - SINK[1], l = Math.hypot(dx, dy);
-        var gp = el('g', {}, gb);
-        el('line', { class: 'pop__stick-o', x1: 0, y1: 2, x2: 0, y2: 36 }, gp);
-        el('line', { class: 'pop__stick', x1: 0, y1: 2, x2: 0, y2: 36 }, gp);
-        el('circle', { class: 'pop__head', r: 5.2 }, gp);
-        el('path', { class: 'pop__shine', d: 'M-3.2 -1A3.4 3.4 0 0 1 -1 -3.2' }, gp);
-        pops.push({ g: gp, x: s[0], y: s[1], dx: dx / l, dy: dy / l, rot: (Math.atan2(dx, -dy) * 180 / Math.PI).toFixed(1), key: '' });
-      }
-      var front = el('g', {}, gb);
-      el('path', { class: 'bag__body', d: BODY }, front);
-      // the new pouch's two pinks: a deeper pink above, a soft pink wave across the lower part
-      el('path', { class: 'bag__wave', d: 'M-2 41C8 34 17 36 27 40S45 45 58 37V70H-2Z', 'clip-path': 'url(#' + clipId + ')' }, front);
-      el('line', { class: 'bag__zip', x1: 3.2, y1: 14, x2: 52.8, y2: 14 }, front);
-      el('circle', { class: 'bag__mark-r', cx: 28, cy: 27, r: 6.4 }, front);   // the parasol mark, seen from above
-      el('circle', { class: 'bag__mark', cx: 28, cy: 27, r: 3.4, 'stroke-dasharray': (Math.PI * 6.8 / 16).toFixed(3) }, front);
-      el('circle', { class: 'bag__mark-c', cx: 28, cy: 27, r: 1.3 }, front);
-      el('path', { class: 'bag__line', d: BODY }, front);
-      bags.push({ g: gb, mouth: mouth, key: '' });
-    }
-    function ease(t) { return t * t * (3 - 2 * t); }
-    function pop(t) { t -= 1; return 1 + 2.6 * t * t * t + 1.6 * t * t; }   // out, with a little overshoot
-    return {
-      set: function (day) {
-        for (var k = 0; k < pops.length; k++) {
-          var p = pops[k], t = day - k, lift = 0, sc = 1, op = 1;
-          if (t >= 2) op = 0;
-          else if (t > 1) { var u = t - 1; lift = 17 + 12 * u * u; sc = 1.2 - 0.3 * u; op = 1 - ease(u); }   // eaten: up and away
-          else if (t > 0) { lift = 17 * pop(t); sc = 1 + 0.2 * ease(t); }                                     // today's: out of the bag
-          var key = op < 0.002 ? 'x' : lift.toFixed(2) + '/' + sc.toFixed(3) + '/' + op.toFixed(3);
-          if (key === p.key) continue;
-          p.key = key;
-          if (key === 'x') { p.g.setAttribute('visibility', 'hidden'); continue; }
-          p.g.removeAttribute('visibility');
-          p.g.setAttribute('transform', 'translate(' + (p.x + p.dx * lift).toFixed(2) + ' ' + (p.y + p.dy * lift).toFixed(2) + ') rotate(' + p.rot + ') scale(' + sc.toFixed(3) + ')');
-          if (op < 1) p.g.setAttribute('opacity', op.toFixed(3)); else p.g.removeAttribute('opacity');
-        }
-        for (var b = 0; b < bags.length; b++) {
-          var e = clamp(day - (b + 1) * PER, 0, 1), kb = e.toFixed(3), bg = bags[b];
-          if (kb === bg.key) continue;
-          bg.key = kb;
-          bg.mouth.setAttribute('d', 'M4.5 0Q28 ' + (-7 + 5.8 * e).toFixed(2) + ' 51.5 0Z');
-          if (e > 0) bg.g.setAttribute('opacity', (1 - 0.4 * e).toFixed(3)); else bg.g.removeAttribute('opacity');
-        }
-      }
-    };
-  }
-
-  var Sun = (function () {
-    var sec = $('#sun-index'), stage = $('.sunindex__stage'), svg = $('#sunArc'), marks = $('#sunMarks'), sunEl = $('#sun');
-    var head = $('.sunindex__head'), sheet = $('#sunSheet'), stopsEl = $('#sunStops'), status = $('#sunStatus'), dialEl = $('.sunindex__dial');
-    if (!sec || !stage || !svg || !marks || !sunEl || !head || !sheet || !stopsEl || !dialEl) return null;
-    var stops = $$('.stop', stopsEl), dial = $$('button', dialEl), N = stops.length;
-    var NS = 'http://www.w3.org/2000/svg', DAYS = 30, LAST = DAYS + 1;   // LAST: the morning after Day 30, the month's last pop gone
-    var TH0 = Math.PI * 0.955, TH1 = Math.PI * 0.045;      // Day 1 (sunrise, left) → Day 30 (golden hour, right)
-    var ANCHOR = stops.map(function (s) { return +s.getAttribute('data-day') || 1; });   // the day each stop's sun rests on: 1, 5, 10, 30
-    // the pouches' day at each rest: the last runs on to the morning after, so the month ends on three empty bags
-    var REST = ANCHOR.map(function (d, j) { return j === N - 1 ? LAST : d; });
-    var WINDOW = [21, 30];        // the third bag: pops 21 to 30, the month's golden hour
-    // the card turns over halfway between two rests, and to the last stop as the sun reaches its band (which lights then)
-    var SWITCH = ANCHOR.slice(1).map(function (d, j) { return j === N - 2 ? WINDOW[0] : (ANCHOR[j] + d) / 2; });
-    var STILL = (1 + DAYS) / 2;   // static: the sun stands at noon over the whole month
-    var g = { W: 0, H: 0, cx: 0, hz: 0, rx: 0, ry: 0, disc: 30, ray: 62, small: false, xMin: 8, xMax: 0, top: 0 };
-    var pinned = false, active = -1, sp = 0, day = REST[0], rect = null, stageRect = null, visible = false, jump = null;
-    var labels = [], prog = null, band = null, lit = null, lastKey = '', lastWarm = -1, lastDay = -1, drawn = false;
-    var bagsEl = $('#sunPouches'), bags = bagsEl ? Pouches(bagsEl) : null, snaps = false;
-
-    // The scroll, day by day: the dawn (the sun lifts off the horizon to Day 1 as the first pop comes out), a
-    // short rest on each stop's day, and one steady pace between them, so every day takes the same scroll and
-    // every bag empties at the same rate (a quick ramp at each end softens the starts and stops).
-    var T_DAWN = 0.06, T_REST = 0.065, T_END = 0.08, T_RAMP = 0.016;
-    var legs = [], restMid = [];
-    (function () {
-      var at = 0, k = (1 - T_DAWN - (N - 1) * (T_REST + T_RAMP) - T_END) / (REST[N - 1] - REST[0]);   // scroll per day
-      function leg(len, d0, d1, kind) { legs.push({ a: at, len: len, d0: d0, d1: d1, kind: kind }); at += len; }
-      leg(T_DAWN, 0, REST[0], 'dawn');
-      for (var j = 0; j < N; j++) {
-        var rl = j === N - 1 ? T_END : T_REST;
-        restMid.push(at + rl / 2);
-        leg(rl, REST[j], REST[j], 'rest');
-        if (j < N - 1) leg((REST[j + 1] - REST[j]) * k + T_RAMP, REST[j], REST[j + 1], 'go');
-      }
-    })();
-
-    // engraved rays: fine, alternating long and short
-    var rays = $('#sunRays');
-    if (rays) {
-      var s = '';
-      for (var i = 0; i < 32; i++) {
-        var a = i / 32 * Math.PI * 2, r1 = 42, r2 = i % 2 ? 58 : 74;
-        s += '<line x1="' + (100 + Math.cos(a) * r1).toFixed(1) + '" y1="' + (100 + Math.sin(a) * r1).toFixed(1) + '" x2="' + (100 + Math.cos(a) * r2).toFixed(1) + '" y2="' + (100 + Math.sin(a) * r2).toFixed(1) + '"/>';
-      }
-      rays.innerHTML = s;
-    }
-
-    function el(name, attrs, text) { var e = doc.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
-    function f1(v) { return Math.round(v * 10) / 10; }
-    function thetaOf(d) { return lerp(TH0, TH1, (d - 1) / (DAYS - 1)); }
-    function pt(th) { return [g.cx + Math.cos(th) * g.rx, g.hz - Math.sin(th) * g.ry]; }
-    function normal(th) { var nx = Math.cos(th) / g.rx, ny = -Math.sin(th) / g.ry, l = Math.hypot(nx, ny) || 1; return [nx / l, ny / l]; }   // outward
-    function arcPath(t0, t1) { var a = pt(t0), b = pt(t1); return 'M' + f1(a[0]) + ' ' + f1(a[1]) + 'A' + f1(g.rx) + ' ' + f1(g.ry) + ' 0 0 1 ' + f1(b[0]) + ' ' + f1(b[1]); }
-
-    // The pouches' day at scroll progress v (0–1 through the pin), from the legs above.
-    function dayAt(v) {
-      for (var j = 0; j < legs.length; j++) {
-        var L = legs[j], len = L.len, D = L.d1 - L.d0;
-        if (v > L.a + len && j < legs.length - 1) continue;
-        var u = clamp(v - L.a, 0, len);
-        if (!D) return L.d0;
-        if (L.kind === 'dawn') { var f = u / len; return L.d0 + D * f * f * (3 - 2 * f); }
-        var w = Math.min(T_RAMP, len / 2), vmax = D / (len - w);              // full pace: the same on every leg
-        if (u < w) return L.d0 + vmax * u * u / (2 * w);
-        if (u > len - w) return L.d1 - vmax * (len - u) * (len - u) / (2 * w);
-        return L.d0 + vmax * (u - w / 2);
-      }
-      return REST[N - 1];
-    }
-    // the sun's day: the pouches' own until the last leg, which it spreads over the run to the morning after,
-    // so the sun reaches Day 30 just as the month's last pop leaves (and never stops short)
-    function sunDay(d) {
-      var a = ANCHOR[N - 2];
-      return d <= a ? d : a + (d - a) * (DAYS - a) / (LAST - a);
-    }
-    function stopAt(d) { var i = 0; while (i < SWITCH.length && d >= SWITCH[i]) i++; return i; }
-
-    // ── layout: pin when it fits, else list; then place the horizon, the arc and its two labels
-    function setPinned(on) { pinned = on; sec.classList.toggle('is-pinned', on); }
-    function measure() {
-      // the card as CSS lays it out (above the dots, at its tallest stop): its top is where it will stay
-      sheet.style.top = sheet.style.bottom = stopsEl.style.height = '';
-      g.W = stage.clientWidth; g.H = stage.clientHeight;
-      g.small = g.W < 768; g.disc = g.small ? 22 : 30; g.ray = g.small ? 46 : 62;   // the disc's radius; the long rays' reach
-      var headBottom = head.offsetTop + head.offsetHeight, land = g.W > g.H;
-      var lift = g.ray + (g.small ? 10 : 16);          // the sun at noon: its rays stay this far below the title
-      g.top = headBottom + 4;
-      g.cx = g.W / 2; g.xMax = g.W - 8;
-      // centred and never edge to edge: capped on wide screens, with room outside the feet for their labels
-      g.rx = Math.max(80, Math.min(g.small ? g.W * 0.4 : 480, g.cx - g.xMin - (g.small ? 30 : 96)));
-      // as tall as the sky allows: a gentle dome on landscape screens, a tall one on portrait ones
-      var kY = land ? 0.8 : 1.3;
-      if (pinned) {
-        // a strip of sea above the card (the card is as tall as its tallest stop, so the horizon never moves);
-        // where the card reaches under a foot, wide enough that the sun's lowest rays clear it standing there
-        var strip = clamp((g.H - 640) * 0.25, 18, 48), cardTop = sheet.offsetTop, cardL = sheet.offsetLeft;
-        var under = g.cx + Math.cos(TH0) * g.rx + g.ray + 4 > cardL;
-        for (var it = 0; it < 4; it++) {
-          g.hz = Math.min(g.H * 0.64, cardTop - strip);
-          g.ry = Math.min(g.hz - headBottom - lift, g.rx * kY);
-          var need = g.ray + 6 - Math.sin(TH0) * g.ry;
-          if (!under || strip >= need - 0.5) break;
-          strip = need;
-        }
-      } else {
-        g.hz = sheet.offsetTop - (g.small ? 26 : 34);     // static: the day sits on the list
-        g.ry = Math.min(g.hz - headBottom - lift, g.rx * kY);
-      }
-      return g.ry >= (g.small ? 84 : land ? 90 : 110);   // landscape screens may take a flatter day
-    }
-    function layout() {
-      setPinned(!reduce);
-      if (!measure() && pinned) { setPinned(false); measure(); }
-      if (!pinned) { day = STILL; snapshots(); }
-      else { sheet.style.top = sheet.offsetTop + 'px'; sheet.style.bottom = 'auto'; }   // pinned: the card hangs from its top
-      stage.__hzPx = g.hz;
-      stage.style.setProperty('--hz', f1(g.hz) + 'px');
-      draw();
-      fitSheet(true);
-    }
-    // static: every stop shows its own pouches, as they stand on its day (drawn once)
-    function snapshots() {
-      if (snaps) return;
-      snaps = true;
-      stops.forEach(function (st, j) { var v = $('.stop__pouches', st); if (v) Pouches(v).set(REST[j]); });
-    }
-    // pinned, the card hugs the stop showing: its top (and the pouches) stay put, its foot eases (the last
-    // stop's link makes it taller); the horizon was set for the tallest
-    function fitSheet(now) {
-      if (!pinned || active < 0) { stopsEl.style.height = ''; return; }
-      if (now) stopsEl.style.transition = 'none';
-      stopsEl.style.height = stops[active].offsetHeight + 'px';
-      if (now) { void stopsEl.offsetHeight; stopsEl.style.transition = ''; }
-    }
-
-    // The feet's labels, as a mirrored pair: the first spot where both fit on screen, between the title and the
-    // horizon, at the feet if they can (outside the arc, else inside), past the reach of the rays, so the sun
-    // never strikes through them standing there.
-    function hits(a, b, m) { return a.x < b.x + b.w + m && b.x < a.x + a.w + m && a.y < b.y + b.h + m && b.y < a.y + a.h + m; }
-    function label(d, text, side) {
-      var th = thetaOf(d), c = pt(th), n = normal(th), gap = g.ray + 6, nx = n[0] * side, ny = n[1] * side;
-      var t = el('text', { 'text-anchor': 'middle' }, text);
-      marks.appendChild(t);
-      var bb = t.getBBox(), ext = Math.abs(nx) * bb.width / 2 + Math.abs(ny) * bb.height / 2;
-      var dx = c[0] + nx * (gap + ext) - (bb.x + bb.width / 2), dy = c[1] + ny * (gap + ext) - (bb.y + bb.height / 2);
-      t.setAttribute('transform', 'translate(' + f1(dx) + ' ' + f1(dy) + ')');
-      var box = { x: bb.x + dx, y: bb.y + dy, w: bb.width, h: bb.height };
-      var ok = box.x >= g.xMin && box.x + box.w <= g.xMax && box.y >= g.top && box.y + box.h <= g.hz + 1;
-      return { el: t, b: box, on: true, ok: ok };
-    }
-    function placeFeet() {
-      for (var q = 0; q < 3; q++) {
-        for (var side = 1; side >= -1; side -= 2) {
-          var a = label(1 + q, 'Day 1', side), b = label(DAYS - q, 'Day 30', side);
-          if (a.ok && b.ok && !hits(a.b, b.b, 6)) { labels.push(a, b); return true; }
-          marks.removeChild(a.el); marks.removeChild(b.el);
-        }
-      }
-      return false;      // no room on this screen: the card and the dots still say it
-    }
-    function draw() {
-      while (svg.firstChild) svg.removeChild(svg.firstChild);
-      while (marks.firstChild) marks.removeChild(marks.firstChild);
-      var vb = '0 0 ' + g.W + ' ' + g.H;
-      svg.setAttribute('viewBox', vb); marks.setAttribute('viewBox', vb);
-      // the third bag's band: a warm glow along those days, faded at both ends
-      var w0 = pt(thetaOf(WINDOW[0])), w1 = pt(thetaOf(WINDOW[1])), wd = arcPath(thetaOf(WINDOW[0]), thetaOf(WINDOW[1]));
-      var grad = el('linearGradient', { id: 'sunBand', gradientUnits: 'userSpaceOnUse', x1: f1(w0[0] - 6), y1: 0, x2: f1(w1[0] + 6), y2: 0 });
-      [[0, 0], [0.2, 1], [0.8, 1], [1, 0]].forEach(function (s) { grad.appendChild(el('stop', { offset: s[0], 'stop-color': '#FFA347', 'stop-opacity': s[1] })); });
-      svg.appendChild(el('defs', {})).appendChild(grad);
-      band = el('g', { class: 'window' });
-      band.appendChild(el('path', { d: wd, class: 'glow', stroke: 'url(#sunBand)' }));
-      band.appendChild(el('path', { d: wd, class: 'core', stroke: 'url(#sunBand)' }));
-      svg.appendChild(band);
-      svg.appendChild(el('path', { d: arcPath(Math.PI, 0), class: 'arc' }));    // the day's path, dotted, over the band
-      prog = el('path', { d: 'M0 0', class: 'done' });                           // pinned only: static, no day has passed
-      svg.appendChild(prog);
-      labels = [];
-      placeFeet();
-      drawn = true; lastKey = ''; lastWarm = -1; lastDay = -1; lit = null;
-      sec.classList.add('is-drawn');
-      stageRect = stage.getBoundingClientRect();
-      write(true);
-    }
-
-    function setActive(i, announce) {
-      if (i !== active) {
-        active = i;
-        stops.forEach(function (st, j) { st.classList.toggle('is-active', j === i); });
-        stage.setAttribute('data-stop', i);
-        dial.forEach(function (b, j) { if (j === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
-        if (drawn) fitSheet(false);
-      }
-      if (announce && status) {
-        var st = stops[i], w = $('.stop__when', st), h = $('h3', st);
-        status.textContent = (w ? w.textContent.trim() : '') + ': ' + (h ? h.textContent : '') + '.';   // "Bag by bag: A bag lasts about ten days."
-      }
-    }
-    function read() {
-      rect = sec.getBoundingClientRect(); stageRect = stage.getBoundingClientRect();
-      visible = rect.bottom > -10 && rect.top < innerHeight + 10;
-      if (pinned && visible) {
-        var total = rect.height - innerHeight;
-        sp = total > 0 ? clamp(-rect.top / total, 0, 1) : 0;
-        day = dayAt(sp);
-      }
-    }
-    function write(force) {
-      if (!drawn || (!visible && !force)) return;
-      var sd = pinned ? sunDay(day) : STILL, th = thetaOf(sd), c = pt(th), key = f1(c[0]) + ',' + f1(c[1]);
-      if (key !== lastKey) {
-        lastKey = key;
-        sunEl.style.transform = 'translate3d(' + f1(c[0]) + 'px,' + f1(c[1]) + 'px,0)';
-        prog.setAttribute('d', pinned && sd > 1.01 ? arcPath(TH0, th) : 'M0 0');
-        // a label steps aside only if the disc itself would cover it (placed past the rays, it never should)
-        labels.forEach(function (l) {
-          var b = l.b, qx = clamp(c[0], b.x, b.x + b.w), qy = clamp(c[1], b.y, b.y + b.h);
-          var on = Math.hypot(qx - c[0], qy - c[1]) > g.disc + 3;
-          if (on !== l.on) { l.on = on; l.el.style.opacity = on ? '' : '0'; }
-        });
-      }
-      if (day !== lastDay) { lastDay = day; if (bags && pinned) bags.set(day); }
-      if (pinned) {
-        // a jump (a dot, a key, a swipe) shows its stop at once, not every card it scrolls past on the way
-        var i = stopAt(day);
-        if (jump) { if (i === jump.to || performance.now() > jump.until) jump = null; else i = jump.to; }
-        setActive(i, false);
-      }
-      var on = !pinned || active === N - 1;            // the band lights with its card (static: always)
-      if (on !== lit) { lit = on; band.classList.toggle('is-lit', on); }
-      var warm = clamp((sd - 1) / (DAYS - 1) * 1.04 - 0.02, 0, 1);
-      if (Math.abs(warm - lastWarm) > 0.0005) { lastWarm = warm; sunEl.style.setProperty('--warm', warm.toFixed(3)); }
-      if (Water && stageRect) { Water.sun = [stageRect.left + c[0], stageRect.top + c[1]]; Water.warm = warm; }
-    }
-
-    // ── jumping to a stop (pinned): scroll to the middle of its rest, where the sun stands on its day
-    function restY(i) { var sr = sec.getBoundingClientRect(); return Math.round(window.scrollY + sr.top + (sr.height - innerHeight) * restMid[i]); }
-    function goTo(i, instant) {
-      i = clamp(i, 0, N - 1);
-      setActive(i, true);
-      if (!pinned) {                                   // static: every stop is showing; bring this one into view
-        var r = stops[i].getBoundingClientRect();
-        if (r.top < 0 || r.bottom > innerHeight) stops[i].scrollIntoView({ block: 'nearest', behavior: reduce || instant ? 'instant' : 'smooth' });
-        return;
-      }
-      jump = instant ? null : { to: i, until: performance.now() + 1500 };
-      window.scrollTo({ top: restY(i), behavior: instant ? 'instant' : 'smooth' });
-    }
-    // the reader takes over (wheel, touch, scrolling keys): the card follows the scroll again
-    window.addEventListener('wheel', function () { jump = null; }, { passive: true });
-    window.addEventListener('touchmove', function () { jump = null; }, { passive: true });
-    window.addEventListener('keydown', function (e) { if (!dialEl.contains(e.target)) jump = null; });
-    dial.forEach(function (b, j) { b.addEventListener('click', function () { goTo(j, false); }); });
-    dialEl.addEventListener('keydown', function (e) {
-      var i = dial.indexOf(doc.activeElement); if (i < 0) return;
-      var n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? N - 1 : null;
-      if (n === null) return;
-      e.preventDefault();
-      n = clamp(n, 0, N - 1);
-      if (n !== i) { dial[n].focus(); goTo(n, false); }
-    });
-    // keyboard focus landing in a stop that isn't showing (its link) brings that stop up first
-    stopsEl.addEventListener('focusin', function (e) {
-      if (!pinned) return;
-      var li = e.target.closest && e.target.closest('.stop'), i = stops.indexOf(li);
-      if (i >= 0 && i !== active) goTo(i, true);
-    });
-    // touch: swipe the card sideways for the next or previous stop
-    var sw = null;
-    sheet.addEventListener('touchstart', function (e) { sw = pinned && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
-    sheet.addEventListener('touchend', function (e) {
-      if (!sw || !e.changedTouches.length) return;
-      var dx = e.changedTouches[0].clientX - sw.x, dy = e.changedTouches[0].clientY - sw.y; sw = null;
-      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) goTo(active + (dx < 0 ? 1 : -1), false);
-    }, { passive: true });
-    // the last stop's next step opens the menu with The Month chosen (the link works without this, too; its
-    // data-shop has already put Collagen Boost on the menu card: module 10 hears the click first)
-    $$('[data-pick-plan], [data-pick-bundle]', stopsEl).forEach(function (a) {
-      a.addEventListener('click', function () {
-        var form = $('#orderForm'); if (!form) return;
-        var plan = a.getAttribute('data-pick-plan'), bundle = a.getAttribute('data-pick-bundle');
-        var inp = $(plan ? 'input[name="plan"][value="' + plan + '"]' : 'input[name="bundle"][value="' + bundle + '"]', form);
-        if (inp && !inp.checked) { inp.checked = true; inp.dispatchEvent(new Event('change', { bubbles: true })); }
-      });
-    });
-
-    var queued = false;
-    function relayout() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; layout(); kick(); }); }
-    setActive(0, false);
-    layout();
-    window.addEventListener('resize', relayout, { passive: true });
-    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(relayout);
-    if ('ResizeObserver' in window) new ResizeObserver(relayout).observe(head);   // a product note appears or goes
-    return {
-      read: read, write: function () { write(false); }, layout: relayout, goTo: goTo,
-      get visible() { return visible; },
-      // QA: the geometry and the state; where each stop rests (scroll progress) and the day at any progress
-      state: function () { return { pinned: pinned, active: active, day: +day.toFixed(2), sunDay: +(pinned ? sunDay(day) : STILL).toFixed(2), sp: +sp.toFixed(3), hz: Math.round(g.hz), cx: Math.round(g.cx), rx: Math.round(g.rx), ry: Math.round(g.ry), top: Math.round(g.top), lit: lit, labels: labels.map(function (l) { return { t: l.el.textContent, on: l.on, b: [l.b.x, l.b.y, l.b.w, l.b.h].map(Math.round) }; }) }; },
-      rests: function () { return restMid.slice(); },
-      dayAt: dayAt
-    };
-  })();
+  /* ───────────────────────── 9 · (the Sun Index) ─────────────────────────
+     The ritual told on the sun's arc lived here until "A day with Model Pops" (site/day.js) took its place on
+     2026-11-21; its module and styles are on the shelf (site/shelf/sun-index.*). The water still knows how to
+     move a sun along an arc (Water.sun, the sea's 'arc' mode) should a section ask for it again.          */
 
   /* ───────────────────────── 10 · Shop menu + waitlist (prototype: no network) ─────────────────────────
      The menu card serves one available product at a time, each with its own signatures (BUNDLES) and sub line,
@@ -2504,7 +2329,7 @@
      card keeps Collagen Boost's). With two or more on the menu, a small switch at the top of the card picks
      which: a radio group (Tab reaches the chosen one, the arrow keys move and choose). The card also follows the
      cabanas (an available product chosen there goes on the menu), a link that names a product ([data-shop="<id>"]:
-     the finale's, the footer's, the FAQ's, the Sun Index's) and the chosen product's own shop links (the hero's,
+     the finale's, the footer's, the FAQ's, a postcard's) and the chosen product's own shop links (the hero's,
      the card's, the shop bar's). The waitlist lists every product still to open.                           */
   var shop = { form: $('#orderForm'), sec: $('#menu'), product: null, timer: 0, update: function () {} };
   function forSale() { return PRODUCTS.filter(function (p) { return p.status === 'available' && BUNDLES[p.id]; }); }
@@ -2514,7 +2339,7 @@
     if (!pick) return;
     pick.hidden = list.length < 2;
     pick.innerHTML = list.length < 2 ? '' : '<legend class="sr-only">Choose your pop</legend>' + list.map(function (p) {
-      return '<label class="pick" style="--dot:' + p.candy.color + '"><input type="radio" name="product" value="' + p.id + '"' + (p === shop.product ? ' checked' : '') + '>' +
+      return '<label class="pick" data-id="' + p.id + '" style="--dot:' + popColor(p) + '"><input type="radio" name="product" value="' + p.id + '"' + (p === shop.product ? ' checked' : '') + '>' +
         '<span class="pick__box"><span class="pick__dot" aria-hidden="true"></span><span class="pick__name">' + p.name + '</span></span></label>';
     }).join('');
   }
@@ -2525,9 +2350,9 @@
     if (list) list.innerHTML = '<legend class="sr-only">Choose a bundle</legend>' + B.map(function (b) {
       return '<label class="item"><input type="radio" name="bundle" value="' + b.id + '"' + (b === on ? ' checked' : '') + '>' +
         '<span class="item__row"><span class="item__name">' + b.name + '</span><span class="item__dots" aria-hidden="true"></span>' +
-        '<span class="item__price">$' + PH('XX') + '</span></span><span class="item__desc">' + b.desc + '</span></label>';
+        '<span class="item__price">' + usd(PRICE * b.n) + '</span></span><span class="item__desc">' + b.desc + '</span></label>';
     }).join('');
-    // "Collagen Boost · Strawberry · 10 pops per bag", "Green Veggies · 60 pops per bag · 30 servings" (no flavor: unknown)
+    // "Collagen Boost · Strawberry · 10 pops per pouch", "Green Superfood · 10 pops per pouch · 5 servings of two" (no flavor: unknown)
     var sub = $('#menuSub');
     if (sub) sub.innerHTML = [p.name, p.flavor].concat([p.bag, p.servings].map(function (s) { return s && '<span class="nw">' + s + '</span>'; })).filter(Boolean).join(' · ');
   }
@@ -2562,7 +2387,7 @@
     var opts = $('#waitlistOpts'); if (!opts) return;
     var soon = PRODUCTS.filter(function (p) { return p.status !== 'available'; }), one = soon.length === 1;
     opts.innerHTML = '<legend class="sr-only">Tell me about</legend>' + soon.map(function (p) {
-      var inner = '<span class="wl-opt__thumb" aria-hidden="true" style="--dot:' + p.candy.color + '"' + (p.still ? ' data-still="' + p.still + '" data-still-alt=""' : '') + '></span>' +
+      var inner = '<span class="wl-opt__thumb" aria-hidden="true" style="--dot:' + popColor(p) + '"' + (p.still ? ' data-still="' + p.still + '" data-still-alt=""' : '') + '></span>' +
         '<span class="wl-opt__text"><b>' + p.name + '</b> ' + p.waitlist + '</span>';
       return one ? '<p class="wl-opt" data-id="' + p.id + '">' + inner + '</p>'
         : '<label class="wl-opt" data-id="' + p.id + '"><input type="checkbox" name="' + p.id + '" checked>' + inner + '</label>';
@@ -2574,7 +2399,7 @@
     var a = e.target.closest && e.target.closest('[data-waitlist]'); if (a) preselectWaitlist(a.getAttribute('data-waitlist'));
   });
   // a link to the menu that names a product ([data-shop]), or the chosen product's own shop link (data-bind-href),
-  // puts that product on the card on the way there. Heard first (capture), so a link's own handler (the Sun
+  // puts that product on the card on the way there. Heard first (capture), so a link's own handler (a
   // Index's [data-pick-bundle]) then finds that product's signatures.
   doc.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href="#menu"]'); if (!a) return;
@@ -2589,20 +2414,29 @@
       renderPick();
       renderMenu(null);
       paintMenu(shop.product, false);
-      var sum = $('#orderSummary'), msg = $('.formmsg', form);
+      var sum = $('#orderSummary'), price = $('#orderPrice'), msg = $('.formmsg', form);
+      var WORDS = ['', 'one pouch', 'two pouches', 'three pouches'];
       shop.update = function () {
-        var b = $('input[name="bundle"]:checked', form), pl = $('input[name="plan"]:checked', form);
-        var bn = b ? $('.item__name', b.closest('.item')).textContent : BUNDLES[shop.product.id][0].name;
-        if (sum) sum.innerHTML = shop.product.name + ' · ' + bn + ', ' + (pl && pl.value === 'sub' ? 'subscribe &amp; save' : 'one<span class="hy">-</span>time order');
+        var B = BUNDLES[shop.product.id], b = $('input[name="bundle"]:checked', form);
+        var on = B.filter(function (x) { return b && x.id === b.value; })[0] || B[0];
+        if (sum) sum.textContent = shop.product.name + ' · ' + on.name + ', ' + (WORDS[on.n] || on.n + ' pouches');
+        if (price) price.textContent = usd(PRICE * on.n);
         if (msg) msg.textContent = '';
+        (shop.sec || form).setAttribute('data-on-card', shop.product.id);   // (the pack's picture beside the card is Collagen Boost's)
       };
       form.addEventListener('change', function (e) {
-        if (e.target.name === 'product') setMenuProduct(e.target.value, true);
-        else shop.update();
+        if (e.target.name === 'product') {
+          // (the pack's picture, above the card on a narrow screen, comes and goes with the pop: the card must not move
+          // under the finger. Browsers that anchor the scroll have already seen to it, and then there is nothing to add.)
+          var y0 = e.target.getBoundingClientRect().top;
+          setMenuProduct(e.target.value, true);
+          var dy = e.target.getBoundingClientRect().top - y0;
+          if (Math.abs(dy) > 1) { var sb = html.style.scrollBehavior; html.style.scrollBehavior = 'auto'; window.scrollBy(0, dy); html.style.scrollBehavior = sb; }
+        } else shop.update();
       });
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        if (msg) msg.textContent = 'Prototype: checkout isn’t connected yet, so nothing was added. Prices and terms are still to come.';
+        if (msg) msg.textContent = 'This is a demo: checkout isn’t connected yet, so nothing was added.';
       });
       shop.update();
     }
@@ -2619,7 +2453,7 @@
         email.removeAttribute('aria-invalid');
         var boxes = $$('#waitlistOpts input');       // (a choice only when two or more cabanas are still to open)
         if (boxes.length && !boxes.some(function (b) { return b.checked; })) { say('Choose at least one cabana to hear about.', true); boxes[0].focus(); return; }
-        say('You’re on the (pretend) list. This is a prototype, so nothing was sent anywhere.', false);
+        say('You’re on the (pretend) list. This is a demo, so nothing was sent anywhere.', false);
       });
     }
   }
@@ -2707,7 +2541,7 @@
       p.img.style.transform = 'translate3d(0,' + (k * -6.5).toFixed(2) + '%,0)';
     });
   }
-  var shopbar = $('#shopbar'), menuSec = $('#menu'), footEl = $('.foot'), sunSec = $('#sun-index');
+  var shopbar = $('#shopbar'), menuSec = $('#menu'), footEl = $('.foot'), sunSec = null;   // (sunSec: the Sun Index's section, shelved)
   var barState = { show: false, heroB: 0, menuT: 0, menuB: 0, footT: 0, inSun: false };
   function barRead() {
     if (!shopbar) return;
@@ -2737,12 +2571,11 @@
      it steps aside at once, and it comes back only once the page has settled somewhere it is free. Keyboard
      focus always shows it; with the mobile menu open it stays out of the way. Without JS it is a plain link
      under the footer (CSS).                                                                              */
-  var Archive = (function () {
-    var btn = $('.archive-btn');
-    if (!btn || !doc.elementsFromPoint) return null;
+  // (the demo's pop switch, bottom right, is a second pill of the same kind: each steps aside on its own)
+  function makePill(btn) {
     var CONTENT = 'p,h1,h2,h3,h4,li,dl,dt,dd,a,button,input,select,textarea,label,img,svg,canvas,table,figure,form,iframe,video,' +
-      '.btn,.stop,.menucard,.waitlist,.amenity__card,.compare__card,.cabana-card__inner,.sugar__notes,.faq__item,' +
-      '.awning,.shopbar,.sunindex__dial,.sunindex__sheet,.postcard,.labelcard,.alps-scene,.alps__visual,.alps__facts,.swiss-badge,.cabana,.proofs,.caption,.nav,.announce,.band,' +
+      '.btn,.menucard,.waitlist,.amenity__card,.compare__card,.cabana-card__inner,.sugar__notes,.faq__item,' +
+      '.awning,.shopbar,.postcard,.labelcard,.cabana,.proofs,.caption,.nav,.announce,.band,.pc,.day__hud,' +
       '.rider-dock.is-held';   // (the dock the riding pop rests in: site/rider.js; the pop itself lets clicks through)
     var STOP = 'section,main,footer,header,body,html,.is-window';
     var hidden = false, timer = 0, queued = false;
@@ -2774,7 +2607,7 @@
     function set(h) { if (h === hidden) return; hidden = h; btn.classList.toggle('is-hidden', h); }
     var bar = $('#shopbar');
     function check(settled) {
-      if (doc.activeElement === btn) { set(false); return; }
+      if (doc.activeElement === btn || btn.contains(doc.activeElement)) { set(false); return; }
       if (html.classList.contains('menu-open')) { set(true); return; }
       if (bar && bar.classList.contains('is-visible') && bar.offsetWidth) { set(true); return; }   // the shop bar is up (phones)
       if (hidden && !settled) return;              // already aside: it only comes back once the page has settled
@@ -2787,15 +2620,25 @@
     window.addEventListener('scroll', onMove, { passive: true });
     window.addEventListener('resize', onMove, { passive: true });
     // the page also moves without a scroll: a section revealing itself (it rises 22 px), an answer or the facts
-    // drawer opening, the Sun Index's card, the shop bar: look again once each has finished moving
-    var MOVERS = '[data-reveal], .faq__a, .label-panel, .sunindex__stops, .stop, .shopbar, [data-swap], .hero__copy > *';
+    // drawer opening, the shop bar: look again once each has finished moving
+    var MOVERS = '[data-reveal], .faq__a, .label-panel, .shopbar, [data-swap], .hero__copy > *';
     var moved = function (e) { if (e.target && e.target.matches && e.target.matches(MOVERS)) onMove(); };
     doc.addEventListener('transitionend', moved, true);
     doc.addEventListener('animationend', moved, true);
     doc.addEventListener('click', function () { setTimeout(onMove, 60); }, true);
-    btn.addEventListener('focus', function () { set(false); });
-    btn.addEventListener('blur', onMove);
+    btn.addEventListener('focusin', function () { set(false); });
+    btn.addEventListener('focusout', onMove);
     return { check: check, settle: onMove, get hidden() { return hidden; }, covers: covers };
+  }
+  var Archive = (function () {
+    if (!doc.elementsFromPoint) return null;
+    var pills = [$('.archive-btn'), $('.pop-switch')].filter(Boolean).map(makePill);
+    if (!pills.length) return null;
+    return {
+      check: function (settled) { pills.forEach(function (p) { p.check(settled); }); },
+      settle: function () { pills.forEach(function (p) { p.settle(); }); },
+      get hidden() { return pills[0].hidden; }, covers: function () { return pills[0].covers(); }
+    };
   })();
 
   /* ───────────────────────── 14 · One frame loop for every scroll-linked effect ─────────────────────────
@@ -2810,13 +2653,11 @@
     // read
     heroRead(); parallaxRead(); barRead();
     if (Decor && heroState.visible) Decor.read();
-    if (Sun) Sun.read();
     if (Water) Water.measure(st);
     if (Rider) Rider.read(st);
     // write
     heroWrite(st); parallaxWrite(); barWrite(); navWrite(st);
     if (Decor && heroState.visible) Decor.step(st);
-    if (Sun) Sun.write();
     if (Rider) Rider.write(st);       // (after the hero, before the water: it may cast its own shadow)
     if (Water) Water.render(st);
     var busy = !reduce && ((Water && Water.visible) || heroState.visible) || (Water && Water.easing) ||
@@ -2914,9 +2755,10 @@
     bindCopy(state.product);           // the product's copy, with the season's words in it ({{spot}} …)
     initCabanas();
     initLabel();
+    initLook();
     icons();
     var lu = $('#lucide-js');          // the icon set loads after this file: draw the icons when it arrives
-    if (!window.lucide && lu) lu.addEventListener('load', function () { icons(); fitHero(); if (Sun) Sun.layout(); kick(); if (Archive) Archive.settle(); });
+    if (!window.lucide && lu) lu.addEventListener('load', function () { icons(); fitHero(); kick(); if (Archive) Archive.settle(); });
     initNav();
     initRipples();
     initAmenities();
@@ -2924,7 +2766,6 @@
     initFaq();
     initReveal();
     fitHero();
-    if (Sun) Sun.layout();             // the icons are in: measure the Sun Index again
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { fitHero(); kick(); });
     var fitQ = false, refit = function () { if (fitQ) return; fitQ = true; requestAnimationFrame(function () { fitQ = false; fitHero(); }); };
     window.addEventListener('resize', refit, { passive: true });
@@ -2944,7 +2785,7 @@
     if (Archive) setTimeout(function () { Archive.check(true); }, 400);
     // QA / review hook
     window.__modelpops = {
-      setProduct: setProduct, products: PRODUCTS, water: Water, kick: kick, sun: Sun, decor: Decor, archive: Archive, get loopRunning() { return running; },
+      setProduct: setProduct, products: PRODUCTS, water: Water, kick: kick, decor: Decor, archive: Archive, get loopRunning() { return running; },
       // site/rider.js, the pop that rides the page: it plugs into the frame loop and borrows the hero's candy. hero.state.away:
       // its mount is out riding (the hero casts no shadow, its caption stays put); hero.state.sil: keep copying its silhouette (it
       // is still over the hero's own pool on its way out, and the water casts its shadow)

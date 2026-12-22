@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
-  /* Before first paint. THE SEASON: one version of the site per season. ?season=spring|summer|autumn|winter
-     (or fall) previews one (anything else is ignored); otherwise the visitor's own date picks it (northern
-     hemisphere, meteorological: Mar–May spring, Jun–Aug summer, Sep–Nov autumn, Dec–Feb winter). This page's own
-     words are summer's: in another season, its words (data-season-copy) wait unseen until app.js has set them
-     (the first thing it does), or 8 s if it never does. Progressive enhancement: the reveals run only once JS
-     does, and if app.js never boots everything is simply shown after 2.5 s. */
+  /* Before first paint. THE SEASON: the site is summer all year round (the client, 2026-12-19: "the summer stuff
+     just works better even if it's not summer"). The spring, autumn and winter versions stay on the shelf:
+     ?season=spring|autumn|winter (or fall) previews one; anything else, and every ordinary visit, is summer
+     whatever the date. This page's own words are summer's: in another season, its words (data-season-copy) wait
+     unseen until app.js has set them (the first thing it does), or 8 s if it never does. Progressive
+     enhancement: the reveals run only once JS does, and if app.js never boots everything is simply shown
+     after 2.5 s. */
   (function (h) {
-    var M = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+    var M = ['spring', 'summer', 'autumn', 'winter'];
     var q = /[?&]season=([^&#]*)/.exec(location.search), s = q ? String(q[1]).toLowerCase() : '';
     if (s === 'fall') s = 'autumn';
-    if (M.indexOf(s) < 0) s = M[new Date().getMonth()];
+    if (M.indexOf(s) < 0) s = 'summer';
     h.setAttribute('data-season', s);
     window.MP_SEASON_NAME = s;
     h.classList.add('js');
@@ -24,8 +25,8 @@
     setTimeout(function () { h.classList.remove('season-pending'); }, 8000);
   })(document.documentElement);
 </script>
-<title data-season-copy="metaTitle">Model Pops · Your summer glow, served poolside</title>
-<meta name="description" content="Model Pops, your supermodel routine. Collagen Boost is a sugar free, allulose free strawberry lollipop, sweetened with isomalt and stevia leaf, with collagen peptides, hyaluronic acid, vitamin C and biotin: 16 calories and 0 g sugar in every 15 g pop." data-season-copy="metaDescription">
+<title data-season-copy="metaTitle">Model Pops · Your summer glow, all year round</title>
+<meta name="description" content="Model Pops, your supermodel routine. Collagen Boost is a sugar free, allulose free strawberry lollipop, sweetened with isomalt and stevia leaf, with collagen peptides, hyaluronic acid, vitamin C and biotin: 16 calories and 0 g sugar in every 10 g pop." data-season-copy="metaDescription">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Model Pops">
@@ -42,11 +43,11 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Jost:ital,wght@0,300..700;1,400..500&family=Inter+Tight:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Jost:ital,wght@0,300..700;1,400..500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site/style.css">
-<link rel="stylesheet" href="site/swiss.css">
 <link rel="stylesheet" href="site/rider.css">
 <link rel="stylesheet" href="site/day.css">
+<link rel="stylesheet" href="site/spill.css">
 <!-- the four seasons, each scoped to html[data-season="…"] (only the current one applies) -->
 <link rel="stylesheet" href="site/seasons/summer.css">
 <link rel="stylesheet" href="site/seasons/autumn.css">
@@ -85,23 +86,6 @@
         <path d="M4 106c10-7 20-7 30 0s20 7 30 0 20-7 30 0 20 7 30 0"/>
       </g>
     </symbol>
-    <!-- the Alpine postmark (the capsules' postcard): a range of peaks in place of the waves -->
-    <path id="pm-ring-alps" d="M180 80m-52 0a52 52 0 1 1 104 0a52 52 0 1 1-104 0"/>
-    <symbol id="o-postmark-alps" viewBox="0 0 260 160">
-      <circle cx="180" cy="80" r="66" fill="none" stroke="currentColor" stroke-width="2"/>
-      <circle cx="180" cy="80" r="40" fill="none" stroke="currentColor" stroke-width="1.2"/>
-      <text fill="currentColor" font-family="Jost, Futura, sans-serif" font-size="11" font-weight="500" letter-spacing="2"><textPath href="#pm-ring-alps" textLength="324" lengthAdjust="spacing">MODEL POPS · CABANA NO. 3 · MADE IN SWITZERLAND ·</textPath></text>
-      <path d="M161 92l11-17 7 9 6-8 14 16z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-      <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 104l22-30 14 16 18-26 22 30 16-18 22 28"/>
-        <path d="M4 118h114"/>
-      </g>
-    </symbol>
-    <!-- the Swiss flag (square; the cross's arms a sixth longer than they are wide): only on the capsules' badge and in their scene -->
-    <symbol id="o-swiss" viewBox="0 0 32 32">
-      <rect width="32" height="32" rx="2.5" fill="#D52B1E"/>
-      <path d="M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z" fill="#fff"/>
-    </symbol>
   </defs>
 </svg>
 
@@ -109,7 +93,7 @@
 
 <!-- ═══════════ 1 · Announcement + header ═══════════ -->
 <div class="announce" role="note">
-  <p><span>Free shipping on every order</span><svg class="announce__sun" aria-hidden="true"><use href="#o-sun"/></svg><span>Now serving Collagen Boost &amp; <span data-name="green-pop">Green Veggies</span></span></p>
+  <p><span data-yearround>It’s always summer here</span><svg class="announce__sun" aria-hidden="true"><use href="#o-sun"/></svg><span>Now serving Collagen Boost &amp; <span data-name="green-pop">Green Superfood</span></span></p>
 </div>
 
 <header class="nav" id="nav">
@@ -124,7 +108,6 @@
         <li><a href="#amenities">Ingredients</a></li>
         <li><a href="#day">Ritual</a></li>
         <li><a href="#sugar">Sugar Free</a></li>
-        <li><a href="#capsules">Vitamin C</a></li>
         <li><a href="#faq">FAQ</a></li>
       </ul>
     </nav>
@@ -147,13 +130,14 @@
       <li><a href="#amenities"><span aria-hidden="true">N<span class="ord">o</span> 2</span>Ingredients</a></li>
       <li><a href="#day"><span aria-hidden="true">N<span class="ord">o</span> 3</span>Ritual</a></li>
       <li><a href="#sugar"><span aria-hidden="true">N<span class="ord">o</span> 4</span>Sugar Free</a></li>
-      <li><a href="#capsules"><span aria-hidden="true">N<span class="ord">o</span> 5</span>Vitamin C</a></li>
-      <li><a href="#menu"><span aria-hidden="true">N<span class="ord">o</span> 6</span>Shop</a></li>
-      <li><a href="#faq"><span aria-hidden="true">N<span class="ord">o</span> 7</span>FAQ</a></li>
+      <li><a href="#menu"><span aria-hidden="true">N<span class="ord">o</span> 5</span>Shop</a></li>
+      <li><a href="#faq"><span aria-hidden="true">N<span class="ord">o</span> 6</span>FAQ</a></li>
     </ol>
   </nav>
   <a class="btn btn--block" href="#menu" data-bind-href="heroHref"><i data-lucide="shopping-bag" aria-hidden="true"></i><span data-bind="heroCta">Shop Collagen Boost</span></a>
   <p class="menu-panel__note">Free shipping on every order</p>
+  <!-- the demo's pop switch again, where a phone can always reach it (the pill at the foot of the page steps aside there) -->
+  <div class="menu-panel__demo" role="group" aria-label="Pop design, for comparing"><span aria-hidden="true">Pop design</span><button type="button" data-pop-look="frost" data-pop-ribs="even" aria-pressed="true">New</button><button type="button" data-pop-look="frost" data-pop-ribs="random" aria-pressed="false" title="The new pop, its ribs less even">Random</button><button type="button" data-pop-look="classic" aria-pressed="false">Classic</button></div>
 </div>
 
 <!-- The one WebGL canvas: sunlit water, seen through every "window" section -->
@@ -168,7 +152,7 @@
     <div class="hero__inner">
       <div class="hero__copy" data-shelf>
         <p class="eyebrow"><svg class="eyebrow__sun" aria-hidden="true"><use href="#o-sun"/></svg><span data-bind="heroEyebrow">Collagen Boost · Strawberry</span></p>
-        <h1 class="hero__title" id="hero-title"><span class="hero__l1" data-season-copy="heroL1">Your summer glow,</span> <em class="hero__l2" data-season-copy="heroL2">served poolside.</em></h1>
+        <h1 class="hero__title" id="hero-title"><span class="hero__l1" data-season-copy="heroL1">Your summer glow,</span> <em class="hero__l2" data-season-copy="heroL2">all year round.</em></h1>
         <p class="hero__lede" data-bind-html="heroLede">Collagen peptides, hyaluronic acid, vitamin C and biotin, in a really, really good strawberry lollipop, sweetened with isomalt and a touch of&nbsp;stevia.</p>
         <div class="hero__ctas">
           <a class="btn" href="#menu" data-bind-href="heroHref"><span data-bind="heroCta">Shop Collagen Boost</span><i data-lucide="arrow-right" aria-hidden="true"></i></a>
@@ -182,7 +166,7 @@
       </div>
 
       <figure class="hero__candy">
-        <div class="hero__float" id="heroFloat" role="img" aria-label="A glossy pink Model Pops Collagen Boost strawberry lollipop floating above the pool." data-bind-label="heroLabel">
+        <div class="hero__float" id="heroFloat" role="img" aria-label="A pink Model Pops Collagen Boost strawberry lollipop floating above the pool." data-bind-label="heroLabel">
           <div class="candy-mount" id="heroCandy"></div>
           <div class="lolly-fallback" id="heroFallback" hidden aria-hidden="true"><span class="lolly-fallback__stick"></span><span class="lolly-fallback__head"></span><span class="lolly-fallback__cap"></span><span class="lolly-fallback__cap"></span><span class="lolly-fallback__cap"></span></div>
         </div>
@@ -200,7 +184,7 @@
     <div class="club__grid">
       <figure class="postcard postcard--club" data-reveal>
         <div class="postcard__card">
-          <div class="postcard__photo"><img class="parallax" src="images/model_pink.webp" width="1023" height="1537" loading="lazy" decoding="async" alt="A sun-kissed woman in a pink bikini, eyes closed in the sun, holds a pink lollipop beside a pink pool float on the beach."><div class="postcard__art" role="img" aria-label="The Model Pops club emblem: a striped ring around the season’s club name."><div class="emblem"><span class="emblem__ring"></span><span class="emblem__disc"><span class="emblem__words"><svg class="emblem__orn eyebrow__sun" aria-hidden="true"><use href="#o-sun"/></svg><span class="emblem__brand">Model Pops</span><span class="emblem__club" data-season-copy="club">Beach Club</span><span class="emblem__rule"></span><span class="emblem__line">Cabana <span class="no">N<span class="ord">o</span> 1</span></span></span></span><svg class="emblem__round" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><path id="emblem-arc" d="M100 100m-75 0a75 75 0 1 1 150 0a75 75 0 1 1-150 0" fill="none"/><text textLength="462" lengthAdjust="spacing"><textPath href="#emblem-arc" textLength="462" lengthAdjust="spacing" data-season-copy="postmark">MODEL POPS BEACH CLUB · CABANA NO. 1 · RIVIERA ·</textPath></text></svg><div class="rider-dock rider-dock--emblem" data-dock="emblem" data-for="strawberry-pop" aria-hidden="true"></div></div></div></div>
+          <div class="postcard__photo"><div class="postcard__art" role="img" aria-label="The Model Pops club emblem: a striped ring around the season’s club name."><div class="emblem"><span class="emblem__ring"></span><span class="emblem__disc"><span class="emblem__words"><svg class="emblem__orn eyebrow__sun" aria-hidden="true"><use href="#o-sun"/></svg><span class="emblem__brand">Model Pops</span><span class="emblem__club" data-season-copy="club">Beach Club</span><span class="emblem__rule"></span><span class="emblem__line">Cabana <span class="no">N<span class="ord">o</span> 1</span></span></span></span><svg class="emblem__round" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><path id="emblem-arc" d="M100 100m-75 0a75 75 0 1 1 150 0a75 75 0 1 1-150 0" fill="none"/><text textLength="462" lengthAdjust="spacing"><textPath href="#emblem-arc" textLength="462" lengthAdjust="spacing" data-season-copy="postmark">MODEL POPS BEACH CLUB · CABANA NO. 1 · RIVIERA ·</textPath></text></svg><div class="rider-dock rider-dock--emblem" data-dock="emblem" data-for="strawberry-pop green-pop vitamin-c" aria-hidden="true"></div></div></div></div>
           <figcaption class="postcard__caption"><em data-season-copy="clubCaption">Strawberry, by the water</em><span>Model Pops <span data-season-copy="club">Beach Club</span></span></figcaption>
         </div>
         <svg class="postmark" aria-hidden="true" focusable="false"><use href="#o-postmark"/></svg>
@@ -210,6 +194,7 @@
         <p class="eyebrow" data-reveal>Welcome to the club</p>
         <h2 class="display" id="club-title" data-reveal>Your supermodel <em>routine.</em></h2>
         <p class="lede" data-reveal>Four actives in every Collagen Boost pop, and not a powder or a shaker in sight: just a really, really good strawberry lollipop.</p>
+        <p class="pin-note when-other"><i data-lucide="info" aria-hidden="true"></i><span data-bind-html="pinNote">Shown for Collagen Boost strawberry pops.</span></p>
         <ol class="perks">
           <li data-reveal>
             <span class="perks__n" aria-hidden="true">i</span>
@@ -234,7 +219,7 @@
       <header class="section-head beach__head" data-haze>
         <p class="eyebrow">The lineup</p>
         <h2 class="display" id="cabanas-title">Choose your <em>cabana.</em></h2>
-        <p class="lede" data-season-copy="cabanasLede">Three cabanas on the sand: choose one and its curtains open. Collagen Boost and <span data-name="green-pop">Green Veggies</span> are open now; Liposomal Vitamin C opens soon.</p>
+        <p class="lede" data-season-copy="cabanasLede">Three cabanas on the sand: choose one and its curtains open. Collagen Boost and <span data-name="green-pop">Green Superfood</span> are open now; Vitamin C, in mango, opens soon.</p>
       </header>
       <div class="beach__sand" aria-hidden="true"><span class="beach__foam"></span></div>
       <div class="cabana-scroller" role="group" aria-label="Choose a product">
@@ -246,11 +231,11 @@
           </li>
           <li class="cabana" data-id="green-pop" style="--stripe: var(--green-pop-stripe, #4FC24A)">
             <div class="cabana__art cabana__art--static" aria-hidden="true"></div>
-            <button class="cabana__btn" type="button" aria-pressed="false" data-product="green-pop"><span class="cabana__no" aria-hidden="true">Cabana N<span class="ord">o</span> 2</span><span class="sr-only">Cabana 2: </span><span class="cabana__name" data-name="green-pop">Green Veggies</span><span class="cabana__status" data-status="available">Available now</span></button>
+            <button class="cabana__btn" type="button" aria-pressed="false" data-product="green-pop"><span class="cabana__no" aria-hidden="true">Cabana N<span class="ord">o</span> 2</span><span class="sr-only">Cabana 2: </span><span class="cabana__name" data-name="green-pop">Green Superfood</span><span class="cabana__status" data-status="available">Available now</span></button>
           </li>
-          <li class="cabana" data-id="vitamin-c" style="--stripe: #E2D2B6">
+          <li class="cabana" data-id="vitamin-c" style="--stripe: var(--vitamin-c-stripe, #FFAE78)">
             <div class="cabana__art cabana__art--static" aria-hidden="true"></div>
-            <button class="cabana__btn" type="button" aria-pressed="false" data-product="vitamin-c"><span class="cabana__no" aria-hidden="true">Cabana N<span class="ord">o</span> 3</span><span class="sr-only">Cabana 3: </span><span class="cabana__name">Liposomal Vitamin C</span><span class="cabana__status" data-status="coming-soon">Coming soon</span></button>
+            <button class="cabana__btn" type="button" aria-pressed="false" data-product="vitamin-c"><span class="cabana__no" aria-hidden="true">Cabana N<span class="ord">o</span> 3</span><span class="sr-only">Cabana 3: </span><span class="cabana__name">Vitamin C</span><span class="cabana__status" data-status="coming-soon">Coming soon</span></button>
           </li>
         </ul>
       </div>
@@ -267,9 +252,9 @@
         </div>
         <dl class="cabana-card__facts" data-bind-html="facts" data-swap>
           <div><dt>Free from</dt><dd>Sugar &amp; allulose</dd></div>
-          <div><dt>Each pop</dt><dd>15 g · 16 calories</dd></div>
+          <div><dt>Each pop</dt><dd>10 g · 16 calories</dd></div>
           <div><dt>Actives</dt><dd>4 in every pop</dd></div>
-          <div><dt>In the bag</dt><dd>10 lollipops</dd></div>
+          <div><dt>In the pouch</dt><dd>10 lollipops</dd></div>
         </dl>
         <div class="cabana-card__cta" data-swap>
           <a class="btn" href="#menu" data-bind-href="cardHref"><span data-bind="cardCta">Shop Collagen Boost</span><i data-lucide="arrow-right" aria-hidden="true"></i></a>
@@ -371,16 +356,15 @@
     <p class="amenities__foot caption"><svg aria-hidden="true"><use href="#o-wave"/></svg><span>One pop a day · <span class="nw">amounts per pop, from the label</span></span></p>
   </section>
 
-  <!-- ═══════════ 6 · THE SUN INDEX (ritual): your first month, told as one day ═══════════
-       One centred axis: the title, the day (the sun's arc: Day 1 to Day 30, the third bag's days a warm band),
-       one card, the dots. The card's pouches carry the count: a pop leaves the bag each day, a bag empties in
-       ten, three bags make the month. Static by default (every stop listed with its own pouches); app.js pins
-       it when the screen fits.  -->
+  <!-- ═══════════ 6 · A DAY WITH MODEL POPS (the ritual): four postcards, 08:00 to 22:00 ═══════════
+       Each postcard has a picture side and a written side. Static by default (a column); site/day.js pins it when
+       the screen fits: the postcards slide past sideways while the sky and the sea behind keep the time
+       (site/day.css). The first two pictures are the client's own (the real pops, and a campaign photograph).  -->
   <section class="day theme-pin" id="day" aria-labelledby="day-title">
     <div class="day__pin">
       <div class="day__sky" aria-hidden="true">
-        <span class="day__layer day__layer--dawn"></span><span class="day__layer day__layer--noon"></span><span class="day__layer day__layer--gold"></span><span class="day__layer day__layer--haze"></span><span class="day__layer day__layer--night"></span><span class="day__layer day__layer--dusk"></span>
-        <span class="day__stars"></span><span class="day__sun"></span><span class="day__moon"></span><span class="day__sea"></span>
+        <span class="day__layer day__layer--dawn"></span><span class="day__layer day__layer--noon"></span><span class="day__layer day__layer--morn"></span><span class="day__layer day__layer--gold"></span><span class="day__layer day__layer--haze"></span><span class="day__layer day__layer--night"></span><span class="day__layer day__layer--dusk"></span>
+        <span class="day__stars"></span><span class="day__sun"></span><span class="day__moon"></span><span class="day__sea"><i class="sea__l sea__l--noon"></i><i class="sea__l sea__l--gold"></i><i class="sea__l sea__l--night"></i><i class="sea__swell"></i><i class="sea__glit sea__glit--sun"></i><i class="sea__glit sea__glit--moon"></i></span>
       </div>
 
       <div class="day__track" id="dayTrack">
@@ -404,14 +388,14 @@
             </div>
             <h3 class="pc__title" id="pc1-t">Unwrap &amp; enjoy</h3>
             <p class="pc__note">One a day is the whole ritual. Have it with your morning coffee, on the way out, or wherever the morning takes you.</p>
-            <ul class="pc__facts" aria-label="Morning facts"><li><i data-lucide="sun" aria-hidden="true"></i>One a day</li><li><i data-lucide="lollipop" aria-hidden="true"></i>Strawberry</li><li><i data-lucide="package" aria-hidden="true"></i>10 pops per bag</li></ul>
+            <ul class="pc__facts" aria-label="Morning facts"><li><i data-lucide="sun" aria-hidden="true"></i>One a day</li><li><i data-lucide="lollipop" aria-hidden="true"></i>Strawberry</li><li><i data-lucide="package" aria-hidden="true"></i>10 pops per pouch</li></ul>
             <div class="pc__foot"><p class="pc__sign">x, Model Pops</p><p class="pc__to" aria-hidden="true">To: you, wherever the sun is</p></div>
           </div>
         </article>
 
         <article class="pc pc--midday" aria-labelledby="pc2-t">
           <div class="pc__front">
-            <img class="pc__img" src="site/assets/day/midday.webp" width="576" height="640" loading="lazy" decoding="async" alt="A woman in a straw hat looking out over a bright blue sea, seen from behind.">
+            <img class="pc__img" src="site/assets/day/midday.webp" width="576" height="640" loading="lazy" decoding="async" alt="Two women in pink share a newspaper headlined New: Model Pops lollipops, your supermodel routine; one holds a pink lollipop.">
             <p class="pc__time"><b>13:00</b> Midday</p>
           </div>
           <div class="pc__back">
@@ -437,9 +421,9 @@
               <div class="pc__post" aria-hidden="true"><svg class="pc__pm" viewBox="0 0 150 90" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="44" cy="44" r="37"/><circle cx="44" cy="44" r="30"/><path d="M88 28q7-6 14 0t14 0 14 0 14 0M88 40q7-6 14 0t14 0 14 0 14 0M88 52q7-6 14 0t14 0 14 0 14 0M88 64q7-6 14 0t14 0 14 0 14 0"/></g></svg><span class="pc__stamp"><svg viewBox="0 0 48 48" focusable="false"><use href="#o-sun"/></svg><b>19</b></span></div>
             </div>
             <h3 class="pc__title" id="pc3-t">Make it a month</h3>
-            <p class="pc__note">Ten pops to a bag, so three bags make about a month: thirty pops, one a day.</p>
-            <ul class="pc__facts" aria-label="Golden hour facts"><li><i data-lucide="package" aria-hidden="true"></i>10 pops per bag</li><li><i data-lucide="calendar-days" aria-hidden="true"></i>Three bags, about a month</li><li><i data-lucide="repeat" aria-hidden="true"></i>Every day</li></ul>
-            <a class="btn btn--sm pc__cta" href="#menu" data-shop="strawberry-pop"><span>Choose your bags</span><i data-lucide="arrow-right" aria-hidden="true"></i></a>
+            <p class="pc__note">Ten pops to a pouch, so three pouches make a month: thirty pops, one a day.</p>
+            <ul class="pc__facts" aria-label="Golden hour facts"><li><i data-lucide="package" aria-hidden="true"></i>10 pops per pouch</li><li><i data-lucide="calendar-days" aria-hidden="true"></i>Three pouches, one month</li><li><i data-lucide="repeat" aria-hidden="true"></i>Every day</li></ul>
+            <a class="btn btn--sm pc__cta" href="#menu" data-shop="strawberry-pop"><span>Choose your pouches</span><i data-lucide="arrow-right" aria-hidden="true"></i></a>
             <div class="pc__foot"><p class="pc__sign">golden, obviously</p><p class="pc__to" aria-hidden="true">To: you, at golden hour</p></div>
           </div>
         </article>
@@ -456,7 +440,7 @@
             </div>
             <h3 class="pc__title" id="pc4-t">Sugar free. Sweet dreams.</h3>
             <p class="pc__note">Still sweet, still strawberry: 0&nbsp;g sugar and 16 calories a pop, sweetened with isomalt and stevia leaf.</p>
-            <ul class="pc__facts" aria-label="Night facts"><li><i data-lucide="badge-check" aria-hidden="true"></i>Sugar free</li><li><i data-lucide="flame" aria-hidden="true"></i>16 calories</li><li><i data-lucide="lollipop" aria-hidden="true"></i>15&nbsp;g pop</li></ul>
+            <ul class="pc__facts" aria-label="Night facts"><li><i data-lucide="badge-check" aria-hidden="true"></i>Sugar free</li><li><i data-lucide="flame" aria-hidden="true"></i>16 calories</li><li><i data-lucide="lollipop" aria-hidden="true"></i>10&nbsp;g pop</li></ul>
             <div class="pc__foot"><p class="pc__sign">sweet dreams</p><p class="pc__to" aria-hidden="true">To: you, under the moon</p></div>
           </div>
         </article>
@@ -470,8 +454,8 @@
   </section>
 
   <!-- ═══════════ 7 · SUGAR FREE: the label, as a print on the sand ═══════════
-       The new back label, set in HTML (the pack photos carry an old logo, so they are never shown): the facts
-       panel, the ingredients, the label's claims and its warning, word for word. app.js holds the same label
+       The bag's back label, set in HTML: the facts panel (1 lollipop, 10 g; 10 to a pouch), the ingredients, the
+       suggested use, the label's claims and its warning, word for word. app.js holds the same label
        for the cabana card's facts drawer; site/_qa/check-facts.mjs keeps the two in step.                    -->
   <section class="sugar section theme-pin" id="sugar" aria-labelledby="sugar-title">
     <div class="shore" aria-hidden="true"></div>
@@ -487,7 +471,7 @@
           <p class="labelcard__tag">Your supermodel routine</p>
           <div class="labelcard__box">
             <table class="sfacts sfacts--dv">
-              <caption><span class="sfacts__title">Collagen Boost</span><span class="sfacts__serving">Servings per container 1</span></caption>
+              <caption><span class="sfacts__title">Collagen Boost</span><span class="sfacts__serving">Serving size 1 lollipop (10 g)</span><span class="sfacts__serving">Servings per container 10</span></caption>
               <thead><tr><th scope="col">Amount per serving</th><th scope="col"><span class="sr-only">Amount</span></th><th scope="col">% DV</th></tr></thead>
               <tbody>
                 <tr class="sf-top"><th scope="row">Calories</th><td>16</td><td></td></tr>
@@ -506,14 +490,16 @@
           </div>
           <p class="labelcard__h">Ingredients</p>
           <p class="labelcard__ing">Isomalt, Hydrolyzed Collagen Peptides (Type I &amp; III), Ascorbic Acid, Hyaluronic Acid, Citric Acid, DL-Malic Acid, Natural Strawberry Flavor, Natural Color (Beet Root Powder), Stevia Leaf Extract, Lecithin.</p>
-          <p class="labelcard__claims"><b>GMO Free</b><span>Sugar Free <span aria-hidden="true">·</span> Gluten Free</span></p>
+          <p class="labelcard__h">Suggested use</p>
+          <p class="labelcard__ing">As a dietary supplement, take 1 lollipop daily.</p>
+          <p class="labelcard__claims"><b>GMO Free</b><span>Sugar Free <span aria-hidden="true">·</span> Zinc Free <span aria-hidden="true">·</span> Gluten Free</span></p>
           <p class="labelcard__warn">WARNING: Biotin may interfere with certain laboratory test results. If you are pregnant, nursing, taking medication, have a medical condition, or are scheduled for lab tests, consult your healthcare practitioner before use. CHOKING HAZARD: Small parts. Not for children under 3 years of age. KEEP OUT OF REACH OF CHILDREN.</p>
         </div>
-        <figcaption class="postcard__caption"><em>Collagen Boost, the label</em><span>Each pop 15&nbsp;g</span></figcaption>
+        <figcaption class="postcard__caption"><em>Collagen Boost, the label</em><span>Net wt 0.35&nbsp;oz (10&nbsp;g) a pop</span></figcaption>
       </figure>
       <ul class="sugar__notes" aria-label="What else the label tells you">
         <li class="note" data-reveal><span class="note__icon" aria-hidden="true"><i data-lucide="lollipop"></i></span><h3>0&nbsp;g sugar</h3><p>No sugar and no added sugars. The sweetness comes from isomalt, a sugar alcohol (8&nbsp;g a pop), and stevia leaf extract.<!-- PENDING the user's decision: the narrow teeth line (in its 21 CFR 101.80 wording) would go here, after the isomalt sentence. Do not add it until it is approved. --></p></li>
-        <li class="note" data-reveal><span class="note__icon" aria-hidden="true"><i data-lucide="flame"></i></span><h3>16 calories</h3><p>In a 15&nbsp;g pop: 8&nbsp;g of carbohydrate and 0.5&nbsp;g of protein. Ten pops to a bag.</p></li>
+        <li class="note" data-reveal><span class="note__icon" aria-hidden="true"><i data-lucide="flame"></i></span><h3>16 calories</h3><p>In a 10&nbsp;g pop: 8&nbsp;g of carbohydrate and 0.5&nbsp;g of protein. Ten pops to a pouch.</p></li>
         <li class="note" data-reveal><span class="note__icon" aria-hidden="true"><i data-lucide="leaf"></i></span><h3>Natural strawberry</h3><p>Natural strawberry flavor, and its pink comes from beet root powder.</p></li>
         <li class="note" data-reveal><span class="note__icon" aria-hidden="true"><i data-lucide="wheat-off"></i></span><h3>Gluten free</h3><p>GMO free and gluten free, as the label says.</p></li>
       </ul>
@@ -552,59 +538,14 @@
     </div>
   </section>
 
-  <!-- ═══════════ 9 · THE CAPSULES: Liposomal Vitamin C, made in Switzerland (Cabana Nº 3, coming soon) ═══════════
-       Swiss all year round, set in the International Typographic Style; its look, its tokens and the poster's motion
-       live in site/swiss.css. On phones the postcard comes right after the headline; from 1024px it stands beside the
-       copy. The facts are a numbered table under the Swiss flag. The poster (.alps-scene) is a moving Swiss travel
-       poster in layers of hand-made SVG (site/assets/swiss/, one set per season); what moves is its own box, moved by
-       transform and opacity only; it rests off screen (.is-offscreen) and stands still with reduced motion. -->
-  <section class="alps" id="capsules" aria-labelledby="alps-title">
-    <div class="wrap alps__grid">
-      <p class="eyebrow" data-reveal><i data-lucide="mountain-snow" aria-hidden="true"></i><span>Cabana N<span class="ord">o</span> 3 · Coming soon</span></p>
-      <h2 class="alps__title" id="alps-title" data-reveal>Liposomal <em>Vitamin C.</em></h2>
-      <figure class="postcard postcard--alps alps__visual" id="capsulesVisual" data-reveal>
-        <div class="postcard__card">
-          <div class="alps-scene" data-scene="alps" aria-hidden="true">
-            <!-- the poster, back to front: the sky, the sun, the far range and the peak · three clouds · the cable car · the hills,
-                 the viaduct, the village and the lake · the train (and its reflection) · glints, smoke · the parapet and its still
-                 life · the flag. The art is in site/assets/swiss/ (one set per season); everything here moves by transform or opacity -->
-            <i class="as-l as-back"></i>
-            <i class="as-cloud as-cloud--a"></i><i class="as-cloud as-cloud--b"></i><i class="as-cloud as-cloud--c"></i>
-            <i class="as-cab"><i></i></i>
-            <i class="as-l as-mid"></i>
-            <i class="as-rail"><i class="as-train"></i></i><i class="as-rail as-rail--refl"><i class="as-train"></i></i>
-            <i class="as-glints"><i style="left:16.5%;top:70.4%;width:1.25%;height:0.24%;animation-delay:0s"></i><i style="left:22%;top:72.6%;width:1.75%;height:0.24%;animation-delay:-0.9s"></i><i style="left:14.75%;top:75.2%;width:1.5%;height:0.24%;animation-delay:-1.7s"></i><i style="left:20%;top:78%;width:2.25%;height:0.24%;animation-delay:-2.4s"></i><i style="left:24.5%;top:80.6%;width:1.75%;height:0.24%;animation-delay:-0.4s"></i><i style="left:17.25%;top:82.2%;width:2.5%;height:0.24%;animation-delay:-3.1s"></i></i>
-            <i class="as-smoke"><i style="left:84.688%;top:60.5%;width:1.125%;height:0.9%;transform:translate(0.0%,0.0%) scale(0.6);opacity:0.7;animation-delay:0s"></i><i style="left:84.688%;top:60.5%;width:1.125%;height:0.9%;transform:translate(44.4%,-122.2%) scale(0.9);opacity:0.5;animation-delay:-2.6s"></i><i style="left:84.688%;top:60.5%;width:1.125%;height:0.9%;transform:translate(100.0%,-255.6%) scale(1.25);opacity:0.3;animation-delay:-5.2s"></i></i>
-            <i class="as-l as-front"></i>
-            <i class="as-flag"><i class="as-fl" style="transform-origin:0% 50%;clip-path:inset(-30% calc(91.66666666666667% - .5px) -30% 0);transform:translateY(0.48%) skewY(2.55deg)"><b class="as-fl__sh" style="left:0;width:calc(8.3333% + 0.5px);opacity:0.040"><b style="opacity:0.783"></b></b></i><i class="as-fl" style="transform-origin:8.3333% 50%;clip-path:inset(-30% calc(83.33333333333333% - .5px) -30% calc(8.333333333333334% - .5px));transform:translateY(0.85%) skewY(1.73deg)"><b class="as-fl__sh" style="left:calc(8.3333% - .5px);width:calc(8.3333% + 1px);opacity:0.048"><b style="opacity:0.692"></b></b></i><i class="as-fl" style="transform-origin:16.6667% 50%;clip-path:inset(-30% calc(75% - .5px) -30% calc(16.666666666666668% - .5px));transform:translateY(1.10%) skewY(-0.81deg)"><b class="as-fl__sh" style="left:calc(16.6667% - .5px);width:calc(8.3333% + 1px);opacity:0.056"><b style="opacity:0.410"></b></b></i><i class="as-fl" style="transform-origin:25% 50%;clip-path:inset(-30% calc(66.66666666666666% - .5px) -30% calc(25% - .5px));transform:translateY(0.98%) skewY(-4.24deg)"><b class="as-fl__sh" style="left:calc(25% - .5px);width:calc(8.3333% + 1px);opacity:0.065"><b style="opacity:0.029"></b></b></i><i class="as-fl" style="transform-origin:33.3333% 50%;clip-path:inset(-30% calc(58.333333333333336% - .5px) -30% calc(33.333333333333336% - .5px));transform:translateY(0.36%) skewY(-7.46deg)"><b class="as-fl__sh" style="left:calc(33.3333% - .5px);width:calc(8.3333% + 1px);opacity:0.073"><b style="opacity:0.000"></b></b></i><i class="as-fl" style="transform-origin:41.6667% 50%;clip-path:inset(-30% calc(50% - .5px) -30% calc(41.666666666666664% - .5px));transform:translateY(-0.73%) skewY(-9.28deg)"><b class="as-fl__sh" style="left:calc(41.6667% - .5px);width:calc(8.3333% + 1px);opacity:0.081"><b style="opacity:0.000"></b></b></i><i class="as-fl" style="transform-origin:50% 50%;clip-path:inset(-30% calc(41.666666666666664% - .5px) -30% calc(50% - .5px));transform:translateY(-2.09%) skewY(-8.80deg)"><b class="as-fl__sh" style="left:calc(50% - .5px);width:calc(8.3333% + 1px);opacity:0.089"><b style="opacity:0.000"></b></b></i><i class="as-fl" style="transform-origin:58.3333% 50%;clip-path:inset(-30% calc(33.33333333333333% - .5px) -30% calc(58.333333333333336% - .5px));transform:translateY(-3.38%) skewY(-5.59deg)"><b class="as-fl__sh" style="left:calc(58.3333% - .5px);width:calc(8.3333% + 1px);opacity:0.097"><b style="opacity:0.000"></b></b></i><i class="as-fl" style="transform-origin:66.6667% 50%;clip-path:inset(-30% calc(25% - .5px) -30% calc(66.66666666666667% - .5px));transform:translateY(-4.19%) skewY(0.08deg)"><b class="as-fl__sh" style="left:calc(66.6667% - .5px);width:calc(8.3333% + 1px);opacity:0.105"><b style="opacity:0.509"></b></b></i><i class="as-fl" style="transform-origin:75% 50%;clip-path:inset(-30% calc(16.66666666666667% - .5px) -30% calc(75% - .5px));transform:translateY(-4.18%) skewY(7.09deg)"><b class="as-fl__sh" style="left:calc(75% - .5px);width:calc(8.3333% + 1px);opacity:0.114"><b style="opacity:1.000"></b></b></i><i class="as-fl" style="transform-origin:83.3333% 50%;clip-path:inset(-30% calc(8.333333333333329% - .5px) -30% calc(83.33333333333333% - .5px));transform:translateY(-3.15%) skewY(13.65deg)"><b class="as-fl__sh" style="left:calc(83.3333% - .5px);width:calc(8.3333% + 1px);opacity:0.122"><b style="opacity:1.000"></b></b></i><i class="as-fl" style="transform-origin:91.6667% 50%;clip-path:inset(-30% -10% -30% calc(91.66666666666667% - .5px));transform:translateY(-1.12%) skewY(18.02deg)"><b class="as-fl__sh" style="left:calc(91.6667% - .5px);width:calc(8.3333% + 1px);opacity:0.130"><b style="opacity:1.000"></b></b></i></i>
-          </div>
-          <figcaption class="postcard__caption"><em>Greetings from the Alps</em><span>Cabana N<span class="ord">o</span> 3 · concept</span></figcaption>
-        </div>
-      </figure>
-      <p class="lede" data-reveal>Liposomal vitamin C in simple ivory capsules, made in Switzerland. The third cabana opens soon.</p>
-      <p class="swiss-badge" data-reveal><svg class="swiss-badge__flag" aria-hidden="true" focusable="false"><use href="#o-swiss"/></svg><span>Made in Switzerland</span></p>
-      <dl class="alps__facts" data-reveal>
-        <div><dt>Form</dt><dd>Liposomal vitamin C</dd></div>
-        <div><dt>Capsules</dt><dd>Ivory, <span class="nw">two-piece</span></dd></div>
-        <div><dt>Vitamin C</dt><dd><span class="ph">XX</span> mg a&nbsp;capsule</dd></div>
-        <div><dt>Per pack</dt><dd><span class="ph">XX</span> capsules</dd></div>
-        <div><dt>Price</dt><dd>$<span class="ph">XX</span></dd></div>
-        <div><dt>Launch</dt><dd><span class="ph">date</span></dd></div>
-      </dl>
-      <div class="alps__ctas" data-reveal>
-        <a class="btn" href="#waitlist" data-waitlist="vitamin-c"><i data-lucide="bell" aria-hidden="true"></i><span>Join the list</span></a>
-        <a class="btn btn--ghost" href="#cabanas" data-pick="vitamin-c">Visit its cabana</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════ 10 · THE CLUB MENU (shop + waitlist): pinned to Collagen Boost without JS; app.js dresses it in the
-       colours of the product on the menu card (its switch picks one), the waitlist card stays pinned ═══════════ -->
-  <section class="menu section theme-pin" id="menu" aria-labelledby="menu-title">
+  <!-- ═══════════ 9 · THE CLUB MENU (shop + waitlist): pinned to Collagen Boost without JS; app.js dresses it in the
+       colours of the product on the menu card (its switch picks one), the waitlist card stays pinned. One price:
+       $19.95 a pouch of ten (the client, 2026-12-19); one, two or three pouches. ═══════════ -->
+  <section class="menu section theme-pin" id="menu" aria-labelledby="menu-title" data-on-card="strawberry-pop">
     <header class="section-head">
       <p class="eyebrow" data-reveal><span>The <span data-season-copy="club">Beach Club</span> Menu</span></p>
-      <h2 class="display" id="menu-title" data-reveal>Served by <em>the bag.</em></h2>
-      <p class="lede" data-reveal data-season-copy="menuLede">Collagen Boost, ten strawberry pops to a bag; <span data-name="green-pop">Green Veggies</span>, sixty. Choose your pop and a signature, then how you’d like it served.</p>
+      <h2 class="display" id="menu-title" data-reveal>Served by <em>the pouch.</em></h2>
+      <p class="lede" data-reveal data-season-copy="menuLede">Ten pops to a pouch, $19.95 a pouch. Choose your pop, then how many pouches.</p>
     </header>
 
     <div class="wrap menu__layout">
@@ -616,44 +557,42 @@
             <h3>Signatures</h3>
             <!-- the product switch: app.js fills it from PRODUCTS (a radio per product on the menu) and shows it -->
             <fieldset class="menucard__pick" id="menuPick" hidden></fieldset>
-            <p class="menucard__sub" id="menuSub">Collagen Boost · Strawberry · <span class="nw">10 pops per bag</span></p>
+            <p class="menucard__sub" id="menuSub">Collagen Boost · Strawberry · <span class="nw">10 pops per pouch</span></p>
           </div>
 
           <fieldset class="menucard__list" id="bundleList">
             <legend class="sr-only">Choose a bundle</legend>
-            <!-- rendered by app.js from BUNDLES (the signatures of the product on the card); the static fallback is Collagen Boost's -->
-            <label class="item"><input type="radio" name="bundle" value="single" checked><span class="item__row"><span class="item__name">The Single</span><span class="item__dots" aria-hidden="true"></span><span class="item__price">$<span class="ph">XX</span></span></span><span class="item__desc">One bag, ten pops. A taste of the club.</span></label>
-            <label class="item"><input type="radio" name="bundle" value="duo"><span class="item__row"><span class="item__name">The Duo</span><span class="item__dots" aria-hidden="true"></span><span class="item__price">$<span class="ph">XX</span></span></span><span class="item__desc">Two bags, twenty pops. Save <span class="ph">XX%</span>.</span></label>
-            <label class="item"><input type="radio" name="bundle" value="month"><span class="item__row"><span class="item__name">The Month</span><span class="item__dots" aria-hidden="true"></span><span class="item__price">$<span class="ph">XX</span></span></span><span class="item__desc">Three bags, thirty pops: one a day for a month. Save <span class="ph">XX%</span>.</span></label>
-          </fieldset>
-
-          <fieldset class="menucard__service">
-            <legend class="caption">Service</legend>
-            <label class="opt"><input type="radio" name="plan" value="once" checked><span class="opt__box"><span class="opt__name">One-time order</span><span class="opt__desc" data-season-copy="serveOnce">Just this once, poolside.</span></span></label>
-            <label class="opt"><input type="radio" name="plan" value="sub"><span class="opt__box"><span class="opt__name">Subscribe &amp; save <span class="ph">XX%</span></span><span class="opt__desc">Delivered every <span class="ph">XX</span> days · terms <span class="ph">to come</span></span></span></label>
+            <!-- rendered by app.js from BUNDLES (the signatures of the product on the card) at PRICE a pouch; the static fallback is Collagen Boost's -->
+            <label class="item"><input type="radio" name="bundle" value="single" checked><span class="item__row"><span class="item__name">The Single</span><span class="item__dots" aria-hidden="true"></span><span class="item__price">$19.95</span></span><span class="item__desc">One pouch, ten pops. A taste of the club.</span></label>
+            <label class="item"><input type="radio" name="bundle" value="duo"><span class="item__row"><span class="item__name">The Duo</span><span class="item__dots" aria-hidden="true"></span><span class="item__price">$39.90</span></span><span class="item__desc">Two pouches, twenty pops.</span></label>
+            <label class="item"><input type="radio" name="bundle" value="trio"><span class="item__row"><span class="item__name">The Month</span><span class="item__dots" aria-hidden="true"></span><span class="item__price">$59.85</span></span><span class="item__desc">Three pouches, thirty pops: one a day for a month.</span></label>
           </fieldset>
 
           <div class="menucard__total">
             <div>
               <p class="caption">Your order</p>
-              <p class="menucard__summary" id="orderSummary">Collagen Boost · The Single, one<span class="hy">-</span>time order</p>
+              <p class="menucard__summary" id="orderSummary">Collagen Boost · The Single, one pouch</p>
             </div>
-            <p class="menucard__price">$<span class="ph">XX</span></p>
+            <p class="menucard__price" id="orderPrice">$19.95</p>
           </div>
           <button class="btn btn--block" type="submit"><i data-lucide="shopping-bag" aria-hidden="true"></i>Add to bag</button>
           <p class="menucard__note"><i data-lucide="truck" aria-hidden="true"></i>Free shipping on every order</p>
           <p class="formmsg" role="status" aria-live="polite"></p>
         </div>
       </form>
+      <!-- the pack (Collagen Boost's: the client's own picture; app.js sets data-on-card on the section) -->
+      <figure class="pack" data-reveal>
+        <img class="pack__img" src="site/assets/pack/collagen-boost.webp" width="473" height="683" loading="lazy" decoding="async" alt="A Model Pops Collagen Boost wrapper, strawberry, on a pink gingham cloth beside an unwrapped pink lollipop on a red stick, with strawberries.">
+      </figure>
     </div>
 
-    <!-- the cabana still to open, Liposomal Vitamin C (app.js renders it from PRODUCTS: every product still to open) -->
+    <!-- the cabana still to open, the mango Vitamin C pop (app.js renders it from PRODUCTS: every product still to open) -->
     <form class="waitlist wrap theme-pin" id="waitlist" novalidate data-reveal>
       <div class="band band--soon" aria-hidden="true"></div>
       <div class="waitlist__head">
         <p class="eyebrow"><i data-lucide="bell" aria-hidden="true"></i>Opening soon</p>
         <h3 data-season-copy="waitlistTitle">Save a sun lounger at the <em>third cabana.</em></h3>
-        <p data-season-copy="waitlistLede">Liposomal Vitamin C, capsules made in Switzerland, is on its way. Its launch date is <span class="ph">to come</span>: leave your email and you’ll hear first.</p>
+        <p data-season-copy="waitlistLede">Vitamin C pops, in mango, are on their way. Leave your email and you’ll hear first.</p>
       </div>
       <div class="waitlist__form">
         <div class="waitlist__row">
@@ -663,7 +602,7 @@
         </div>
         <fieldset class="waitlist__opts" id="waitlistOpts">
           <legend class="sr-only">Tell me about</legend>
-          <p class="wl-opt" data-id="vitamin-c"><span class="wl-opt__thumb" aria-hidden="true"></span><span class="wl-opt__text"><b>Liposomal Vitamin C</b> capsules · made in Switzerland</span></p>
+          <p class="wl-opt" data-id="vitamin-c"><span class="wl-opt__thumb" aria-hidden="true"></span><span class="wl-opt__text"><b>Vitamin C</b> pops · mango</span></p>
         </fieldset>
         <p class="formmsg" id="wl-msg" role="status" aria-live="polite"></p>
       </div>
@@ -681,11 +620,11 @@
       <div class="faq__list" id="faqList">
         <div class="faq__item" data-reveal>
           <h3><button class="faq__q" type="button" id="fq1" aria-expanded="false" aria-controls="fa1"><span class="faq__n" aria-hidden="true">i.</span><span class="faq__text">What is Model Pops Collagen Boost?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa1" role="region" aria-labelledby="fq1"><p>Collagen Boost is Model Pops’ strawberry beauty lollipop. It’s sugar free, sweetened with isomalt and stevia leaf extract, with four actives in every 15&nbsp;g pop: 500&nbsp;mg of hydrolyzed collagen peptides (types I and III), 10&nbsp;mg of hyaluronic acid, 60&nbsp;mg of vitamin C and 5,000&nbsp;mcg of biotin (vitamin B7). Ten pops come in a bag.</p></div>
+          <div class="faq__a" id="fa1" role="region" aria-labelledby="fq1"><p>Collagen Boost is Model Pops’ strawberry beauty lollipop. It’s sugar free, sweetened with isomalt and stevia leaf extract, with four actives in every 10&nbsp;g pop: 500&nbsp;mg of hydrolyzed collagen peptides (types I and III), 10&nbsp;mg of hyaluronic acid, 60&nbsp;mg of vitamin C and 5,000&nbsp;mcg of biotin (vitamin B7). Ten pops come in a pouch.</p></div>
         </div>
         <div class="faq__item" data-reveal>
           <h3><button class="faq__q" type="button" id="fq2" aria-expanded="false" aria-controls="fa2"><span class="faq__n" aria-hidden="true">ii.</span><span class="faq__text">How many should I have per day?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa2" role="region" aria-labelledby="fq2"><p>We recommend <span class="ph">one pop a day</span>, as part of your beauty routine. Each pop carries 5,000&nbsp;mcg of biotin, so please read the label’s warning before your first one (it’s just below).</p></div>
+          <div class="faq__a" id="fa2" role="region" aria-labelledby="fq2"><p>One. The label’s suggested use: as a dietary supplement, take 1 lollipop daily. Each pop carries 5,000&nbsp;mcg of biotin, so please read the label’s warning before your first one (it’s just below).</p></div>
         </div>
         <div class="faq__item" data-reveal>
           <h3><button class="faq__q" type="button" id="fq3" aria-expanded="false" aria-controls="fa3"><span class="faq__n" aria-hidden="true">iii.</span><span class="faq__text">Is there anything I should know first?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
@@ -697,40 +636,40 @@
         </div>
         <div class="faq__item" data-reveal>
           <h3><button class="faq__q" type="button" id="fq5" aria-expanded="false" aria-controls="fa5"><span class="faq__n" aria-hidden="true">v.</span><span class="faq__text">What does Collagen Boost taste like, and what’s in it?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa5" role="region" aria-labelledby="fq5"><p>Like a really, really good strawberry lollipop. The full list: Isomalt, Hydrolyzed Collagen Peptides (Type I &amp; III), Ascorbic Acid, Hyaluronic Acid, Citric Acid, DL-Malic Acid, Natural Strawberry Flavor, Natural Color (Beet Root Powder), Stevia Leaf Extract, Lecithin. The label also says GMO free and gluten free.</p></div>
+          <div class="faq__a" id="fa5" role="region" aria-labelledby="fq5"><p>Like a really, really good strawberry lollipop. The full list: Isomalt, Hydrolyzed Collagen Peptides (Type I &amp; III), Ascorbic Acid, Hyaluronic Acid, Citric Acid, DL-Malic Acid, Natural Strawberry Flavor, Natural Color (Beet Root Powder), Stevia Leaf Extract, Lecithin. The label also says GMO free, zinc free and gluten free.</p></div>
         </div>
         <div class="faq__item" data-reveal>
-          <h3><button class="faq__q" type="button" id="fq6" aria-expanded="false" aria-controls="fa6"><span class="faq__n" aria-hidden="true">vi.</span><span class="faq__text">What’s in the <span data-name="green-pop">Green Veggies</span> pop?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa6" role="region" aria-labelledby="fq6"><p>It’s a green veggie lollipop, with electrolytes (details <span class="ph">to come</span>). Its label proof (subject to change) gives a serving of 2 lollipops (15&nbsp;g) with 30 calories, 0&nbsp;g of sugars, 8&nbsp;g of dietary fiber, 5&nbsp;g of sugar alcohol and a 2010&nbsp;mg whole veggies blend: spirulina, broccoli, spinach, green cabbage, wheatgrass, kale, cauliflower, celery, white onion, zucchini, garlic, red cabbage, red onion, carrot, cayenne pepper, shiitake mushroom, sweet potato and green onion. A large bag holds 60 lollipops (30 servings). Its flavor and price are <span class="ph">to come</span>. <a href="#cabanaLabel" data-show-label="green-pop">See its label facts</a> or <a href="#menu" data-shop="green-pop">shop it by the bag</a>.</p></div>
+          <h3><button class="faq__q" type="button" id="fq6" aria-expanded="false" aria-controls="fa6"><span class="faq__n" aria-hidden="true">vi.</span><span class="faq__text">What’s in the <span data-name="green-pop">Green Superfood</span> pop?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="faq__a" id="fa6" role="region" aria-labelledby="fq6"><p>A whole veggies blend in a green lollipop, with no sugar added. A serving is 2 lollipops (15&nbsp;g): 30 calories, 0&nbsp;g of sugars, 8&nbsp;g of dietary fiber, 5&nbsp;g of sugar alcohol (xylitol and erythritol) and a 2010&nbsp;mg whole veggies blend: spirulina, broccoli, spinach, green cabbage, wheatgrass, kale, cauliflower, celery, white onion, zucchini, garlic, red cabbage, red onion, carrot, cayenne pepper, shiitake mushroom, sweet potato and green onion. Ten lollipops come in a pouch (5 servings). Its label carries its own caution: small candies may become lodged in the throat, and it is not safe for pets. <a href="#cabanaLabel" data-show-label="green-pop">See its label facts</a> or <a href="#menu" data-shop="green-pop">shop it by the pouch</a>.</p></div>
         </div>
         <div class="faq__item" data-reveal>
-          <h3><button class="faq__q" type="button" id="fq7" aria-expanded="false" aria-controls="fa7"><span class="faq__n" aria-hidden="true">vii.</span><span class="faq__text">And the Liposomal Vitamin C?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa7" role="region" aria-labelledby="fq7"><p>Liposomal vitamin C capsules, made in Switzerland: regular two-piece capsules in ivory. The amount of vitamin C per capsule, the count, the price and the launch date are <span class="ph">to come</span>. <a href="#capsules">Visit the Alps</a> or <a href="#waitlist" data-waitlist="vitamin-c">join the list</a>.</p></div>
+          <h3><button class="faq__q" type="button" id="fq7" aria-expanded="false" aria-controls="fa7"><span class="faq__n" aria-hidden="true">vii.</span><span class="faq__text">And the Vitamin C pop?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="faq__a" id="fa7" role="region" aria-labelledby="fq7"><p>A vitamin C lollipop in mango, peach in color, is next in the lineup. It opens after the first two pops: its label facts, price and date are still to come. <a href="#waitlist" data-waitlist="vitamin-c">Join the list</a> and you’ll hear first.</p></div>
+        </div>
+        <div class="faq__item" data-reveal>
+          <h3><button class="faq__q" type="button" id="fq8" aria-expanded="false" aria-controls="fa8"><span class="faq__n" aria-hidden="true">viii.</span><span class="faq__text">How much is a pouch?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="faq__a" id="fa8" role="region" aria-labelledby="fq8"><p>$19.95 for a pouch of ten pops, Collagen Boost and <span data-name="green-pop">Green Superfood</span> alike. You can order one, two or three pouches at a time; three pouches of Collagen Boost make a month at one pop a day.</p></div>
         </div>
       </div>
     </div>
   </section>
 
   <!-- ═══════════ 12 · FINAL CTA: the same pool, now at golden hour ═══════════ -->
-  <section class="glow is-window theme-pin" id="glow" data-water="pool" data-warm="1" aria-labelledby="glow-title">
+  <section class="glow glow--spread theme-pin" id="glow" aria-labelledby="glow-title">
     <div class="glow__inner">
-      <div class="glow__copy" data-shelf>
+      <figure class="glow__photo">
+        <img src="site/assets/club/robe.webp" width="738" height="1309" loading="lazy" decoding="async" alt="A woman in a pink satin robe, laughing with her eyes closed, holds up a pink Model Pops lollipop on its red stick.">
+      </figure>
+      <div class="glow__copy">
         <p class="eyebrow" data-reveal><svg class="eyebrow__sun" aria-hidden="true"><use href="#o-sun"/></svg><span data-season-copy="glowKicker">See you poolside</span></p>
         <h2 class="display display--xl" id="glow-title" data-reveal data-season-copy="glowTitle">Get your <em>summer</em> glow.</h2>
         <p class="lede" data-reveal>Make Model Pops part of your beauty routine, one pop at a&nbsp;time.</p>
         <div class="glow__ctas" data-reveal>
           <a class="btn btn--lg" href="#menu" data-shop="strawberry-pop">Shop Collagen Boost<i data-lucide="arrow-right" aria-hidden="true"></i></a>
         </div>
-        <p class="glow__note" data-reveal>10 lollipops per bag <span aria-hidden="true">·</span> 15&nbsp;g each <span aria-hidden="true">·</span> Sugar free</p>
+        <p class="glow__note" data-reveal>10 lollipops per pouch <span aria-hidden="true">·</span> 10&nbsp;g each <span aria-hidden="true">·</span> Sugar free</p>
       </div>
-      <figure class="postcard postcard--glow" data-reveal>
-        <div class="postcard__card">
-          <div class="postcard__photo"><img class="parallax" src="images/cta_model.webp" width="832" height="1248" loading="lazy" decoding="async" alt="A smiling woman in a pink bikini holds a pink lollipop in front of a pink-and-white striped backdrop."></div>
-          <figcaption class="postcard__caption"><em data-season-copy="glowCaption">Cabana <span class="no">N<span class="ord">o</span> 1</span>, late afternoon</em></figcaption>
-        </div>
-      </figure>
     </div>
-    <div class="coping coping--glow" aria-hidden="true"></div>
   </section>
 
 </main>
@@ -742,15 +681,14 @@
     <div class="foot__brand">
       <a class="brand" href="#top" aria-label="Model Pops, your supermodel routine. Back to the top"><span class="brand__mark" aria-hidden="true"></span><span class="brand__lockup" aria-hidden="true"><span class="brand__word">Model Pops</span><span class="brand__tag">Your supermodel routine</span></span></a>
       <p>Collagen Boost: sugar free strawberry lollipops with collagen peptides, hyaluronic acid, vitamin C and biotin, sweetened with isomalt and stevia leaf. Beauty has never tasted this good.</p>
-      <p class="foot__social">Social <span class="ph">handles</span></p>
     </div>
     <nav class="foot__col" aria-label="Shop">
       <h2 class="foot__h">Shop</h2>
-      <ul><li><a href="#menu" data-shop="strawberry-pop">Collagen Boost</a></li><li><a href="#menu" data-shop="green-pop" data-name="green-pop">Green Veggies</a></li><li><a href="#menu">Bundles</a></li><li><a href="#menu">Subscribe &amp; save</a></li><li><a href="#waitlist">Join the list</a></li></ul>
+      <ul><li><a href="#menu" data-shop="strawberry-pop">Collagen Boost</a></li><li><a href="#menu" data-shop="green-pop" data-name="green-pop">Green Superfood</a></li><li><a href="#menu">By the pouch</a></li><li><a href="#waitlist">Join the list</a></li></ul>
     </nav>
     <nav class="foot__col" aria-label="Learn">
       <h2 class="foot__h">Learn</h2>
-      <ul><li><a href="#club">The club</a></li><li><a href="#amenities">Ingredients</a></li><li><a href="#capsules">Vitamin C</a></li><li><a href="#faq">FAQ</a></li></ul>
+      <ul><li><a href="#club">The club</a></li><li><a href="#amenities">Ingredients</a></li><li><a href="#cabanas">The lineup</a></li><li><a href="#faq">FAQ</a></li></ul>
     </nav>
     <nav class="foot__col" aria-label="Support">
       <h2 class="foot__h">Support</h2>
@@ -760,20 +698,22 @@
   <div class="wrap foot__legal">
     <p class="foot__fda" id="fda">*These statements have not been evaluated by the Food and Drug Administration. This product is not intended to diagnose, treat, cure, or prevent any disease.</p>
     <div class="foot__base">
-      <p>© 2026 Model Pops. All rights reserved.</p>
+      <p>© 2026 Model Pops. All rights reserved. <span class="nw">Distributed by dr Greenz health LLC,</span> <span class="nw">Boca Raton, Florida.</span></p>
     </div>
   </div>
 </footer>
 
 <!-- Sticky mobile shop bar -->
 <div class="shopbar" id="shopbar">
-  <div class="shopbar__info"><span class="brand__mark" aria-hidden="true"></span><span><b data-bind="barName">Collagen Boost</b><small data-bind="barNote">Sugar free · 10 per bag</small></span></div>
+  <div class="shopbar__info"><span class="brand__mark" aria-hidden="true"></span><span><b data-bind="barName">Collagen Boost</b><small data-bind="barNote">Sugar free · 10 per pouch</small></span></div>
   <a class="btn btn--sm" href="#menu" data-bind-href="barHref" tabindex="-1"><span data-bind="barCta">Shop</span></a>
 </div>
 
 <!-- The design archive: a small pill, bottom left, that steps aside whenever anything lies under it (app.js).
      Without JS it is a plain link at the very end of the page. -->
 <a class="archive-btn" href="designs/index.html"><i data-lucide="archive" aria-hidden="true"></i><span>Design archive</span></a>
+<!-- The demo's pop switch (beside the pill; app.js): the pop as it is made now, or the earlier glossy one, to compare. -->
+<div class="pop-switch" role="group" aria-label="Pop design, for comparing"><span class="pop-switch__k" aria-hidden="true">Pop</span><button type="button" data-pop-look="frost" data-pop-ribs="even" aria-pressed="true">New</button><button type="button" data-pop-look="frost" data-pop-ribs="random" aria-pressed="false" title="The new pop, its ribs less even">Random</button><button type="button" data-pop-look="classic" aria-pressed="false">Classic</button></div>
 
 <!-- each season registers window.MP_SEASONS.<season> before app.js runs (all four are tiny) -->
 <script src="site/seasons/summer.js" defer></script>
@@ -784,6 +724,7 @@
 <script src="site/app.js" defer></script>
 <script src="site/rider.js" defer></script>
 <script src="site/day.js" defer></script>
+<script src="site/spill.js" defer></script>
 <script id="lucide-js" src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
    of the club emblem under it, which becomes a stamp around it; scroll back and it glides home.
    The stop is an empty box reserved in the emblem ([data-dock] in index.html). It is there only when the pop can
    use it: with JS and 3D, on a two-column hero (1024 px and wider: on one column the hero's copy lies between),
-   outside summer (the club postcard is the photo then) and for the product it takes (data-for, against
+   for the product it takes (data-for, against
    html[data-product]). The pop itself rides in .rider, an absolute sheet at the top of the document (it scrolls
    with the page), above the sections and below the fixed UI (the archive pill 44, the shop bar 45, the menu 49,
    the nav 50).
@@ -35,10 +35,10 @@ html[data-product="vitamin-c"] .rider-dock:not([data-for~="vitamin-c"]) { displa
 .rider-dock--emblem { position: absolute; inset: 2% 0 0; margin: auto; width: 41%; aspect-ratio: 3 / 5; }   /* (centred by its margins, not a transform: rider.js reads its place from the layout) */
 @media (max-width: 1023.98px) { .rider-dock--emblem { display: none !important; } }
 @media (min-width: 1024px) {
-  html.js.motion:not(.no-3d):not([data-season="summer"]) #club { content-visibility: visible !important; }
+  html.js.motion:not(.no-3d) #club { content-visibility: visible !important; }
   /* …and drawn from the start, not revealed as it scrolls in: the pop is on its way there by then, and a browser's
      first drawing of the section would stall the frame it happens in */
-  html.js.motion:not(.no-3d):not([data-season="summer"]) #club [data-reveal] { opacity: 1; transform: none; transition: none; }
+  html.js.motion:not(.no-3d) #club [data-reveal] { opacity: 1; transform: none; transition: none; }
 }
 
 @media print { .rider, .rider-dock { display: none !important; } }

@@ -106,5 +106,8 @@
   var imgs = track.querySelectorAll('img[loading="lazy"]'), near = false;
   wake = function () { if (!near || !pinned || !imgs) return; for (var i = 0; i < imgs.length; i++) imgs[i].loading = 'eager'; imgs = null; };
   if (imgs.length && window.IntersectionObserver) new IntersectionObserver(function (en) { near = en[en.length - 1].isIntersecting; wake(); }, { rootMargin: '1200px 0px' }).observe(sec);
+  // the sea's swell and glitter only run while the section is on screen
+  if (window.IntersectionObserver) new IntersectionObserver(function (en) { sec.classList.toggle('is-live', en[en.length - 1].isIntersecting); }).observe(sec);
+  else sec.classList.add('is-live');
   layout();
 })();

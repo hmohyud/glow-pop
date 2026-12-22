@@ -24,13 +24,27 @@ including commercial use, with no attribution required. Credits are listed here 
 Assets load over http(s). Opened straight from disk (`file://`), browsers block them in WebGL,
 so the 3D library falls back to its procedural environment and textures.
 
+
+## The client's campaign photographs
+
+Sent by the client on 2026-12-19 as phone screenshots (kept in `_qa/client-2026-12-19/`, not published). They are the brand's own pictures, so no licence is needed; the screenshots are small, so full-size originals should replace them before launch.
+
+| File | Picture | Used |
+|---|---|---|
+| `site/assets/club/robe.webp` | A model in a pink satin robe holding the pop | The finale: the whole picture, uncropped, the full height of the closing band |
+| `site/assets/day/midday.webp` | Two models with the newspaper | The 13:00 postcard |
+
+## The pack (site/assets/pack)
+
+`collagen-boost.webp` is the client's own picture of the Collagen Boost wrapper beside an unwrapped pop (sent on 2026-12-19, and chosen by them that day as the packaging the site shows). Cut from a phone screenshot, so it is small (473 x 683): the original file should replace it. Shown beside the menu card.
+
 ## Photographs on the day postcards (site/assets/day)
 
-Found through Openverse (api.openverse.org), filtered to CC0 and public-domain-mark works, on 2026-11-21. CC0 needs no credit; the sources are listed so the choice can be checked. Each page was read on 2026-11-21 and states "free for both personal and commercial use. CC0 license. No attribution required." If a picture is kept, a larger original can be downloaded from its page.
+The 08:00, 19:00 and 22:00 pictures were found through Openverse (api.openverse.org), filtered to CC0 and public-domain-mark works, on 2026-11-21. CC0 needs no credit; the sources are listed so the choice can be checked. Each page was read on 2026-11-21 and states "free for both personal and commercial use. CC0 license. No attribution required." If a picture is kept, a larger original can be downloaded from its page.
 
 | File | Picture | Source | Licence | Page | What was done |
 |---|---|---|---|---|---|
 | `site/assets/day/morning.webp` | Woman Paddleboard, by YesManPro | StockSnap | CC0 1.0 (public domain dedication) | https://stocksnap.io/photo/woman-paddleboard-LD6NNOJJKT | 960 px wide preview from the StockSnap CDN, cropped and re-encoded as WebP |
-| `site/assets/day/midday.webp` | Woman Girl, by Jens Kreuter | StockSnap | CC0 1.0 (public domain dedication) | https://stocksnap.io/photo/woman-girl-AWETGB1PS6 | 960 px wide preview from the StockSnap CDN, cropped and re-encoded as WebP |
+| `site/assets/day/midday.webp` | Two models with the "New: Model Pops lollipops" newspaper | The client (their campaign picture, sent 2026-12-19) | The client's own picture | (none: sent in chat) | Cropped from a phone screenshot and re-encoded as WebP; a full-size original is wanted |
 | `site/assets/day/golden.webp` | Tropical Beach, by Joe deSousa | StockSnap | CC0 1.0 (public domain dedication) | https://stocksnap.io/photo/tropical-beach-807SY1FTFT | 960 px wide preview from the StockSnap CDN, cropped and re-encoded as WebP |
 | `site/assets/day/night.webp` | Moon Ocean, by JJ Skys the Limit | StockSnap | CC0 1.0 (public domain dedication) | https://stocksnap.io/photo/moon-ocean-JLUHRYXJE1 | 960 px wide preview from the StockSnap CDN, cropped and re-encoded as WebP |

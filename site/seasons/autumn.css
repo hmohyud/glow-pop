@@ -27,8 +27,8 @@ html[data-season="autumn"] {
   --strawberry-pop-display: #D0006C;
   /* and the small accent words too, so they stay AA on toasted sand in the vine's shade (4.85:1 at its darkest) */
   --strawberry-pop-text: #A8005C;
-  /* Green Veggies' small accent words a shade deeper too: AA on toasted sand (5.0:1, the menu's eyebrow when the
-     menu serves Green Veggies; the vine's shade lies at the section's far end, never under it) */
+  /* Green Superfood' small accent words a shade deeper too: AA on toasted sand (5.0:1, the menu's eyebrow when the
+     menu serves Green Superfood; the vine's shade lies at the section's far end, never under it) */
   --green-pop-text: #116A36;
 }
 html[data-season="autumn"] .announce__sun { color: #FFBE6B; }

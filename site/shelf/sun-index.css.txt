@@ -1,0 +1,208 @@
+/* ───────────── 13 · THE SUN INDEX ─────────────
+   Your first month, told as one summer day: the sun rises on Day 1 and sets on Day 30, and the sky and sea
+   warm as it goes. The arc stays quiet (its two feet labelled, the weeks 2–4 stretch a warm band that lights
+   with its card, the path behind the sun gilded); the pouches carry the count: a pop leaves the bag each day,
+   a bag empties in about ten days, three bags make the month. One centred axis at every size: the title, the
+   day, one card, the dots. STATIC by default (no JS, reduced motion, or a screen too short to pin): the day
+   above (the sun at noon), the four stops listed under it, each with its own pouches. PINNED (.is-pinned, set
+   by app.js when the screen fits): one stop at a time in a card over the sea, the card hanging from a fixed
+   top so the pouches never move. Every stop stays in the accessibility tree; the drawing is aria-hidden.   */
+.sunindex {
+  position: relative;
+  --dial-h: 44px; --dial-b: max(14px, env(safe-area-inset-bottom)); --card-w: 560px;
+}
+.sunindex__stage {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  padding: clamp(64px, 9vw, 120px) var(--gutter) clamp(44px, 6vw, 88px);
+  /* static fallback sky and sea (no WebGL): the horizon follows the drawn day */
+  background: linear-gradient(to bottom, #A9DAF2 0, #FFF3E2 calc(var(--hz, 62%) - 1px), #5BBFE0 var(--hz, 62%), #1C7FB8 100%);
+}
+.sunindex__head { position: relative; z-index: 3; display: grid; justify-items: center; gap: 10px; text-align: center; --em: var(--accent-display); }
+.sunindex__head .display { font-size: clamp(2.1rem, 1.2rem + 3vw, 4rem); }
+.sunindex__head .eyebrow { color: var(--ink); }
+.sunindex__lede { font-size: 1.0625rem; color: var(--ink); max-width: 44ch; }
+.sunindex__head .pin-note { margin-top: 2px; background: rgba(255, 253, 248, .92); }
+
+/* the day: a dotted path under the sun, gilded behind it; weeks 2–4 a soft warm band; two quiet labels */
+.sunindex__arc, .sunindex__marks { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; overflow: visible; pointer-events: none; }
+.sunindex__arc { z-index: 2; }
+.sunindex__marks { z-index: 3; }
+.sunindex__arc .arc { fill: none; stroke: rgba(74, 13, 46, .34); stroke-width: 1.2; stroke-dasharray: 2 6; stroke-linecap: round; }
+/* the weeks 2–4 band: a soft warm glow with faded ends (a gradient along it), brighter once the sun is in it */
+.sunindex__arc .window { opacity: .62; transition: opacity .8s ease; }
+.sunindex__arc .window.is-lit { opacity: 1; }
+.sunindex__arc .window path { fill: none; stroke-linecap: round; }
+.sunindex__arc .window .glow { stroke-width: 18; opacity: .3; }
+.sunindex__arc .window .core { stroke-width: 6; opacity: .62; }
+.sunindex__arc .done { fill: none; stroke: #E39226; stroke-width: 2.2; stroke-linecap: round; }
+.sunindex__marks text {
+  font: 600 12.5px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; fill: var(--ink);
+  paint-order: stroke; stroke: rgba(255, 253, 248, .78); stroke-width: 4px; stroke-linejoin: round; transition: opacity .3s ease;
+}
+
+/* the engraved sun: a flat warm disc, one hairline ring, fine alternating amber rays */
+.sun { position: absolute; z-index: 2; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.sun__disc { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; background: #FFD253; box-shadow: inset 0 0 0 1.2px var(--amber); }
+.sun__disc::after { content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: var(--warm, 0); background: #FFAE68; box-shadow: inset 0 0 0 1.2px #C2601C; }
+.sun__rays { position: absolute; left: -84px; top: -84px; width: 168px; height: 168px; max-width: none; color: var(--amber); animation: sun-turn 90s linear infinite; }
+.sun__rays line { stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }
+@keyframes sun-turn { to { transform: rotate(360deg); } }
+/* phones and small tablets: a smaller sun for the narrower sky (at dawn and dusk its rays meet the screen edge),
+   and a slimmer band (on a narrow arc a wide glow reads as a smudge) */
+@media (max-width: 767px) {
+  .sun__disc { left: -22px; top: -22px; width: 44px; height: 44px; }
+  .sun__rays { left: -62px; top: -62px; width: 124px; height: 124px; }
+  .sunindex__marks text { font-size: 12px; letter-spacing: .14em; }
+  .sunindex__arc .window .glow { stroke-width: 10; }
+  .sunindex__arc .window .core { stroke-width: 4.5; }
+}
+
+/* the pouches: three bags drawn after the real pouch (a deeper pink above a soft pink wave, the brand mark), ten
+   pops in each, in the sun's engraved line: flat fills, one hairline. app.js moves the pops. */
+.pouches { display: block; height: 104px; width: auto; max-width: 100%; margin-inline: auto; overflow: visible; }
+.pouches .bag__shadow { fill: rgba(74, 13, 46, .09); }
+.pouches .bag__mouth { fill: #E8559F; stroke: rgba(74, 13, 46, .5); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pouches .bag__body { fill: #F7629F; }
+.pouches .bag__wave { fill: #FFBFDC; }
+.pouches .bag__zip { stroke: rgba(255, 255, 255, .62); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pouches .bag__mark { fill: none; stroke: var(--accent); stroke-width: 4.4; }
+.pouches .bag__mark-r { fill: var(--white); stroke: rgba(74, 13, 46, .5); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pouches .bag__mark-c { fill: var(--berry); }
+.pouches .bag__line { fill: none; stroke: rgba(74, 13, 46, .62); stroke-width: 1.1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pouches .pop__stick-o { stroke: rgba(74, 13, 46, .58); stroke-width: 3.2; stroke-linecap: round; }
+.pouches .pop__stick { stroke: var(--white); stroke-width: 1.6; stroke-linecap: round; }
+.pouches .pop__head { fill: var(--accent); stroke: rgba(74, 13, 46, .7); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pouches .pop__shine { fill: none; stroke: #fff; stroke-width: 1.1; stroke-linecap: round; opacity: .9; vector-effect: non-scaling-stroke; }
+
+/* the stops: a tiny eyebrow, a short headline, one sentence; the last one leads to The Month */
+.sunindex__sheet { position: relative; z-index: 3; width: 100%; max-width: var(--maxw); margin-top: var(--sky, clamp(300px, 34vw, 440px)); }
+.sunindex__sheet > .pouches { display: none; }   /* static: each stop shows its own pouches */
+.sunindex__stops { width: 100%; display: grid; gap: 14px; }
+.stop {
+  position: relative; display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 20px 22px 24px; border-radius: var(--r-xs);
+  background: rgba(255, 253, 248, .95); box-shadow: 0 0 0 1px rgba(255, 255, 255, .6) inset, var(--shadow-float);
+}
+.stop__pouches { margin-bottom: 14px; }
+.stop__when { font: 500 var(--fs-cap)/1.2 var(--sans); letter-spacing: var(--track-cap); text-transform: uppercase; color: var(--accent-text); }
+/* the weeks 2–4 key: a sliver of the arc's warm band, so the band needs no words */
+.stop__key {
+  display: inline-block; width: 18px; height: 5px; margin: 0 9px 0 0; border-radius: 3px; vertical-align: .14em;
+  background: linear-gradient(90deg, rgba(255, 163, 71, .3), #FFA347 32% 68%, rgba(255, 163, 71, .3));
+  box-shadow: 0 0 0 3px rgba(255, 163, 71, .2);
+}
+.stop h3 { margin: 8px 0 6px; font: 600 1.5rem/1.14 var(--serif); text-wrap: balance; }
+.stop__text { max-width: 38ch; color: var(--ink); font-size: 1rem; line-height: 1.5; text-wrap: balance; }
+.stop__cta { margin-top: 16px; }
+/* static listing: two columns on tablets, a row of four on wide screens */
+@media (min-width: 640px) { .sunindex:not(.is-pinned) .sunindex__stops { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .sunindex:not(.is-pinned) .sunindex__stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* the dots: four stops, 44px to tap, keyboard friendly (pinned only: static, every stop is already showing) */
+.sunindex__dial {
+  position: relative; z-index: 4; display: none; padding: 0 6px; border-radius: var(--r-pill);
+  background: rgba(255, 253, 248, .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .6) inset, 0 10px 24px -14px rgba(3, 40, 70, .5);
+}
+.sunindex__dial button {
+  display: grid; place-items: center; width: 44px; height: var(--dial-h); padding: 0; border: 0; border-radius: var(--r-pill);
+  background: none; cursor: pointer;
+}
+.sunindex__dial button::before {
+  content: ''; width: 9px; height: 9px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px rgba(74, 13, 46, .5);
+  transition: width .45s var(--ease-out), background-color .25s, box-shadow .25s;
+}
+@media (hover: hover) { .sunindex__dial button:hover::before { box-shadow: inset 0 0 0 1.5px var(--accent-btn); } }   /* no sticky hover after a tap */
+.sunindex__dial button[aria-current="step"]::before { width: 26px; background: var(--accent-btn); box-shadow: none; }
+.sunindex__dial button:focus-visible { outline-offset: -4px; }
+
+/* drawn by app.js: without it (no JS) the sun and the pouches stay out of the way */
+.sunindex:not(.is-drawn) .sun, .sunindex:not(.is-drawn) .pouches { display: none; }
+
+/* ── PINNED: the stage stays put while the days go by; everything on one centred axis ── */
+.sunindex.is-pinned { height: 240vh; }
+.sunindex.is-pinned .sunindex__stage { position: sticky; top: 0; display: block; height: 100vh; height: 100svh; padding: 0; overflow: hidden; }
+.is-pinned .sunindex__head { position: absolute; left: 0; right: 0; top: calc(var(--nav-h) + 20px); padding-inline: var(--gutter); }
+.is-pinned .sunindex__dial { position: absolute; left: 50%; bottom: var(--dial-b); display: flex; transform: translateX(-50%); }
+.is-pinned .sunindex__sheet {
+  position: absolute; left: 0; right: 0; bottom: calc(var(--dial-b) + var(--dial-h) + 12px);
+  width: calc(100% - 2 * var(--gutter)); max-width: var(--card-w); margin: 0 auto; padding: 18px 22px 16px; border-radius: var(--r-xs);
+  background: rgba(255, 253, 248, .95); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .6) inset, 0 -2px 0 var(--accent) inset, var(--shadow-float);
+  touch-action: pan-y pinch-zoom;
+}
+.is-pinned .sunindex__sheet > .pouches { display: block; height: 112px; margin-bottom: 12px; }
+/* the card hangs from its top (app.js), so the pouches never move; it hugs the stop showing, its foot easing
+   down for the last stop's link once the old words have gone */
+.is-pinned .sunindex__stops { grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden; transition: height .4s var(--ease-out) .1s; }
+/* one stop out, then the next in (never both at once) */
+.is-pinned .stop {
+  grid-area: 1 / 1; align-self: start; padding: 0 8px 8px; background: none; box-shadow: none;
+  opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity .16s ease, transform .2s ease;
+}
+.is-pinned .stop.is-active { opacity: 1; transform: none; pointer-events: auto; transition: opacity .3s ease .14s, transform .45s var(--ease-out) .14s; }
+.is-pinned .stop__pouches { display: none; }
+.is-pinned .stop h3 { margin-top: 6px; }
+/* phones: a tighter head and card, still ≥ 14px for reading */
+@media (max-width: 767px) {
+  .is-pinned .sunindex__head { top: calc(var(--nav-h) + 14px); gap: 8px; }
+  .is-pinned .sunindex__head .display { font-size: 2rem; }
+  .is-pinned .sunindex__lede { font-size: .9375rem; }
+  .is-pinned .sunindex__head .pin-note { padding: 5px 12px; font-size: .8rem; line-height: 1.3; }
+  .is-pinned .sunindex__head .pin-note .lucide { width: 14px; height: 14px; }
+  .is-pinned .sunindex__sheet { padding: 14px 14px 10px; }
+  .is-pinned .sunindex__sheet > .pouches { height: 92px; margin-bottom: 8px; }
+  .is-pinned .stop h3 { margin: 4px 0 4px; font-size: 1.3rem; }
+  .is-pinned .stop__text { font-size: .9375rem; line-height: 1.45; }
+  .is-pinned .stop__cta { margin-top: 12px; }
+}
+/* short phones (Safari with its bars showing, small Androids): the head gives way so the day still pins */
+@media (max-width: 767px) and (max-height: 760px) {
+  .is-pinned .sunindex__head { top: calc(var(--nav-h) + 8px); gap: 6px; }
+  .is-pinned .sunindex__head .eyebrow { display: none; }
+  .is-pinned .sunindex__head .display { font-size: 1.75rem; }
+  .is-pinned .sunindex__sheet > .pouches { height: 78px; }
+}
+@media (max-width: 767px) and (max-height: 680px) {
+  .is-pinned .sunindex__lede { display: none; }
+  .is-pinned .sunindex__sheet > .pouches { height: 72px; }
+  .is-pinned .stop__cta { margin-top: 10px; }
+}
+/* short desktops and laptops: a smaller title and the line under it gives way, so the day keeps its sky */
+@media (min-width: 768px) and (max-height: 820px) {
+  .is-pinned .sunindex__head { top: calc(var(--nav-h) + 14px); gap: 8px; }
+  .is-pinned .sunindex__head .display { font-size: clamp(2.1rem, 1rem + 2.4vw, 3.2rem); }
+  .is-pinned .sunindex__lede { display: none; }
+  .is-pinned .sunindex__sheet > .pouches { height: 88px; margin-bottom: 8px; }
+  .is-pinned .sunindex__sheet { padding-top: 14px; }
+}
+/* short, wide screens (a laptop under its browser bars): the card lies down, the pouches beside the words,
+   so the day keeps its sky and still pins */
+@media (min-width: 900px) and (max-height: 760px) {
+  .is-pinned .sunindex__head { top: calc(var(--nav-h) + 12px); }
+  .is-pinned .sunindex__head .eyebrow { display: none; }
+  .is-pinned .sunindex__head .display { font-size: 2.25rem; }
+  .is-pinned .sunindex__sheet {
+    --card-w: 720px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; column-gap: 22px;
+    padding: 14px 24px 12px 22px;
+  }
+  .is-pinned .sunindex__sheet > .pouches { height: 88px; margin: 0; }
+  /* the words sit level with the pouches; the last stop's link runs on below them */
+  .is-pinned .stop { align-items: flex-start; justify-content: center; min-height: 88px; text-align: left; padding: 0 6px 6px; }
+  .is-pinned .stop h3 { margin: 5px 0 4px; font-size: 1.375rem; }
+  .is-pinned .stop__text { font-size: .9375rem; line-height: 1.45; text-wrap: pretty; }
+  .is-pinned .stop__cta { margin-top: 10px; }
+}
+/* another cabana chosen: its note (what this shows) takes the line's place, so the day keeps its sky */
+@media (min-width: 768px) and (max-height: 960px) { html:not([data-product="strawberry-pop"]) .is-pinned .sunindex__lede { display: none; } }
+/* tall tablets and big screens: the pouches carry the count, so they get the room to be read at a glance */
+@media (min-width: 768px) and (min-height: 1000px) { .is-pinned .sunindex__sheet > .pouches { height: 124px; } }
+@media (min-width: 1200px) and (min-height: 860px) { .is-pinned .sunindex__sheet > .pouches { height: 120px; } }
+@media (min-width: 1200px) and (min-height: 1000px) { .is-pinned .sunindex__sheet > .pouches { height: 136px; } }
+/* touch screens: no blur behind the card and the dots over the live water (cheaper every frame) */
+@media (pointer: coarse) {
+  .sunindex__dial, .is-pinned .sunindex__sheet { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sunindex__dial { background: rgba(255, 253, 248, .95); }
+  .is-pinned .sunindex__sheet { background: rgba(255, 253, 248, .97); }
+}
+

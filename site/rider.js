@@ -17,7 +17,7 @@
    · While it is still wholly over the water it can be touched as in the hero (a tap for a bite, a drag to turn it,
      the water rippling under the pointer); the pool's hint and the pop's caption fade as it leaves.
    · The product is the product: this file only moves it and scales it (uniformly, never above its own size).
-   · No stop (a phone or tablet, summer's photo, another product, no 3D) or reduced motion: nothing happens, the
+   · No stop (a phone or tablet, another product, no 3D) or reduced motion: nothing happens, the
      pop stays in the pool and the emblem keeps its words.
    · Cost: it plugs into app.js's one frame loop (window.__modelpops.plugRider) and asks for frames only while its
      progress is catching up. At rest, anywhere, it rides with the page for free.
