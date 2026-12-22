@@ -137,7 +137,7 @@
   <a class="btn btn--block" href="#menu" data-bind-href="heroHref"><i data-lucide="shopping-bag" aria-hidden="true"></i><span data-bind="heroCta">Shop Collagen Boost</span></a>
   <p class="menu-panel__note">Free shipping on every order</p>
   <!-- the demo's pop switch again, where a phone can always reach it (the pill at the foot of the page steps aside there) -->
-  <div class="menu-panel__demo" role="group" aria-label="Pop design, for comparing"><span aria-hidden="true">Pop design</span><button type="button" data-pop-look="frost" data-pop-ribs="even" aria-pressed="true">New</button><button type="button" data-pop-look="frost" data-pop-ribs="random" aria-pressed="false" title="The new pop, its ribs less even">Random</button><button type="button" data-pop-look="classic" aria-pressed="false">Classic</button></div>
+  <div class="menu-panel__demo" role="group" aria-label="Pop design, for comparing"><span class="menu-panel__demo-k" aria-hidden="true"><i data-lucide="lollipop" aria-hidden="true"></i>Pop design</span><span class="menu-panel__demo-opts"><button type="button" data-pop-look="frost" data-pop-ribs="even" aria-pressed="true">New</button><button type="button" data-pop-look="frost" data-pop-ribs="random" aria-pressed="false" title="The new pop, its ribs less even">Random</button><button type="button" data-pop-look="classic" aria-pressed="false">Classic</button></span></div>
 </div>
 
 <!-- The one WebGL canvas: sunlit water, seen through every "window" section -->
@@ -712,8 +712,9 @@
 <!-- The design archive: a small pill, bottom left, that steps aside whenever anything lies under it (app.js).
      Without JS it is a plain link at the very end of the page. -->
 <a class="archive-btn" href="designs/index.html"><i data-lucide="archive" aria-hidden="true"></i><span>Design archive</span></a>
-<!-- The demo's pop switch (beside the pill; app.js): the pop as it is made now, or the earlier glossy one, to compare. -->
-<div class="pop-switch" role="group" aria-label="Pop design, for comparing"><span class="pop-switch__k" aria-hidden="true">Pop</span><button type="button" data-pop-look="frost" data-pop-ribs="even" aria-pressed="true">New</button><button type="button" data-pop-look="frost" data-pop-ribs="random" aria-pressed="false" title="The new pop, its ribs less even">Random</button><button type="button" data-pop-look="classic" aria-pressed="false">Classic</button></div>
+<!-- The demo's pop switch (beside the pill; app.js): the pop as it is made now, or the earlier glossy one, to compare.
+     Its title (a lollipop and "Pop") stands outside the track the three choices lie in, so it is not read as a fourth choice. -->
+<div class="pop-switch" role="group" aria-label="Pop design, for comparing"><span class="pop-switch__k" aria-hidden="true"><i data-lucide="lollipop" aria-hidden="true"></i>Pop</span><span class="pop-switch__opts"><button type="button" data-pop-look="frost" data-pop-ribs="even" aria-pressed="true">New</button><button type="button" data-pop-look="frost" data-pop-ribs="random" aria-pressed="false" title="The new pop, its ribs less even">Random</button><button type="button" data-pop-look="classic" aria-pressed="false">Classic</button></span></div>
 
 <!-- each season registers window.MP_SEASONS.<season> before app.js runs (all four are tiny) -->
 <script src="site/seasons/summer.js" defer></script>
