@@ -256,6 +256,7 @@
     var tx = X - f.cx * kk, ty = Y - f.cy * kk;
     var rx = f.cx * kk, ry = (f.cy - 0.2 * f.h) * kk, turn = jig.a ? ' translate(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px) rotate(' + jig.a.toFixed(4) + 'rad) translate(' + (-rx).toFixed(1) + 'px,' + (-ry).toFixed(1) + 'px)' : '';   // (it sways about its ball)
     box.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + (ty + bob - hg * 26).toFixed(1) + 'px,0)' + turn + ' scale(' + kk.toFixed(4) + ')';
+    put.x = tx; put.y = ty + bob - hg * 26; put.k = kk; put.rx = rx; put.ry = ry; put.a = jig.a;
     var op = hg > 0 ? Math.min(1, (1 - hg) * 2.5).toFixed(3) : ''; if (op !== opV) { opV = op; box.style.opacity = op; }
 
     // its shadow: the water's while it is over the pool (the hero's own way), a soft one on the page after that
@@ -275,22 +276,38 @@
     if (MP.water) { if (wet > 0) poolShadow(X - f.cx * k0, Y - f.cy * k0 - sy, k0, bob, wet); else if (MP.water.shadow === sh) MP.water.shadow = null; }
   }
   // ── its shape for the pointer (app.js calls this after every frame the pop has drawn) ──
-  // It leans as it turns, so ball and stick both swing to and fro: some ten times a second their places are read from the
-  // model itself, as it was just drawn. (mount px; each piece is 100 px square about its own middle: no layout, only a transform)
+  // It leans as it turns, so ball and stick both swing to and fro: some ten times a second (at every frame while there is water
+  // about, for site/spill.js) their places are read from the model itself, as it was just drawn. (mount px; each piece is 100 px square about its own middle: no layout, only a transform)
+  var pose = { on: 0, x: 0, y: 0, r: 0, o: 0, dx: 0, dy: 0, dz: 0, w: 0, spin: 0, at: -1e9 }, put = { x: 0, y: 0, k: 1, rx: 0, ry: 0, a: 0 }, bod = { x: 0, y: 0, r: 0, o: 0, dx: 0, dy: 0, dz: 0, w: 0, spin: 0, live: false, at: 0 };   // (pose: in the mount, as last read from the model; put: how the mount lies on the page)
+  // where its ball and its stick are, as they are drawn now (page px): the ball's middle, its radius and its rim's; from there to
+  // the stick's foot (dz: towards the reader); half the stick's width; how far it is turned about its stick (spin, rad); live: read
+  // this very moment (at: when). What the falling water meets (site/spill.js)
+  function body() {
+    if (!away || !MW) return null;
+    var m = Math.min(MH / 6.48, MW / 3.67), p = pose, k = put.k, c = Math.cos(put.a), s = Math.sin(put.a);
+    if (pose.on !== MW) { p = rest; rest.x = MW / 2; rest.y = MH / 2 - 1.47 * m; rest.r = 1.27 * m; rest.o = 1.36 * m; rest.dx = m; rest.dy = 4 * m; rest.dz = -1.1 * m; rest.w = 0.153 * m; }   // (the recorded pop, or one not drawn yet: about so)
+    var x = p.x * k - put.rx, y = p.y * k - put.ry;
+    bod.x = put.x + put.rx + x * c - y * s; bod.y = put.y + put.ry + x * s + y * c; bod.r = p.r * k; bod.o = p.o * k; bod.w = p.w * k;
+    bod.dx = (p.dx * c - p.dy * s) * k; bod.dy = (p.dx * s + p.dy * c) * k; bod.dz = p.dz * k; bod.spin = pose.spin; bod.at = pose.at; bod.live = performance.now() - pose.at < 50;
+    return bod;
+  }
+  var rest = { x: 0, y: 0, r: 0, o: 0, dx: 0, dy: 0, dz: 0, w: 0 };
   function drawn(a) {
     if (!away) return;
     var c = a.renderer.domElement.style.cursor; if (c !== hand) { hand = c; box.style.cursor = c; }   // (grab, grabbing)
-    var t = performance.now(); if (t - fitAt < 90) return;
-    fitAt = t;
+    var t = performance.now(), fit = t - fitAt >= 90; if (!fit && !(MP.spill && MP.spill.busy && MP.spill.busy())) return;
+    if (fit) fitAt = t;
     var lean = a.root.children[0], spin = lean && lean.children[0], model = spin && spin.children[0], ud = model ? model.userData : {};
     if (!ud.candy || !ud.stick) { ball.style.transform = stick.style.transform = ''; return; }
     if (!va) { va = new a.THREE.Vector3(); vb = new a.THREE.Vector3(); }
     var g = ud.candy.geometry.userData, S = ud.stick.geometry, cam = a.camera;
     if (!S.boundingBox) S.computeBoundingBox();
     ud.candy.localToWorld(va.set(0, 0, 0)); ud.candy.getWorldScale(vb);
-    var k = vb.y * MH / (2 * Math.tan(cam.fov * Math.PI / 360) * cam.position.distanceTo(va));   // px to a unit of the model
-    va.project(cam); ud.stick.localToWorld(vb.set(0, S.boundingBox.min.y, 0)).project(cam);
+    var far = cam.position.distanceTo(va), k = vb.y * MH / (2 * Math.tan(cam.fov * Math.PI / 360) * far);   // px to a unit of the model
+    va.project(cam); ud.stick.localToWorld(vb.set(0, S.boundingBox.min.y, 0)); far -= cam.position.distanceTo(vb); vb.project(cam);
     var x = (va.x + 1) / 2 * MW, y = (1 - va.y) / 2 * MH, dx = (vb.x + 1) / 2 * MW - x, dy = (1 - vb.y) / 2 * MH - y;
+    pose.on = MW; pose.x = x; pose.y = y; pose.r = g.radius * k || (g.outerRadius || 0) * k; pose.o = (g.outerRadius || g.radius) * k; pose.dx = dx; pose.dy = dy; pose.dz = far * k; pose.w = S.boundingBox.max.x * k; pose.spin = spin.rotation.y; pose.at = t;
+    if (!fit) return;
     ball.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + (((g.outerRadius || g.radius) * k + 4) / 50).toFixed(3) + ')';
     stick.style.transform = 'translate(' + (x + dx / 2).toFixed(1) + 'px,' + (y + dy / 2).toFixed(1) + 'px) rotate(' + Math.atan2(dy, dx).toFixed(3) + 'rad) scale(' + ((Math.hypot(dx, dy) + 8) / 100).toFixed(3) + ',' + ((S.boundingBox.max.x * k + 5) / 50).toFixed(3) + ')';
   }
@@ -348,10 +365,11 @@
       }
     };
   }
-  MP.plugRider({ read: safe(read), write: safe(write), busy: safe(busy), drawn: safe(drawn) });
+  var move = safe(write);
+  MP.plugRider({ read: safe(read), write: function (st) { move(st); if (MP.spill && MP.spill.follow) MP.spill.follow(st.t * 1000); }, busy: safe(busy), drawn: safe(drawn) });   // (the water that clings to it is drawn once it has moved: site/spill.js)
   // QA: where it is, and the stop it knows
   MP.rider = {
-    push: push,                     // (site/spill.js)
+    push: push, body: body,         // (site/spill.js)
     state: function () {
       return { at: !away ? 'hero' : us === 1 ? stopEl.getAttribute('data-dock') : 'between', flying: away && us < 1, glued: away && us === 1, shown: away, away: !!HERO.state.away,
         p: +u.toFixed(4), ps: +us.toFixed(4), sy: sy, soft: SOFT, k: +K.toFixed(3), lift: +LIFT.toFixed(3), x: Math.round(X), y: Math.round(Y), from: Math.round(s0), span: Math.round(s1), mount: [MW, MH],
