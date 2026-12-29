@@ -29,6 +29,7 @@
   var lerp = function (a, b, t) { return a + (b - a) * t; };
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var coarse = window.matchMedia('(pointer: coarse)').matches;
+  var twoCols = window.matchMedia('(min-width: 1024px)');   // the layout, as the styles have it (never by a measured width: a scrollbar counts there and not here)
   var params = new URLSearchParams(location.search);
   var hexRgb = function (h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255]; };
   var num = function (v, d) { v = +v; return isFinite(v) ? v : d; };
@@ -46,9 +47,9 @@
        Tokens: accent, deep, btn (white text on it: AA), text (small text on white: AA), display (big
        italic accents), tint, soft, stripe (awning and cabana stripes), trim (cabana piping and flag).
      · Copy may use {{key}}: the season's copy[key] (e.g. "Strawberry, {{spot}}" → "Strawberry, poolside").
-     · candy: what the 3D library draws ({ kind, color }, and frost: { color, stick } for the pop's frosted look:
-       see POP LOOK in module 5), from its own presets (GloCandy.PRODUCTS) when it has them, so the page and the 3D
-       agree; cabana.still (and frostStill) is the drawn stand-in's shading.
+     · candy: what the 3D library draws ({ kind, color }, and real, frost: { color, stick, flat } for the pop's other
+       looks: see POP LOOK in module 5), from its own presets (GloCandy.PRODUCTS) when it has them, so the page and the
+       3D agree; cabana.still (and realStill, frostStill) is the drawn stand-in's shading.
      · label: the facts drawer. rows are [name, amount, %DV, class] in the printed order; class 'top' (calories),
        'in' / 'in2' (indented), 'bar' (a heavy rule above). The label print in #sugar (index.html) is the same
        Collagen Boost label, set by hand: site/_qa/check-facts.mjs keeps the two in step.              */
@@ -56,12 +57,13 @@
   var PRESET = (window.GloCandy && window.GloCandy.PRODUCTS) || {};
   var HEX = /^#[0-9a-f]{6}$/i;
   var preset = function (k, hex) { return PRESET[k] && HEX.test(PRESET[k].color || '') ? PRESET[k].color : hex; };
-  // a pop's FROST look (the pop as it is made now: see POP LOOK below): its ball colour and its stick, from the 3D
-  // library's own presets when it has them (so the page and the 3D agree), else these
-  var frost = function (k, color, stick) {
-    var f = PRESET[k] && PRESET[k].frost;
-    return { color: f && HEX.test(f.color || '') ? f.color : color, stick: f && HEX.test(f.stick || '') ? f.stick : stick };
+  // a pop's other LOOKS (see POP LOOK below): its ball colour and its stick, from the 3D library's own presets when it
+  // has them (so the page and the 3D agree), else these. flat: how that candy looks on the whole, for what is drawn beside it
+  var styled = function (name, k, color, stick, flat) {
+    var f = (PRESET[k] && PRESET[k][name]) || {}, ok = function (h, d) { return HEX.test(h || '') ? h : d; };
+    return { color: ok(f.color, color), stick: ok(f.stick, stick), flat: ok(f.flat, flat || ok(f.color, color)) };
   };
+  var frost = styled.bind(null, 'frost'), real = styled.bind(null, 'real');
   // The green pop's name: its label's ("Green Superfood Lollipops"). Rename it HERE: every mention on the page is
   // drawn from it (the [data-name="green-pop"] spans in index.html and in the season copy are refilled at boot).
   var GREEN = 'Green Superfood';
@@ -74,51 +76,50 @@
   // No bundle saving and no subscription are known, so none is offered: add them here when they are.
   var PRICE = 19.95;
   var usd = function (n) { return '$' + n.toFixed(2); };
-  // The Collagen Boost label's warning, verbatim
-  var WARNING = 'WARNING: Biotin may interfere with certain laboratory test results. If you are pregnant, nursing, taking medication, have a medical condition, or are scheduled for lab tests, consult your healthcare practitioner before use. CHOKING HAZARD: Small parts. Not for children under 3 years of age. KEEP OUT OF REACH OF CHILDREN.';
+  // The Collagen Boost label's warning
+  var WARNING = 'WARNING: If you are pregnant, nursing, taking medication, have a medical condition, or are scheduled for lab tests, consult your healthcare practitioner before use. CHOKING HAZARD: Small parts. Not for children under 3 years of age. KEEP OUT OF REACH OF CHILDREN.';
   // The green pop's, verbatim
   var GREEN_WARNING = 'CAUTION: Small objects such as hard or soft candies may inadvertently become lodged in the throat. NOT SAFE FOR PETS.';
   var VEGGIES = 'Spirulina, broccoli, spinach, green cabbage, wheatgrass, kale, cauliflower, celery, white onion, zucchini, garlic, red cabbage, red onion, carrot, cayenne pepper, shiitake mushroom, sweet potato, green onion.';
   var PRODUCTS = [
     {
-      // Available now. The printed label (the pouch's back panel and the single wrapper, 2026-12-19): 1 lollipop is
-      // 10 g (net wt 0.35 oz), 10 to a pouch (net wt 3.53 oz, 100 g); four actives per pop (collagen peptides 500 mg,
-      // hyaluronic acid 10 mg, vitamin C 60 mg, biotin = vitamin B7 5,000 mcg), 16 calories, 0 g sugar (isomalt is
-      // its sugar alcohol); suggested use: 1 lollipop daily. The wrapper's front: "Skin · Hair · Nails · No sugar
-      // added · Delicious taste"; its claims: GMO Free, Sugar Free, Zinc Free, Gluten Free.
+      // Available now. The client's facts of 2026-12-29: 1 lollipop is 16 g (0.56 oz) and 30 calories, 10 to a pouch (160 g, 5.64 oz);
+      // three actives per pop (collagen peptides 7,000 mg, vitamin C 500 mg, hyaluronic acid 500 mg), 1 g of isomalt,
+      // 0 g sugar. Carbohydrate and protein are to come with the new label. From the printed label of 2026-12-19:
+      // suggested use, 1 lollipop daily. The old wrapper's front (not the pouch's, so not said here): "Skin · Hair · Nails ·
+      // No sugar added · Delicious taste"; its claims: GMO Free, Sugar Free, Zinc Free, Gluten Free.
       id: 'strawberry-pop', name: 'Collagen Boost', flavor: 'Strawberry', status: 'available', no: 1,
       short: 'Collagen Boost', statusLabel: 'Available now', bag: '10 pops per pouch',
-      candy: { kind: 'lollipop', color: preset('pinkPop', '#FF1493'), frost: frost('strawberry-pop', '#EF4F76', '#DC1F2B') },
-      theme: { accent: '#FF1493', deep: '#7A1B4D', btn: '#E0007C', text: '#BF0068', display: '#E0007C', tint: '#FFE4F1', soft: '#FFB8DA', stripe: '#FF1493', trim: '#B5005E' },
-      cabana: { room: '#FCE4EF', room2: '#E8B4CB', still: ['#FF8CC6', '#FF1493', '#A3005A'], frostStill: ['#FBC0CB', '#F3637F', '#C9405F'] },
+      candy: { kind: 'lollipop', color: preset('pinkPop', '#FF1493'), frost: frost('strawberry-pop', '#EF4F76', '#DC1F2B'), real: real('strawberry-pop', '#FF4392', '#F6F2EE', '#F84C93') },
+      theme: { accent: '#FA008A', deep: '#7A1B4D', btn: '#E0007C', text: '#BF0068', display: '#E0007C', tint: '#FFE3F2', soft: '#FFB8DE', stripe: '#FA008A', trim: '#B40063' },
+      cabana: { room: '#FCE4EF', room2: '#E8B4CB', still: ['#FF8CC6', '#FF1493', '#A3005A'], frostStill: ['#FBC0CB', '#F3637F', '#C9405F'], realStill: ['#FF9AC8', '#FB4394', '#D9125F'] },
       water: { deep: [0.10, 0.56, 0.80], shallow: [0.55, 0.89, 0.94], lagoon: 0 },
       copy: {
         heroEyebrow: 'Collagen Boost · Strawberry', heroCta: 'Shop Collagen Boost', heroHref: '#menu',
-        heroLede: 'Collagen peptides, hyaluronic acid, vitamin C and biotin, in a really, really good strawberry lollipop, sweetened with isomalt and a touch of&nbsp;stevia.',
-        heroProofs: '<li><i data-lucide="lollipop"></i><span><b>Sugar &amp; allulose free</b></span></li><li><i data-lucide="sparkles"></i><span><b>4</b> beauty actives</span></li><li><i data-lucide="flame"></i><span><b>16</b> calories</span></li>',
+        heroLede: 'Collagen peptides, hyaluronic acid and vitamin&nbsp;C, in a really, really good strawberry lollipop, sweetened with isomalt instead of&nbsp;sugar.',
+        heroProofs: '<li><i data-lucide="lollipop"></i><span><b>Sugar &amp; allulose free</b></span></li><li><i data-lucide="gem"></i><span><b>7,000&nbsp;mg</b> collagen</span></li><li><i data-lucide="flame"></i><span><b>30</b> calories</span></li>',
         heroCaption: '<span class="no" aria-hidden="true">' + NO + ' 1</span> Strawberry, {{spot}}', heroHint: '{{hintWater}} · tap the pop for a bite',
         heroLabel: 'A pink Model Pops Collagen Boost strawberry lollipop floating above the {{pool}}.',
         title: 'Collagen Boost, <em>Strawberry</em>',
-        blurb: 'A sugar free strawberry beauty lollipop, sweetened with isomalt and stevia leaf, with 500&nbsp;mg of collagen peptides, hyaluronic acid, vitamin C and biotin in every pop.',
+        blurb: 'A sugar free strawberry beauty lollipop, sweetened with isomalt, with 7,000&nbsp;mg of collagen peptides, hyaluronic acid and vitamin&nbsp;C in every pop.',
         // the client's own message, beside the label's "Sugar free": no allulose (never on the other products)
-        facts: [['Free from', 'Sugar &amp; allulose'], ['Each pop', '10&nbsp;g · 16&nbsp;calories'], ['Actives', '4 in every pop'], ['In the pouch', '10 lollipops']],
+        facts: [['Free from', 'Sugar &amp; allulose'], ['Collagen', '7,000&nbsp;mg a pop'], ['Each pop', '16&nbsp;g · 30&nbsp;calories'], ['In the pouch', '10 lollipops']],
         cardCta: 'Shop Collagen Boost', cardHref: '#menu', note: usd(PRICE) + ' a pouch of ten',
         barName: 'Collagen Boost', barNote: 'Sugar free · 10 per pouch', barCta: 'Shop', barHref: '#menu',
         pinNote: 'Shown for Collagen Boost strawberry pops.',
         ritualNote: 'Shown for Collagen Boost strawberry pops.'
       },
       label: {
-        name: 'Collagen Boost label facts', meta: 'Sugar free · 16 calories · 4 actives per pop',
-        title: 'Collagen Boost', lines: ['Serving size 1 lollipop (10 g)', 'Servings per container 10'], dv: true,
+        name: 'Collagen Boost label facts', meta: 'Sugar free · 30 calories · 3 actives per pop',
+        title: 'Collagen Boost', lines: ['Serving size 1 lollipop (16 g)', 'Servings per container 10'], dv: true,
         head: ['Amount per serving', '<span class="sr-only">Amount</span>', '% DV'],
-        rows: [['Calories', '16', '', 'top'], ['Total Carbohydrate', '8 g', '3%'], ['Total Sugars', '0 g', '†', 'in'], ['Includes 0 g Added Sugars', '', '0%', 'in2'],
-          ['Sugar Alcohol (Isomalt)', '8 g', '†', 'in'], ['Protein', '0.5 g', '1%'], ['Vitamin C (as Ascorbic Acid)', '60 mg', '67%', 'bar'],
-          ['Biotin (Vitamin B7)', '5,000 mcg', '16,667%'], ['Hydrolyzed Collagen Peptides (Types I and III)', '500 mg', '†'], ['Hyaluronic Acid', '10 mg', '†']],
+        rows: [['Calories', '30', '', 'top'], ['Total Sugars', '0 g', '†'], ['Includes 0 g Added Sugars', '', '0%', 'in'], ['Sugar Alcohol (Isomalt)', '1 g', '†'],
+          ['Collagen Peptides', '7,000 mg', '†', 'bar'], ['Vitamin C (as Ascorbic Acid)', '500 mg', '556%'], ['Hyaluronic Acid', '500 mg', '†']],
         foot: ['† Daily Value not established.'],
-        ingredients: 'Isomalt, Hydrolyzed Collagen Peptides (Type I &amp; III), Ascorbic Acid, Hyaluronic Acid, Citric Acid, DL-Malic Acid, Natural Strawberry Flavor, Natural Color (Beet Root Powder), Stevia Leaf Extract, Lecithin.',
+        ingredients: 'Collagen Peptides, Vitamin C (Ascorbic Acid), Hyaluronic Acid, Cocoa Butter, Natural Flavor, Citric Acid, Corn Starch, Black Carrot Juice Concentrate, Agar Agar, Organic Strawberry, Isomalt.',
         use: 'As a dietary supplement, take 1 lollipop daily.',
         badges: ['GMO Free', 'Sugar Free', 'Zinc Free', 'Gluten Free'],
-        known: [['On the front', 'Skin · Hair · Nails<a class="fn" href="#fda" aria-label="See the FDA statement">*</a> · No sugar added · Delicious taste'], ['What it is', 'Dietary supplement · Strawberry'], ['Each pop', '10 g (0.35 oz)'], ['In the pouch', '10 pops · 100 g (3.53 oz)'], ['Price', usd(PRICE) + ' a pouch']],
+        known: [['What it is', 'Dietary supplement · Strawberry'], ['Each pop', '16 g (0.56 oz)'], ['In the pouch', '10 pops · 160 g (5.64 oz)'], ['Price', usd(PRICE) + ' a pouch']],
         warning: WARNING
       }
     },
@@ -131,9 +132,9 @@
       // photo of it exists either: the 3D pop is a stand-in in the green of its pack art.
       id: 'green-pop', name: GREEN, flavor: null, status: 'available', no: 2,
       short: GREEN, statusLabel: 'Available now', still: 'green|veggie', bag: '10 pops per pouch', servings: '5 servings of two',
-      candy: { kind: 'lollipop', color: GREEN_POP, frost: frost('green-pop', '#4FA83A', '#F4F1EA') },
+      candy: { kind: 'lollipop', color: GREEN_POP, frost: frost('green-pop', '#4FA83A', '#F4F1EA'), real: real('green-pop', '#45A52A', '#F6F2EE', '#5ABF41') },
       theme: { accent: '#3DBE45', deep: '#0E4D35', btn: '#17803D', text: '#13723A', display: '#1B8A3E', tint: '#E9F8E3', soft: '#B5E7A4', stripe: '#4FC24A', trim: '#17773A' },
-      cabana: { room: '#E9F7E2', room2: '#B9E2A9', still: ['#B8EC69', GREEN_POP, '#1A7201'], frostStill: ['#BFE6A8', '#4FA83A', '#2C7A22'] },   // still: lit and shade = the pack art's rim and shadow
+      cabana: { room: '#E9F7E2', room2: '#B9E2A9', still: ['#B8EC69', GREEN_POP, '#1A7201'], frostStill: ['#BFE6A8', '#4FA83A', '#2C7A22'], realStill: ['#B9F0A2', '#58C73D', '#26871A'] },   // still: lit and shade = the pack art's rim and shadow
       water: { deep: [0.06, 0.52, 0.56], shallow: [0.55, 0.90, 0.82], lagoon: 1 },
       copy: {
         heroEyebrow: GREEN + ' · In a lollipop', heroCta: 'Shop ' + GREEN, heroHref: '#menu',
@@ -171,9 +172,9 @@
       // the Swiss capsules, shelved the same day: site/shelf/.)
       id: 'vitamin-c', name: 'Vitamin C', flavor: 'Mango', status: 'coming-soon', no: 3,
       short: 'Vitamin C', statusLabel: 'Coming soon', tag: 'Opening soon', tagNote: 'Mango', waitlist: 'pops · mango', bag: 'label to come',
-      candy: { kind: 'lollipop', color: MANGO_POP, frost: frost('vitamin-c', '#F9A77E', '#F4F1EA') },
+      candy: { kind: 'lollipop', color: MANGO_POP, frost: frost('vitamin-c', '#F9A77E', '#F4F1EA'), real: real('vitamin-c', '#FDA06C', '#F6F2EE', '#F7A16E') },
       theme: { accent: '#FF9552', deep: '#7A3413', btn: '#C2470C', text: '#AD4209', display: '#CF5712', tint: '#FFF1E4', soft: '#FFD3AE', stripe: '#FFAE78', trim: '#C2632A' },
-      cabana: { room: '#FFF0E0', room2: '#F2C8A0', still: ['#FFD0AA', MANGO_POP, '#C4622A'], frostStill: ['#FDD9C4', '#F9A77E', '#D07A4E'] },
+      cabana: { room: '#FFF0E0', room2: '#F2C8A0', still: ['#FFD0AA', MANGO_POP, '#C4622A'], frostStill: ['#FDD9C4', '#F9A77E', '#D07A4E'], realStill: ['#FFD3B0', '#FBA36B', '#E0743A'] },
       water: { deep: [0.07, 0.54, 0.74], shallow: [0.58, 0.90, 0.92], lagoon: 0 },
       copy: {
         heroEyebrow: 'Vitamin C · Mango · Coming soon', heroCta: 'Join the list', heroHref: '#waitlist',
@@ -218,22 +219,23 @@
   };
   var byId = function (id) { for (var i = 0; i < PRODUCTS.length; i++) if (PRODUCTS[i].id === id) return PRODUCTS[i]; return null; };
   var state = { product: PRODUCTS[0] };
-  /* POP LOOK. The pop is drawn in one of two looks: 'frost', the pop as it is made (the client's photographs of
-     2026-12-19: a frosted, bubble-gum candy on a red stick), and 'classic', the earlier glossy pop on a white paper
-     stick. 'frost' is the site's; ?pop=classic (or old) | frost (or new) picks one, and the demo's switch
-     (.pop-switch, beside the archive pill) flips between them so the two can be compared; the choice is remembered
-     (localStorage). Everything that draws the pop reads it: the 3D candies (candyOf), the water's tinted shadow,
-     the drawn stand-ins and the swatches (popColor, popStick). */
-  var LOOKS = ['frost', 'classic'], LOOK_KEY = 'mp-pop-look';
+  /* POP LOOK. The pop is drawn in one of three looks: 'real', the lifelike pop on its white stick (since 2026-12-29: its
+     light is baked, see site/pop-real.js); 'frost', the frosted one before it, on a red stick (the client's first
+     photographs, 2026-12-19, since obsolete); and 'classic', the earliest, glossy on a white paper stick. 'real' is the
+     site's; ?pop=new (real) | frosted (frost) | classic (old) picks one, and the demo's switch (.pop-switch, beside the
+     archive pill) flips between them so they can be compared; the choice is remembered (localStorage; the key is a new
+     one, so whoever once chose an older look is shown the new pop too). Everything that draws the pop reads it: the 3D
+     candies (candyOf), the water's tinted shadow, the drawn stand-ins and the swatches (popColor, popStick). */
+  var LOOKS = ['real', 'frost', 'classic'], LOOK_KEY = 'mp-pop-look-2';
   var look = (function () {
     var q = (params.get('pop') || '').toLowerCase(), s = '';
-    q = q === 'new' ? 'frost' : q === 'old' ? 'classic' : q;
+    q = q === 'new' ? 'real' : q === 'frosted' ? 'frost' : q === 'old' ? 'classic' : q;
     try { s = localStorage.getItem(LOOK_KEY) || ''; } catch (e) {}
-    return LOOKS.indexOf(q) >= 0 ? q : LOOKS.indexOf(s) >= 0 ? s : 'frost';
+    return LOOKS.indexOf(q) >= 0 ? q : LOOKS.indexOf(s) >= 0 ? s : 'real';
   })();
   html.setAttribute('data-pop', look);
-  // HOW EVEN THE NEW POP'S RIBS ARE (the demo's third choice, "Random"): 'even', as moulded, or 'random' (they wander,
-  // break and cross: the library's GloCandy.ribs, one uniform for every pop). ?ribs=random | even; remembered.
+  // HOW EVEN THE FROSTED POP'S RIBS ARE: 'even', as moulded, or 'random' (they wander, break and cross: the library's
+  // GloCandy.ribs, one uniform for every pop). ?ribs=random | even; remembered. (The new pop's streaks are never even.)
   var RIBS = ['even', 'random'], RIBS_KEY = 'mp-pop-ribs';
   var ribs = (function () {
     var q = (params.get('ribs') || '').toLowerCase(), s = '';
@@ -241,11 +243,11 @@
     return RIBS.indexOf(q) >= 0 ? q : RIBS.indexOf(s) >= 0 ? s : 'even';
   })();
   if (window.GloCandy && GloCandy.ribs) GloCandy.ribs(ribs);
-  var popOf = function (p) { var c = p.candy; return look === 'frost' && c.kind === 'lollipop' && c.frost ? c.frost : null; };
-  var popColor = function (p) { var f = popOf(p); return f ? f.color : p.candy.color; };
+  var popOf = function (p) { var c = p.candy; return c.kind === 'lollipop' && c[look] ? c[look] : null; };   // (null: the classic one)
+  var popColor = function (p) { var f = popOf(p); return f ? f.flat : p.candy.color; };
   var popStick = function (p) { var f = popOf(p); return f ? f.stick : '#FFFEFB'; };          // (the classic paper stick)
-  var popGlow = function (p) { return popOf(p) ? 1.7 : 1; };   // a frosted candy's shadow on the pool floor carries more of its colour
-  var popStill = function (p) { return popOf(p) && p.cabana.frostStill ? p.cabana.frostStill : p.cabana.still; };
+  var popGlow = function (p) { return popOf(p) ? 1.7 : 1; };   // a see-through candy's shadow on the pool floor carries more of its colour
+  var popStill = function (p) { return (popOf(p) && p.cabana[look + 'Still']) || p.cabana.still; };
   var SUN_HOT = [0.44, -0.08];  // one sun, high and to the upper left: where the water's glints gather (viewport fraction)
 
   /* ───────────────────────── 1½ · The season ─────────────────────────
@@ -363,10 +365,14 @@
     'uniform vec4 uShelf; uniform vec4 uShade; uniform float uPoolWarm; uniform vec2 uHot;',
     /* the hero's sunlit shallows: uBeach = (the slope's direction x, y, where it starts, its width), viewport px */
     'uniform vec4 uBeach;',
-    /* the hero's pool running out (site/spill.js): uDrain = (the waterline, the outlet's x, how far along 0..1, the pool's
-       height), pool-local px. Nothing along (0) is a full pool, and none of this costs anything. uMos = (the floor
-       mark's centre x, y, its radius, -), uMosCol its stripe colour, uMosTex its mask (red: stripes, alpha: its shape) */
-    'uniform vec4 uDrain; uniform vec4 uMos; uniform vec3 uMosCol; uniform sampler2D uMosTex;',
+    /* the beach at the pool's far end, under the awning (site/spill.js says where), pool-local px: uDrain = (the waterline's height at
+       the left edge, is there one, how far a wave runs up the sand, the scale of its small bends); uShore = (where the sand
+       comes down along the page's edge: its middle, its half width, how much further; how the line draws in to the right, per
+       px); uShoreB = (a tongue of sand: its middle, its half width, how much further, -). uTh: what lies on the sand (shells and
+       such, site/beach.js), uThBox = where that picture lies. No beach (0) costs nothing */
+    'uniform vec4 uDrain; uniform vec4 uShore; uniform vec4 uShoreB; uniform sampler2D uTh; uniform vec4 uThBox;',
+    'float shoreAt(float x){ float a = (x - uShore.x) / uShore.y, b = (x - uShoreB.x) / uShoreB.y, u = x * uDrain.w;',
+    '  return uDrain.x + uShore.z * exp(-a * a) + uShoreB.z * exp(-b * b) - uShore.w * x + 5.5 * sin(u * 0.0131 + 0.9) + 3.2 * sin(u * 0.0317 + 2.2) + 1.7 * sin(u * 0.0713 + 0.4); }',
     /* the season: uFx = (cool, steam, snow, -), uGain = (caustics, glints) */
     'uniform vec4 uFx; uniform vec2 uGain;',
     /* the candy shadow: uSil = the candy's silhouette (premultiplied RGBA), uSilBox = where it lies on the
@@ -451,21 +457,30 @@
        across it, a few centimetres deep over white plaster, so the pool stays one body of water */
     '  float beach = 0.0;',
     '  if (uBeach.w > 0.0) beach = 1.0 - smoothstep(0.0, uBeach.w, dot(sp, uBeach.xy) - uBeach.z + (vnoise(pp / 560.0 + 7.3) - 0.5) * 64.0);',
-    '  float dry = 0.0, wetb = 0.0, dl = 1e4, dsh = 0.0, pud = 0.0, pk = 0.0, bch = beach;',
-    '  if (uDrain.z > 0.0) {',
-    '    dl = pp.y - uDrain.x + (vnoise(vec2(pp.x / 150.0, 3.1 + t * 0.05)) - 0.5) * 54.0 + (vnoise(vec2(pp.x / 41.0, 9.7 + t * 0.35)) - 0.5) * 12.0;',
-    '    dry = 1.0 - smoothstep(-5.0, 5.0, dl);',
-    '    dsh = 1.0 - smoothstep(0.0, 150.0, dl);',
-    '    beach = max(beach, dsh);',
-    '    wetb = (1.0 - smoothstep(0.0, 190.0, -dl)) * dry;',   /* the floor just behind the line is still wet */
-    /* what stays behind on the floor: puddles a finger deep where it dips, near the water (further up they have dried) */
-    '    pk = vnoise(pp / 170.0 + vec2(3.7, 8.1)) * 0.6 + vnoise(pp / 61.0 + vec2(1.3, 4.9)) * 0.4 + 0.2 * (1.0 - smoothstep(0.0, 420.0, -dl)) - 0.1;',
-    '    pud = smoothstep(0.585, 0.63, pk) * dry;',
+    '  float dry = 0.0, dl = 1e4, dsh = 0.0, run = 0.0, wa = 0.0, nw = 0.0, nx = 0.0, ol = 1e4;',
+    '#ifdef SHORE',
+    '  if (uDrain.y > 0.0 && pp.y < uDrain.x + uShore.z + uShoreB.z + 270.0) {',
+    '    dl = pp.y - shoreAt(pp.x);',
+    '    if (dl < 260.0) {',
+    '      float sl = (shoreAt(pp.x + 5.0) - shoreAt(pp.x - 5.0)) * 0.1; dl *= inversesqrt(1.0 + sl * sl);',   /* (how far from the line, however steeply it runs) */
+    /* one wave after another runs up the sand, quickly, and slides back, slowly: not everywhere at once, none like the last, and
+       not on a beat. What a wave has of its own (nw, its number) must not be swapped when the next one begins: that ran along the
+       shore as a sudden ripple. nx goes over to the next number while the water slides back, and is there when it turns */
+    '      float ph = t / 6.8 + 0.11 * sin(t * 0.37) + 0.08 * sin(t * 0.23 + 1.0) + vnoise(vec2(pp.x / 330.0 + t * 0.018, 2.3 + t * 0.035)) * 0.42; nw = floor(ph); wa = fract(ph); nx = nw + smoothstep(0.42, 1.0, wa);',
+    '      run = smoothstep(0.0, 0.34, wa) * (1.0 - smoothstep(0.34, 0.97, wa));',
+    '      float rc = uDrain.z * (0.6 + 0.4 * hash21(vec2(nw, 7.3))) * (0.45 + 1.1 * vnoise(vec2(pp.x / 92.0, nw * 3.7 + 1.9)));',
+    '      float fz = (vnoise(vec2(pp.x / 21.0, pp.y / 34.0 + nx)) - 0.5) * 7.0;',
+    '      ol = dl + rc + (vnoise(vec2(pp.x / 21.0, pp.y / 34.0 + nw)) - 0.5) * 7.0; dl += rc * run + fz;',   /* (ol: from the line where it turned, which stays where it is) */
+    '      dry = 1.0 - smoothstep(-1.2, 1.2, dl);',
+    '      dsh = 1.0 - smoothstep(0.0, 150.0, dl);',
+    '      beach = max(beach, dsh);',
+    '    }',
     '  }',
-    '  float wk = 1.0 - dry * (1.0 - pud);',   /* how much water there is to move here: a pool, a puddle, none */
+    '#endif',
+    '  float wk = 1.0 - dry;',                      /* (no water to move on the sand) */
     '  vec2 rg = rippleGrad(pp) * wk; vec2 g = (swellGrad(pp, t) + rg) * wk;',
-    /* the floor wavers with the depth of water over it: barely at all in the shallows (or in a puddle) */
-    '  vec2 refr = g * 380.0 * (1.0 - 0.6 * beach) * (1.0 - 0.82 * dry); vec2 fp = pp + refr;',
+    /* the floor wavers with the depth of water over it: barely at all in the shallows */
+    '  vec2 refr = g * 380.0 * (1.0 - 0.6 * beach); vec2 fp = pp + refr;',
     '  vec2 view = max(uRes / uPx, vec2(1.0)); vec2 vp = sp / view;',
     '  float warm = uPoolWarm;',
     /* depth: shallow on the left, deep toward the right (and nothing at all on the hero's beach entry) */
@@ -519,36 +534,39 @@
     /* refracted floor tiles in the deep part (none on the plaster shelf) */
     '  vec2 tl = abs(fract(fp / 92.0) - 0.5); float grout = smoothstep(0.476, 0.5, max(tl.x, tl.y)) * (1.0 - max(shelf, beach));',
     '  col = mix(col, col * 1.06 + vec3(0.03, 0.05, 0.05), grout * 0.2);',
-    /* the pool's floor where the water has left it (only while the pool runs out, and after: uDrain.z): small glass
-       tiles in pale aqua, each its own shade, each with a bevel that takes the sun; the club's mark is laid into them
-       under the pop. It shows through the shallows at the shoreline; whole and glistening above it; under a finger of
-       clear water in the puddles the water left near its edge */
-    '  if (uDrain.z > 0.0 && (dry > 0.0 || dsh > 0.0)) {',
-    '    vec2 fq = mix(fp, pp, dry * (1.0 - pud));',
-    '    vec2 tq = fq / 23.0, tid = floor(tq), tf = fract(tq) - 0.5;',
-    '    float th = hash21(tid + 3.7), th2 = hash21(tid * 1.7 + 11.3), te = max(abs(tf.x), abs(tf.y));',
-    '    float tv = 1.0 - 0.55 * bch;',                                                          /* quieter under the copy */
-    '    vec3 tc = vec3(0.8, 0.928, 0.94) + (th - 0.5) * vec3(0.11, 0.05, 0.04) * tv;',
-    '    tc = mix(tc, vec3(0.66, 0.875, 0.905), step(0.92, th2) * 0.7 * tv);',
-    '    tc = mix(tc, vec3(0.95, 0.98, 0.975), step(th2, 0.07) * 0.8 * tv);',
-    '    if (uMos.z > 0.0) {',
-    '      vec2 mq = (fq - uMos.xy) / uMos.z;',
-    '      if (abs(mq.x) < 1.0 && abs(mq.y) < 1.0) {',
-    '        vec4 m = texture2D(uMosTex, mq * 0.5 + 0.5);',
-    '        tc = mix(tc, mix(vec3(0.985, 0.972, 0.94), uMosCol * 0.93 + 0.04, m.r) * (0.96 + 0.08 * th), m.a);',
-    '      }',
+    /* the beach (uDrain.y: is there one?): pale sand, lit from the upper left, darker where the waves
+       have wetted it. The water thins out over it (the sand shows through, then a clear turquoise, then the pool as it is), and
+       each wave carries a white lip and a lace of foam that it leaves behind as it slides back */
+    '#ifdef SHORE',
+    '  if (uDrain.y > 0.0 && dl < 170.0) {',
+    '    vec2 q = pp + refr * 0.25;',
+    '    float h0 = vnoise(q / 52.0) * 0.62 + vnoise(q / 19.0 + 3.1) * 0.28 + vnoise(q / 7.0 + 8.2) * 0.1;',
+    '    vec2 q1 = q - vec2(3.6, 4.6); float h1 = vnoise(q1 / 52.0) * 0.62 + vnoise(q1 / 19.0 + 3.1) * 0.28 + vnoise(q1 / 7.0 + 8.2) * 0.1;',
+    '    float lt = clamp((h0 - h1) * 5.0, -1.0, 1.0), gr = hash21(floor(pp * 1.7) + 2.0);',
+    '    vec3 sand = vec3(0.965, 0.905, 0.815) * (1.0 + lt * 0.05) * (0.972 + 0.05 * gr);',
+    '    sand = mix(sand, vec3(0.80, 0.66, 0.52), step(0.984, gr) * 0.5); sand = mix(sand, vec3(1.0, 0.985, 0.95), step(gr, 0.014) * 0.7);',
+    '    float wet = smoothstep(-13.0, 5.0, dl + uDrain.z * 0.95), back = smoothstep(0.34, 0.44, wa) * (1.0 - smoothstep(0.55, 1.0, wa));',
+    '    sand = mix(sand, sand * vec3(0.885, 0.835, 0.785), wet * 0.85);',
+    '    vec2 tq = (q - uThBox.xy) / max(uThBox.zw, vec2(1.0)); vec4 ly = vec4(0.0);',
+    '    if (uThBox.z > 0.0 && tq.x > 0.0 && tq.y > 0.0 && tq.x < 1.0 && tq.y < 1.0) ly = texture2D(uTh, tq);',
+    '    sand = sand * (1.0 - ly.a) + ly.rgb * mix(vec3(1.0), vec3(0.965, 0.945, 0.925), wet);',
+    '    float film = smoothstep(-2.0, 5.0, ol) * back;',                                       /* the sheet of water a wave leaves on the sand, soaking away */
+    '    sand = mix(sand, vec3(0.86, 0.945, 0.95), film * 0.5 * (1.0 - 0.7 * ly.a));',
+    '    float th = max(dl, 0.0), k = 1.0 - exp(-th / 40.0);',
+    '    vec3 under = sand * mix(vec3(0.955, 0.985, 0.985), vec3(0.60, 0.925, 0.955), k);',
+    '    col = mix(mix(under, col, smoothstep(12.0, 135.0, th)), sand, dry);',
+    '    col *= 1.0 - 0.10 * exp(-(dl - 11.0) * (dl - 11.0) / 26.0) * (1.0 - dry) * (0.4 + run);',   /* the shade behind its lip (the sun is up-left) */
+    '    float fw = 0.3 + 1.0 * vnoise(vec2(pp.x / 36.0, nx * 2.1 + 6.0)) * (0.55 + 0.9 * vnoise(vec2(pp.x / 11.0, 3.3)));',
+    '    float fo = smoothstep(-1.0, 1.6, dl) * (1.0 - smoothstep(1.2, 2.4 + (3.0 + 10.0 * run) * fw, dl)) * (0.55 + 0.45 * run) * (0.72 + 0.28 * min(fw, 1.0));',
+    '    if (dl > 0.0 && dl < 84.0) {',
+    '      vec2 lp = vec2(pp.x, pp.y - dl * 0.35) / 15.0 + vec2(0.0, run * 1.5); lp += (vec2(vnoise(lp * 0.9 + 3.3), vnoise(lp * 0.9 + 17.1)) - 0.5) * 2.4;',
+    '      float lace = 1.0 - smoothstep(0.02, 0.03 + 0.3 * exp(-dl / 17.0), vedge(lp, t * 0.4));',
+    '      fo = max(fo, lace * smoothstep(0.0, 6.0, dl) * (1.0 - smoothstep(6.0, 66.0, dl)) * smoothstep(0.3, 0.72, vnoise(vec2(pp.x / 52.0 + 4.0, (pp.y - dl) / 26.0 + t * 0.07))) * (0.5 + 0.5 * run));',
     '    }',
-    '    tc *= 1.0 - (tf.x + tf.y) * smoothstep(0.24, 0.46, te) * 0.1;',                         /* lit on the edges that face the sun, shaded on the others */
-    '    vec3 fl = mix(tc, vec3(0.93, 0.966, 0.96), smoothstep(0.43, 0.495, te) * 0.8);',       /* the grout */
-    '    fl = mix(fl, fl * vec3(0.87, 0.945, 0.97), max(wetb * 0.7, pud * 0.9));',              /* wet: a shade deeper and bluer */
-    '    float rimD = exp(-(pk - 0.6) * (pk - 0.6) / 0.0004);',
-    '    fl = mix(fl, fl * vec3(0.82, 0.91, 0.94), rimD * 0.3 * dry);',                         /* a puddle\'s edge */
-    /* a few tiles catch the sun, now and then */
-    '    float tw = max(sin(t * (0.7 + 2.3 * th) + th2 * 50.0), 0.0); tw *= tw; tw *= tw; tw *= tw;',
-    '    fl += vec3(1.0, 1.0, 0.97) * step(0.93, hash21(tid * 0.37 + 5.9)) * tw * exp(-dot(tf + 0.12, tf + 0.12) * 26.0) * 0.5;',
-    '    col = mix(col, mix(fl * mix(vec3(1.0), col, 0.55), fl, dry), max(dry, dsh * 0.8));',
-    '    col += vec3(1.0, 1.0, 0.98) * exp(-dl * dl / 46.0) * 0.2;',                             /* a line of light at the water\'s edge */
+    '    fo = max(fo, exp(-ol * ol / (1.5 + 7.0 * vnoise(pp / 6.0))) * back * smoothstep(0.52, 0.86, vnoise(vec2(pp.x / 27.0, nw * 5.3)) * 0.62 + vnoise(pp / 3.4 + 9.0) * 0.46) * dry * 0.55);',   /* the line of froth where it turned */
+    '    col = mix(col, vec3(1.0, 1.0, 0.995), clamp(fo, 0.0, 1.0) * 0.94);',
     '  }',
+    '#endif',
     /* the floating candy's shadow: its real silhouette, cast down-right from the one sun (upper left) and
        softened by the water; tinted where the light passes through coloured candy (never the paper stick),
        with the lens's focused spots and a bright caustic rim around the glassy parts. Where the copy sits
@@ -615,8 +633,8 @@
     /* caustics: crisp in the shallows, softer and dimmer with depth, golden late in the day */
     /* (in a few centimetres of water the swell's lenses never come to a focus: broad, faint and even there) */
     '  float patchy = mix(0.5 + 0.95 * vnoise(fp / 310.0 + vec2(t * 0.02, -t * 0.016)), 0.95, beach * 0.6);',
-    '  float amp = mix(0.34, 0.16, depth) * patchy * (1.0 - shelf * (0.5 + warm * 0.2)) * (1.0 - beach * 0.62) * (1.0 - snow) * (1.0 - dry * (1.0 - 0.5 * pud)) * uGain.x;',
-    '  float cs = 0.0;',   /* (the net is only worked out where there is water to carry it: the emptied floor pays nothing for it) */
+    '  float amp = mix(0.34, 0.16, depth) * patchy * (1.0 - shelf * (0.5 + warm * 0.2)) * (1.0 - beach * 0.62) * (1.0 - snow) * (1.0 - dry) * uGain.x;',
+    '  float cs = 0.0;',   /* (the net is only worked out where there is water to carry it) */
     '  if (amp > 0.001) cs = caustic(fp, t * 0.8, mix(mix(26.0, 11.0, depth), 13.0, beach));',
     '  float ca = cs * amp * lit * (1.0 + rim);',
     '  col += mix(mix(vec3(0.86, 1.0, 1.0), vec3(0.93, 0.98, 1.0), uFx.x), vec3(1.0, 0.86, 0.6), warm) * ca * (1.0 - warm * beach * 0.7);',
@@ -625,7 +643,7 @@
     '  if (warm * beach > 0.0) col = mix(col, vec3(1.0, 0.84, 0.56), clamp(ca * 2.2, 0.0, 0.85) * warm * beach);',
     /* glints gather toward the sun (upper left) in drifting patches on the wave crests */
     '  vec2 hv = (vp - uHot) * vec2(view.x / view.y, 1.0);',
-    '  float hot = exp(-dot(hv, hv) * 2.6) * lit * (1.0 - max(shelf, beach) * 0.6) * (1.0 - snow) * (1.0 - dry * (1.0 - 0.7 * pud)) * uGain.y;',
+    '  float hot = exp(-dot(hv, hv) * 2.6) * lit * (1.0 - max(shelf, beach) * 0.6) * (1.0 - snow) * (1.0 - dry) * uGain.y;',
     '  if (hot > 0.015) {',
     '    float crest = smoothstep(0.42, 0.78, vnoise(pp * 0.013 + vec2(t * 0.08, -t * 0.06)));',
     '    col += mix(vec3(1.0, 0.98, 0.93), vec3(1.0, 0.84, 0.58), warm) * glints(pp, t) * hot * crest * 1.3;',
@@ -720,7 +738,23 @@
     '}'
   ]).join('\n'); }
 
-  var noGL = false;   // no WebGL at all: skip the 3D candy too (straight to its CSS fallback, no library warnings)
+  var noGL = false;   // no WebGL, or only the processor to draw it with: skip the 3D candy too (no library warnings)
+  /* WITHOUT A GRAPHICS CARD the browser draws WebGL on the processor, a few frames a second. The page then plays the pool and
+     the pops from short loops worked out beforehand (site/film.js, fetched only then; html.is-film). ?gpu=0 shows the page
+     that way, ?gpu=1 never does. Without that file: the plain stand-ins (the hero's gradient, the drawn pop). */
+  var filmed = null;
+  function film() {
+    return filmed || (filmed = new Promise(function (ok, no) {
+      var s = doc.createElement('script'); s.src = 'site/film.js';
+      s.onload = function () { if (window.MPFilm) ok(window.MPFilm); else no(new Error('film')); }; s.onerror = no;
+      doc.head.appendChild(s);
+    }));
+  }
+  function playPool() {
+    var sec = $('.hero'); if (!sec || !window.Promise || html.getAttribute('data-season') !== 'summer') return;
+    html.classList.add('is-film');
+    film().then(function (F) { return F.pool(sec); }).catch(function () { html.classList.remove('is-film'); });
+  }
   /* The water starts after the first paint (boot calls Water.start()) and sets itself up in short steps, so the
      headline and the season's words never wait for the GPU: the context; the shader, compiled and linked in
      parallel where the browser can (KHR_parallel_shader_compile, polled, never waited on); then the amenity
@@ -732,7 +766,7 @@
     var gl = null, pcx = null, prog = null, U = {}, phase = 'idle';   // idle → linking → ready (failed; lost)
     var UNIFORMS = ['uRes', 'uPx', 'uTime', 'uScroll', 'uDeep', 'uShallow', 'uLagoon', 'uCandy', 'uSea', 'uHz', 'uSun', 'uWarm', 'uGlit', 'uHaze',
       'uShelf', 'uBeach', 'uShade', 'uPoolWarm', 'uHot', 'uFx', 'uGain', 'uSil', 'uSilBox', 'uSilK', 'uLens', 'uSilClip', 'uLeak', 'uRip', 'uRipN',
-      'uDrain', 'uMos', 'uMosCol', 'uMosTex'];
+      'uDrain', 'uShore', 'uShoreB', 'uTh', 'uThBox'];
     // Ripple slots: 32 with a mouse, 24 on touch screens (fewer pixels to shade), never more than the GPU's
     // fragment uniform budget leaves room for (the rest of the shader uses ~34 vectors). Set once it starts.
     var RIP_CAP = coarse ? 24 : 32, RIP_MAX = 0;
@@ -741,6 +775,12 @@
       phase = 'failed';
       if (why) console.warn('[water] ' + why);
       html.classList.remove('has-water'); html.classList.add('no-water');   // the copy takes its own sunny ground (CSS)
+      playPool();
+    }
+    // is it the processor that draws? (what the browser calls its drawing engine then)
+    function byProcessor(g) {
+      var n = '', x; try { n = String(g.getParameter(g.RENDERER) || ''); if (/^webkit/i.test(n) && (x = g.getExtension('WEBGL_debug_renderer_info'))) n = String(g.getParameter(x.UNMASKED_RENDERER_WEBGL) || ''); } catch (e) {}
+      return /swiftshader|llvmpipe|softpipe|software|basic render|\bwarp\b/i.test(n);
     }
     // once the context has been tried, the page knows whether there is WebGL at all (noGL): the 3D candy waits
     // for that (onTried), so a browser without it goes straight to the drawn stand-ins
@@ -749,7 +789,9 @@
     // step 1 (its own task, after the first paint): the context, then the shader queued (nothing waits on it here)
     function build() {
       if (!gl) {
-        try { gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'default' }); } catch (e) { gl = null; }
+        var gpu = params.get('gpu');
+        try { gl = gpu === '0' ? null : canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: gpu !== '1' }); } catch (e) { gl = null; }
+        if (gl && gpu !== '1' && byProcessor(gl)) gl = null;
         if (!gl) { noGL = true; fail(); markTried(); return; }
         RIP_MAX = Math.max(8, Math.min(RIP_CAP, (gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) || 64) - 40));
         ripGPU = new Float32Array(RIP_MAX * 4); ripStats.cap = RIP_MAX;
@@ -757,6 +799,7 @@
       }
       pcx = gl.getExtension('KHR_parallel_shader_compile');   // (asked again after a restore: extensions don't survive it)
       var use = []; windows.forEach(function (w) { if (w.shelf && !w.beach) use.push('SHELF'); if (w.shade) use.push('SHADE'); });
+      if (!reduce && html.getAttribute('data-season') === 'summer') use.push('SHORE');
       if (WFX.snow > 0) use.push('SHELF', 'SNOW'); if (WFX.steam > 0) use.push('STEAM'); if (WFX.cool > 0) use.push('COOL');
       use = use.filter(function (d, i) { return use.indexOf(d) === i; });
       var vs = compile(gl.VERTEX_SHADER, VERT), fs = compile(gl.FRAGMENT_SHADER, fragSource(RIP_MAX, use));
@@ -789,15 +832,12 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       gl.uniform1i(U.uSil, 0);
-      // the floor mark's mask (site/spill.js hands it over: api.mosaic): unit 1
-      mos.tex = gl.createTexture();
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mos.tex);
+      // what lies on the beach's sand (site/beach.js): a small picture of its own
+      things.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, things.tex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-      gl.uniform1i(U.uMosTex, 1);
-      gl.activeTexture(gl.TEXTURE0);
-      mos.ok = false; mos.dirty = !!mos.src;           // (uploaded again after a restore)
+      gl.uniform1i(U.uTh, 1); gl.activeTexture(gl.TEXTURE0); things.ok = false; things.dirty = !!things.src;
       sil.ok = false; sil.dirty = !!sil.src;           // (uploaded again after a restore)
       resize();
       if (!baked) bake();
@@ -805,7 +845,7 @@
       kick();
     }
     var sil = { src: null, dirty: false, ok: false, ver: 0, upMs: 0, ups: 0 };
-    var mos = { src: null, dirty: false, ok: false, tex: null };
+    var things = { src: null, box: null, dirty: false, ok: false, tex: null };
     var benchQ = { rip: null, noShadow: false };   // QA overrides for api.bench()
 
     var windows = $$('.is-window').map(function (el) {
@@ -954,12 +994,12 @@
       return [gx, gy];
     };
     api.setTint = function (w) { tintTarget = seasonTint(w); api.lastSig = ''; };
-    // THE POOL EMPTYING (site/spill.js). api.drain = { el (the pool's section), line (the waterline, px from its top),
-    // x (the outlet, px from its left), amt (how far along, 0 = a full pool .. 1 = empty), h (the pool's height),
-    // mos: [x, y, radius] (the floor mark, px from its top left), col [r, g, b] (its stripes) } or null;
-    // api.mosaic(canvas): the mark's mask (red: the stripes, alpha: its own shape).
+    // THE BEACH AT ITS FAR END (site/spill.js). api.drain = { el (the pool's section), line (where the waterline rests at the left
+    // edge, px from its top), amt (is there one: 0 or 1), reach (how far a wave runs up the sand, px), k (the scale of its small
+    // bends), shore: [x, half width, how much further, drawn in to the right per px], shoreB: [x, half width, how much further, 0] (the
+    // line's shape: shoreAt, in the program above) } or null. api.things(canvas, [x, y, w, h]): what lies on its sand, and where.
     api.drain = null;
-    api.mosaic = function (src) { mos.src = src; mos.dirty = true; api.lastSig = ''; };
+    api.things = function (src, box) { things.src = src; things.box = box; things.dirty = true; api.lastSig = ''; };
     api.tints = function () { return { deep: tint.deep.slice(), shallow: tint.shallow.slice() }; };   // the water's colours now (the spill pours the same water)
     api.setCandy = function (hex, gain) { candyTarget = hexRgb(hex).map(function (v) { return v * (gain || 1); }); api.lastSig = ''; };   // gain: how much of its colour its shadow carries
 
@@ -968,7 +1008,7 @@
     function shelfRect(w, r) {
       var c = w.shelf.getBoundingClientRect(), right = c.right;
       for (var i = 0; i < w.lines.length; i++) right = Math.max(right, w.lines[i].getBoundingClientRect().right);
-      if (cssW < 1024) return [-300, c.top - 120, cssW + 600, (w.bottomShelf ? c.bottom + 70 : r.bottom + 300) - (c.top - 120)];
+      if (!twoCols.matches) return [-300, c.top - 120, cssW + 600, (w.bottomShelf ? c.bottom + 70 : r.bottom + 300) - (c.top - 120)];
       if (w.bottomShelf) return [-300, c.top - 90, right + 110 + 300, r.bottom + 300 - (c.top - 90)];
       return [-300, r.top - 300, right + 100 + 300, c.bottom + 90 - (r.top - 300)];
     }
@@ -977,7 +1017,7 @@
     // the right, leaning so the deep end gathers down-right (where the one sun's shadows fall); a single column
     // (the pop above the copy) slopes away upward, into the deep water the pop floats over.
     function beachLine(w) {
-      var wide = cssW >= 1024, dx = wide ? 0.96 : 0.1, dy = wide ? 0.28 : -1, n = Math.sqrt(dx * dx + dy * dy), off = -1e9;
+      var wide = twoCols.matches, dx = wide ? 0.96 : 0.1, dy = wide ? 0.28 : -1, n = Math.sqrt(dx * dx + dy * dy), off = -1e9;
       dx /= n; dy /= n;
       for (var i = 0; i < w.beach.length; i++) {
         var b = w.beach[i].getBoundingClientRect();
@@ -1078,23 +1118,15 @@
       }
       ripLive = n; if (n > ripStats.maxLive) ripStats.maxLive = n;
       var dr = api.drain;
-      if (mos.dirty && mos.src) {
-        try {
-          gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mos.tex);
-          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mos.src);
-          mos.ok = true;
-        } catch (e) { mos.ok = false; }
-        gl.activeTexture(gl.TEXTURE0);
-        mos.dirty = false;
-      }
-      if (dr && pool && pool.w.el === dr.el) {
-        gl.uniform4f(U.uDrain, dr.line, dr.x || 0, dr.amt, dr.h || 1);
-        if (mos.ok && dr.mos && dr.amt > 0) {
-          gl.uniform4f(U.uMos, dr.mos[0], dr.mos[1], dr.mos[2], 0);
-          gl.uniform3f(U.uMosCol, dr.col[0], dr.col[1], dr.col[2]);
-        } else gl.uniform4f(U.uMos, 0, 0, 0, 0);
-      } else { gl.uniform4f(U.uDrain, 0, 0, 0, 0); gl.uniform4f(U.uMos, 0, 0, 0, 0); }
+      if (dr && pool && pool.w.el === dr.el && dr.shore) {
+        gl.uniform4f(U.uDrain, dr.line, dr.amt, dr.reach, dr.k); gl.uniform4fv(U.uShore, dr.shore); gl.uniform4fv(U.uShoreB, dr.shoreB);
+        if (things.dirty) {
+          things.dirty = false; gl.activeTexture(gl.TEXTURE1);
+          try { gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, things.src); things.ok = true; } catch (e) { things.ok = false; }
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.activeTexture(gl.TEXTURE0);
+        }
+        if (things.ok) gl.uniform4f(U.uThBox, things.box[0], things.box[1], things.box[2], things.box[3]); else gl.uniform4f(U.uThBox, 0, 0, 0, 0);
+      } else gl.uniform4f(U.uDrain, 0, 0, 0, 0);
       gl.uniform4fv(U.uRip, ripGPU);
       gl.uniform1f(U.uRipN, n);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -1248,9 +1280,9 @@
      'golden', 'studio', 'snow' …; 'beach' when the library doesn't have that one) and candy.exposure.   */
   function canDraw(kind) {
     var G = window.GloCandy;
-    if (!G || noGL) return false;
+    if (!G || (noGL && !html.classList.contains('is-film'))) return false;
     if (!kind || kind === 'lollipop') return true;
-    return !!(G.kinds && G.kinds.indexOf(kind) >= 0);   // the kinds the library can draw
+    return !noGL && !!(G.kinds && G.kinds.indexOf(kind) >= 0);   // the kinds the library can draw
   }
   function seasonEnv() {
     var want = String((SEASON.candy && SEASON.candy.environment) || 'beach');
@@ -1261,7 +1293,7 @@
   // the cabana's "same as now?" test)
   function candyOf(p) {
     var f = popOf(p);
-    return { kind: p.candy.kind, color: popColor(p), look: f ? 'frost' : 'classic', stick: f ? f.stick : null, style: (f ? 'frost:' + f.stick : 'classic') };
+    return { kind: p.candy.kind, color: f ? f.color : p.candy.color, look: f ? look : 'classic', stick: f ? f.stick : null, style: (f ? look + ':' + f.stick : 'classic') };
   }
   // the drawn stand-ins and swatches follow the look too: --pop (the ball) and --pop-stick on <html>
   function paintPop(p) { html.style.setProperty('--pop', popColor(p)); html.style.setProperty('--pop-stick', popStick(p)); }
@@ -1275,12 +1307,17 @@
       if (cabRow) cabRow.classList.remove('has-3d');
       if (onFail) onFail();
     };
-    if (!window.GloCandy || noGL) { fail(); return; }
+    if (!window.GloCandy) { fail(); return; }
     var p = drawable(state.product), cfg = SEASON.candy || {};
+    if (noGL) {                      // (the pool's own pop is played, the cabana's is a still picture)
+      if (!html.classList.contains('is-film')) { fail(); return; }
+      film().then(function (F) { return F.pop(el, { product: candyOf(p), wet: !!fallback }); }).then(function (api) { if (onReady) onReady(api, p); }, fail);
+      return;
+    }
     GloCandy.create(el, Object.assign({
       preset: 'gloss',
       kinds: ['lollipop'],           // every product is a pop (the capsules are shelved: nothing of theirs is prepared)
-      looks: LOOKS,                  // both looks are made ready at idle, so the demo's switch never stalls
+      looks: LOOKS,                  // the other looks are made ready as the pointer nears the demo's switch (see initLook)
       product: candyOf(p),
       environment: seasonEnv(),      // the season's light (summer: midday beach reflections + a real sun shadow, front left)
       exposure: isFinite(+cfg.exposure) && +cfg.exposure > 0 ? +cfg.exposure : undefined,
@@ -1288,11 +1325,34 @@
       fallback: fallback || undefined
     }, opts || {})).then(function (api) {
       if (!api) { fail(); return; }
+      standIn(el, api, !!fallback);
       if (onReady) onReady(api, p);   // p: the product it was created with (the choice may have moved on)
     });
   }
+  /* The graphics card can let go of a pop while it is on show (a phone short of memory): its canvas is a blank white box then.
+     The recorded pop (site/film.js) takes its place in the same box, so it rides and changes flavour as before; once the card
+     is given back and the live pop has been drawn again, it leaves. */
+  function standIn(el, api, wet) {
+    var cv = api.renderer.domElement, set = api.setProduct, sea = api.water, f = null, turn = 0;
+    api.setProduct = function (p, o) { if (f) f.setProduct(p, o); return set(p, o); };
+    api.water = function (w, c) { if (f) f.water(w); return sea(w, c); };
+    cv.addEventListener('webglcontextlost', function () {
+      var k = ++turn; cv.style.visibility = 'hidden';
+      if (!f) film().then(function (F) { return k === turn ? F.pop(el, { product: api.product, wet: wet }) : null; }).then(function (a) {
+        if (a && k !== turn) a.end(); else if (a) { f = a; api.film = true; kick(); }
+      }).catch(function () {});
+    });
+    cv.addEventListener('webglcontextrestored', function () {
+      var k = ++turn, n = api.frames;
+      (function wait() {
+        if (k !== turn) return;
+        if (api.frames < n + 2) { setTimeout(wait, 80); return; }
+        cv.style.visibility = ''; api.film = false; if (f) { f.end(); f = null; } kick();
+      })();
+    });
+  }
 
-  // THE DEMO'S SWITCH between the looks (.pop-switch: New, Random, Classic; index.html). The hero's pop and the cabana's
+  // THE DEMO'S SWITCH between the looks (.pop-switch: New, Frosted, Classic; index.html). The hero's pop and the cabana's
   // swap in place (the library spins one out and the other in), and everything drawn from the pop's colour follows.
   function setLook(next) {
     if (LOOKS.indexOf(next) < 0 || next === look) return;
@@ -1323,7 +1383,7 @@
     if (window.GloCandy && GloCandy.ribs) GloCandy.ribs(ribs);
     syncLook(); silWake(600); kick();
   }
-  // (a button names a look, and may name the ribs too: "New" and "Random" are both the frosted pop)
+  // (a button names a look, and may name the frosted pop's ribs too)
   function syncLook() {
     $$('[data-pop-look]').forEach(function (b) {
       var r = b.getAttribute('data-pop-ribs');
@@ -1333,6 +1393,9 @@
   function initLook() {
     paintPop(state.product);
     syncLook();
+    // The older looks need a panorama and six textures of their own: fetched only once somebody comes near the switch
+    var ready = function () { [heroApi, cab.api].forEach(function (a) { if (a && a.prepare) a.prepare(); }); };
+    $$('.pop-switch, .menu-panel__demo').forEach(function (el) { el.addEventListener('pointerenter', ready); el.addEventListener('focusin', ready); });
     doc.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-pop-look]'); if (!b) return;
       if (b.getAttribute('data-pop-ribs')) setRibs(b.getAttribute('data-pop-ribs'));
@@ -1377,14 +1440,13 @@
   }
   // Now and then (very rarely: every 26 to 56 s) the floating pop sends a slow ring out from under its head, and a fainter
   // one after it, as anything that bobs on water does. Not while it is still dropping in, not with reduced motion,
-  // not in a hidden tab, and not once the pool has run out from under it (site/spill.js).
+  // not in a hidden tab.
   var idleRip = 0;
   function idleRipple(t) {
     if (!idleRip) { idleRip = t + 14 + Math.random() * 12; return; }
     if (t < idleRip) return;
     idleRip = t + 26 + Math.random() * 30;
     if (reduce || doc.hidden || !heroState.head || (heroState.drop0 && !heroState.dropDone)) return;
-    if (Water && Water.drain && Water.drain.amt > 0.35) return;
     headRipple(0.42);
     setTimeout(function () { headRipple(0.25); kick(); }, 560);
   }
@@ -1564,6 +1626,7 @@
     heroFloat.style.opacity = heroState.drop0 && !reduce ? Math.min(1, e * 2.5).toFixed(3) : '';
     heroState.ty = ty; heroState.sc = sc;
     if (heroState.away) { if (Water) Water.shadow = null; return; }   // out riding the page (site/rider.js): its shadow goes with it
+    if (heroApi && heroApi.water) heroApi.water(1, Water && Water.tints());     // (the pop mirrors the pool it floats over; on its way out the rider says how much is left)
     var r = heroState.rect, fig = heroState.fig;
     if (!r || !fig) return;
     // the float's resting box (the shadow lies on the floor and the caption on the deck: neither bobs)
@@ -1607,7 +1670,7 @@
       if (i >= cast.lensN) { L[j + 3] = 0; continue; }
       var R = 1.54 * cast.lens[i * 3 + 2] * SH * soft;
       L[j] = bx + cast.lens[i * 3] * SW + ox + 0.1 * R; L[j + 1] = by + cast.lens[i * 3 + 1] * SH + oy + 0.08 * R;
-      L[j + 2] = Math.max(R, 1); L[j + 3] = cast.kind === 'lollipop' ? (look === 'frost' ? 0.45 : 1) : 0;   // frosted candy scatters more than it focuses; opaque capsules focus no light
+      L[j + 2] = Math.max(R, 1); L[j + 3] = cast.kind === 'lollipop' ? (look === 'frost' ? 0.45 : look === 'real' ? 0.6 : 1) : 0;   // frosted candy scatters more than it focuses; opaque capsules focus no light
     }
     for (i = 0; i < 3; i++) {
       var K = sh.leak, q = i * 4;
@@ -2811,6 +2874,7 @@
     if (Water) Water.onTried(mountCandies); else mountCandies();
     placeRings(); window.addEventListener('resize', placeRings, { passive: true });
     picturesAhead();
+    lensWater();
     if (html.classList.contains('is-back')) cameBack(); else if (location.hash.length > 1 && !window.MP_AGAIN) landAtAddress();
     stills();
     alpsScene();
@@ -2856,10 +2920,31 @@
     var io = new IntersectionObserver(function (en) {
       en.forEach(function (e) {
         if (!e.isIntersecting) return; io.unobserve(e.target);
-        $$('.piece img, .pack__img, .glow__photo img', e.target).forEach(function (im) { im.loading = 'eager'; if (im.decode) im.decode().catch(function () {}); });
+        $$('.piece img, .pack__img', e.target).forEach(function (im) { im.loading = 'eager'; if (im.decode) im.decode().catch(function () {}); });
       });
     }, { rootMargin: '250% 0px' });
     $$('#menu, #faq, #glow').forEach(function (s) { io.observe(s); });
+  }
+  // THE WATER IN THE SUNGLASSES (#compare): the hero's pool goes on moving in their lenses. A silent loop of 10 s (some 150 KB),
+  // laid over their picture and cut to the glass (site/pieces.css); it begins with the very picture it lies on. Fetched as the
+  // section comes near, running only while it can be seen. Where films may not run (reduced motion, a phone saving power or
+  // data) the picture stays as it is.
+  function lensWater() {
+    var pic = $('.piece--shades'), sec = pic && pic.closest('section'), net = navigator.connection, wide = window.matchMedia('(min-width: 1024px)'), v = null, near = false, seen = false;
+    if (!sec || reduce || !('IntersectionObserver' in window) || (net && net.saveData)) return;
+    function go() { if (!v) return; if (seen && !doc.hidden) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }
+    function lay() {
+      if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); v = null; }
+      if (!near || getComputedStyle(pic).display === 'none') return;
+      v = doc.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'auto'; v.tabIndex = -1;
+      v.addEventListener('playing', function () { this.classList.add('is-on'); }, { once: true });
+      v.src = 'site/assets/pieces/shades-' + (wide.matches ? 'wide' : 'phone') + '.mp4';
+      pic.appendChild(v); go();
+    }
+    new IntersectionObserver(function (en, io) { if (en[en.length - 1].isIntersecting) { io.disconnect(); near = true; lay(); } }, { rootMargin: '80% 0px' }).observe(sec);
+    new IntersectionObserver(function (en) { seen = en[en.length - 1].isIntersecting; go(); }, { rootMargin: '60px 0px' }).observe(pic);
+    doc.addEventListener('visibilitychange', go);
+    if (wide.addEventListener) wide.addEventListener('change', lay);
   }
   // a page opened at a section's address (…/#faq): the browser jumps by the estimated heights and lands short. (Not on a
   // reload or on the way back to it: the address is left from a link used earlier, and the reader has gone elsewhere since)
@@ -2908,7 +2993,7 @@
     }, function () { cast.fallback = true; kick(); });   // no 3D: the CSS stand-in casts the shadow instead
     mountCandy(cabMount, null, { zoom: 1, pointerTilt: false, interactive: false, quality: coarse ? 'low' : 'medium' }, function (api, p) {
       var c = candyOf(p);
-      cab.api = api; cab.kind = c.kind; cab.color = c.color; cab.style = c.style;
+      cab.api = api; cab.kind = c.kind; cab.color = c.color; cab.style = '';   // (the look may have been changed since it was asked for: it is told again)
       cabMount.setAttribute('data-kind', c.kind);
       cabanaCandyTo(state.product, 'now');
       if (cabRow) cabRow.classList.add('has-3d');

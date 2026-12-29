@@ -2,20 +2,22 @@
    Model Pops — the pool is uncorked (spill.js)
    Classic script, loaded after app.js (works from file:// and over http). Its styles: site/spill.css.
 
-   Under the hero pool's lower edge sits a short brass spout with a cork in it. The first time the page is scrolled
-   far enough to see it (and is not just racing past), the cork works loose, pops, and the pool runs out through the spout: one stream of water
-   falling down the page over whatever is there (it breaks on the upper edge of the card and of each block of words,
-   runs round the pop if the pop is riding by, and leaves by the foot of the window), while the pool's waterline
-   sinks. It all runs on a clock: once the cork has gone, scrolling changes nothing. The pool does not fill again
-   that visit. What is left: the deep end still holds its water (the outlet is part-way up the wall), and above
-   the new shoreline lies the pool's floor of small glass tiles, the club's mark laid into it under the pop, a few
-   puddles near the water (the water engine in app.js draws all that: Water.drain, Water.mosaic).
+   Under the hero pool's lower edge sits a short brass spout with a cork in it, above the far corner of the large postcard
+   (the tap: site/cards.css). The first time the page is scrolled far enough to see it (and is not just racing past), the
+   cork works loose, pops, and water runs out through the spout and falls down the page. The hero's pop, riding down the page
+   (site/rider.js), comes by under it: the water breaks on its ball, runs down its front and round it, and pushes it about.
+   It all runs on a clock, not with the scroll, and the pop's path is free: nothing holds it under the tap. So the cork works
+   loose as soon as the pop sets off, and the tap runs for as long as it is on its way, and again whenever it comes back through.
+   Until then the pool is full, from edge to edge. As it runs out the water draws back from its far end: its line comes out
+   from under the awning and uncovers a small beach, with little waves running up it, a few shells on it and, once there is
+   sand to walk on, a crab (the water engine in app.js draws it: Water.drain; site/beach.js). It does not fill again that visit.
 
    · The water is real falling water: a few hundred particles under gravity, kept together by a small position-based
      fluid step (density relaxation), broken by the boxes of the section below (OBSTACLES: steps it tumbles over)
      and parted by the pop's ball, with spray where it lands. It is drawn as one surface: the particles'
      fields, drawn out along their fall, are summed in a half-size buffer and shaded (the pool's own colours, the sun
-     from the upper left on its edge, white where it churns, a soft shadow on the page).
+     from the upper left on its edge, white where it churns, a soft shadow on the page). It comes from inside the spout: it fills
+     the dark of its mouth, no wider than that, and is cut off where the brass is in front of it (keep, front).
    · One fixed canvas above the page, made at idle after the page has loaded and only drawn while there is water on
      the page (scissored to it). Pointer events pass through. The spout and its cork are two small canvases, painted
      once (turned brass; natural cork).
@@ -36,79 +38,72 @@
   var Water = MP.water;
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   var lerp = function (a, b, t) { return a + (b - a) * t; };
+  var mid = window.matchMedia('(min-width: 700px)'), wide = window.matchMedia('(min-width: 1024px)');   // the layout, as the styles have it (a scrollbar counts there, and not in W)
 
   /* ── the numbers ── */
   var TUNE = window.MP_SPILL_TUNE || {};
-  var T_LOOSE = 0.62;                 // s: the cork works loose before it goes
+  var T_LOOSE = 0.42;                 // s: the cork works loose before it goes
   var T_DRAIN = TUNE.T || 3.8;        // s: the pool runs out (fast at first, slower as its level falls)
+  var T_MIN = 3, STEADY = 0.62;       // s: the tap runs at least this long; and how hard, once the first gush is over, for as long as the pop is on its way
   var DRIPS = [0.35, 0.8, 1.45, 2.3, 3.5];   // s after that: the spout's last drops
-  var LEVEL = TUNE.LEVEL || 0.7;      // of the pool's height: where its shoreline comes to rest (the outlet is part-way up the wall: the deep end keeps its water)
   var G = TUNE.G || 1300, DRAG = TUNE.DRAG || 1.2;   // px/s², 1/s: falling water (it settles near 1080 px/s)
   var HR = TUNE.HR || 26, REST = TUNE.REST || 4.6, K = TUNE.K || 0.45, KN = TUNE.KN || 0.65;   // a particle's reach; rest density; pressure and near pressure (px of push a step)
   var STEP = 1 / 90, PR = 7;          // s: the fluid's own step; px: a particle's body against the cork
   var RS = TUNE.RS || 17;             // px: the radius of a particle's field (what is drawn)
-  var MAXP = 700, MAXS = 260, LIFE = 9;   // particles; drops of spray; s: water still on the page by then dries away
-  var OBSTACLES = '#club .postcard__card, #club-title, #club .club__copy .lede, #club .perks li';
+  var MAXP = 700, MAXS = 260, LIFE = 3.2;   // particles; drops of spray; s: water still on the page by then dries away (a fall down the window takes 1 to 2; a drop would go on beside whoever scrolls as fast as it falls)
+  var OBSTACLES = '#club .postcard--club .postcard__card, #club-title, #club .club__copy .lede, #club .perks li';
   var CORK_R = 13;                    // px: the cork, as a ball, against the boxes
 
   /* ── where things are (page px) ── */
-  var top0 = 0, H = 1, W = 1, VH = 1, DH = 1e9, mos = null, lipY = 0, spoutX = 0, mouthY = 0, sc = 1;
+  var top0 = 0, H = 1, W = 1, VH = 1, DH = 1e9, lipY = 0, spoutX = 0, mouthY = 0, sc = 1;
   function pageTop(el) { var y = 0; while (el) { y += el.offsetTop; el = el.offsetParent; } return y; }
-  var floatEl = doc.getElementById('heroFloat');
   function measure() {
     top0 = pageTop(hero); H = hero.offsetHeight || 1; W = html.clientWidth || 1; VH = window.innerHeight || 1; DH = Math.max(html.scrollHeight || 0, VH);
-    lipY = top0 + H; sc = W < 700 ? 0.84 : 1;
-    // the floor's mark lies under the pop's ball (the float's own box: it stays in place when the pop rides away)
-    if (floatEl) {
-      var hr = hero.getBoundingClientRect(), fr = floatEl.getBoundingClientRect();
-      if (fr.width) mos = [fr.left - hr.left + fr.width * 0.485, fr.top - hr.top + fr.height * 0.3, Math.min(fr.width * 0.42, H * 0.34)];
-    }
-    // the spout: over the card below, to the left of the line the pop rides down (so the pop never crosses in front of
-    // it); on a narrow page, where the pop rides straight down the middle, out toward the right
-    var card = doc.querySelector('#club .postcard__card'), x = W * 0.5;
-    if (card) {
-      var r = card.getBoundingClientRect();
-      x = r.right < W * 0.78 ? clamp(r.right - r.width * 0.37, W * 0.26, W * 0.5) : W * 0.8;
-    }
-    spoutX = Math.round(x); mouthY = lipY + 44 * sc;
+    lipY = top0 + H; sc = mid.matches ? 1 : 0.84;
+    // the spout hangs at the tap (site/cards.css), and the pop's way leads under it (site/rider.js)
+    var tap = doc.querySelector('[data-tap]');
+    spoutX = Math.round(tap && tap.offsetParent !== null ? tap.getBoundingClientRect().left : W * 0.5); mouthY = lipY + 44 * sc;
     if (spout) { spout.style.left = spoutX + 'px'; spout.style.setProperty('--sc', sc); }
-  }
-
-  /* ── the floor's mark: the club's parasol (red: its stripes; alpha: its own shape), smooth: the floor's tiles cut it ── */
-  function mosaicMask() {
-    var N = 256, c = doc.createElement('canvas'); c.width = c.height = N;
-    var g = c.getContext('2d'); if (!g) return null;
-    var R = N / 2 - 2, TAU = Math.PI * 2;
-    g.translate(N / 2, N / 2);
-    function wedges(r0, r1, n) {
-      for (var i = 0; i < n; i += 2) {
-        var a0 = i * TAU / n, a1 = (i + 1) * TAU / n;
-        g.beginPath(); g.arc(0, 0, r1, a0, a1); g.arc(0, 0, r0, a1, a0, true); g.closePath(); g.fill();
-      }
-    }
-    g.fillStyle = 'rgba(0,0,0,1)'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();                         // cream, the whole disc
-    g.fillStyle = 'rgba(255,0,0,1)';
-    g.beginPath(); g.arc(0, 0, R, 0, TAU); g.arc(0, 0, R * 0.925, 0, TAU, true); g.fill('evenodd');        // its border
-    g.beginPath(); g.arc(0, 0, R * 0.86, 0, TAU); g.arc(0, 0, R * 0.835, 0, TAU, true); g.fill('evenodd');  // a fine inner line
-    wedges(R * 0.15, R * 0.76, 16);                                                                       // the parasol: eight stripes, as on the club's mark
-    g.beginPath(); g.arc(0, 0, R * 0.1, 0, TAU); g.fill();
-    return c;
-  }
-  function hexRgb(h) { h = String(h || '').replace('#', ''); return h.length === 6 ? [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255] : [1, 0.08, 0.58]; }
-  function stripe() {
-    var id = html.getAttribute('data-product'), list = MP.products || [];
-    for (var i = 0; i < list.length; i++) if (list[i].id === id) return hexRgb(list[i].theme.stripe);
-    return [1, 0.08, 0.58];
   }
 
   /* ── the pool's level: a clock, started by the cork ── */
   var state = 'full', tLoose = 0, tPour = 0, amt = 0, dripN = 0, weep = 0;
-  var drain = { el: hero, line: -1e4, x: 0, amt: 0, h: 1, mos: null, col: [1, 0.08, 0.58] };
-  function applyDrain() {
-    drain.line = lerp(-260, H * LEVEL, amt); drain.amt = amt; drain.x = spoutX; drain.h = H;
-    drain.mos = mos; drain.col = stripe();
-    Water.drain = drain;
+  // The beach at the pool's far end (px from its top), under the awning. It belongs to the page's left edge: deep there, coming down
+  // along the margin, and thinning out towards the right, where it goes in under the awning behind the pop. With two columns it
+  // stays above the small line of type and puts out a tongue of sand past the end of it; on one column it fills the corner beside
+  // the pop. reach: how far a wave runs up the sand; from: where its line starts from as the pool runs out, all of it, the pale
+  // shallows below it too, still out of sight behind the awning. (All of it by the layout, not by where things show: the awning
+  // and the words are still on their way when this is first asked.)
+  var B = { hem: 0, y: 0, edge: [0, 1, 0], tongue: [0, 1, 0], fall: 0, k: 1, reach: 0, from: 0, pop: 1e9 }, laid = -1, awn = hero.querySelector('.awning--hero'), kick0 = hero.querySelector('.hero__copy .eyebrow'), line1 = hero.querySelector('.hero__l1'), floatEl = doc.getElementById('heroFloat'), drain = { el: hero, line: 0, amt: 0, reach: 0, k: 1, shore: [0, 1, 0, 0], shoreB: [0, 1, 0, 0] };
+  function spot(el) { var x = 0, e = el; if (!el || !el.offsetWidth) return null; while (e) { x += e.offsetLeft; e = e.offsetParent; } return { left: x, top: pageTop(el) - top0, width: el.offsetWidth, height: el.offsetHeight }; }
+  function beach() {
+    var f = spot(floatEl), k = spot(kick0), l = spot(line1), a0 = spot(awn), R = f ? 1.27 * Math.min(f.height / 6.48, f.width / 3.67) : 100, d;   // (R: the pop's ball)
+    B.hem = a0 ? a0.top + a0.height : 0;
+    if (wide.matches && k && l) {
+      var end = k.left + Math.min(k.width, 290);       // (the end of the small line)
+      d = clamp(k.top - 20 - B.hem, 40, 112);          // (as deep as there is room above it)
+      B.fall = (d + 6) / Math.min(W * 0.86, 1300); B.y = B.hem + d;
+      B.edge = [-40, Math.max(k.left * 0.95, 110), clamp(k.left * 0.62, 22, 130)];
+      B.tongue = [end + 96, 118, clamp(l.top + l.height * 0.09 - 14 - (B.y - B.fall * (end + 96)), 0, 40)];
+      B.reach = clamp(d * 0.24, 12, 24); B.k = 1440 / W; B.pop = 1e9;
+    } else {
+      var side = f ? f.left + f.width / 2 - R : W * 0.3;   // (the room at the left of the pop)
+      d = mid.matches ? 34 : 24; B.y = B.hem + d; B.fall = (d - 6) / W;
+      B.edge = [-26, side * 1.12, clamp(side * 1.05, 96, 190)]; B.tongue = [W * 0.8, W * 0.12, mid.matches ? 16 : 10];
+      B.reach = mid.matches ? 20 : 14; B.k = mid.matches ? 1.3 : 2; B.pop = side;
+    }
+    B.from = B.hem - 165 - B.reach - B.edge[2] - B.tongue[2];
   }
+  function applyDrain() {
+    var still = (amt === 0 || amt === 1) && (amt !== laid || state === 'full' || state === 'empty');   // (nothing up there is measured again while the water runs)
+    if (still) { beach(); laid = amt; }
+    drain.line = lerp(B.from, B.y, amt); drain.amt = amt > 0 ? 1 : 0; drain.reach = B.reach; drain.k = B.k;
+    drain.shore = [B.edge[0], B.edge[1], B.edge[2], B.fall]; drain.shoreB = [B.tongue[0], B.tongue[1], B.tongue[2], 0];
+    Water.drain = drain;
+    if (still && MP.beach) MP.beach.lay();
+  }
+  // (as the water's own program has it, shoreAt: where the waves rest once the water has drawn back, px from its top)
+  function shoreY(x) { var a = (x - B.edge[0]) / B.edge[1], b = (x - B.tongue[0]) / B.tongue[1], u = x * B.k; return B.y + B.edge[2] * Math.exp(-a * a) + B.tongue[2] * Math.exp(-b * b) - B.fall * x + 5.5 * Math.sin(u * 0.0131 + 0.9) + 3.2 * Math.sin(u * 0.0317 + 2.2) + 1.7 * Math.sin(u * 0.0713 + 0.4); }
 
   /* ── the spout and its cork ── */
   var spout = null, cork = null;
@@ -266,8 +261,9 @@
   /* ── the water on the page: particles (page px) ── */
   var px = new Float32Array(MAXP), py = new Float32Array(MAXP), ox = new Float32Array(MAXP), oy = new Float32Array(MAXP);
   var lx = new Float32Array(MAXP), ly = new Float32Array(MAXP);   // where each was a step ago (draw: between the two)
-  var vx = new Float32Array(MAXP), vy = new Float32Array(MAXP), age = new Float32Array(MAXP), foam = new Float32Array(MAXP), over = new Int8Array(MAXP);
+  var vx = new Float32Array(MAXP), vy = new Float32Array(MAXP), age = new Float32Array(MAXP), foam = new Float32Array(MAXP), over = new Int8Array(MAXP), face = new Int8Array(MAXP);   // (face: it is running down the front of the pop)
   var n = 0, emitAcc = 0, quality = 1;
+  var hitX = 0, hitY = 0, hitA = 0, wetT = 0;          // what the water has done to the pop since the last frame (its push), and how long the pop has stood in it
   // spray: small drops thrown up where the water lands; they only fall
   var sx = new Float32Array(MAXS), sy_ = new Float32Array(MAXS), svx = new Float32Array(MAXS), svy = new Float32Array(MAXS), sage = new Float32Array(MAXS), slife = new Float32Array(MAXS), ssz = new Float32Array(MAXS);
   var ns = 0;
@@ -276,19 +272,20 @@
   function gauss() { return (rnd() + rnd() + rnd() + rnd() - 2) / 0.58; }
   function add(x, y, ux, uy, fo) {
     if (n >= MAXP) return;
-    px[n] = lx[n] = x; py[n] = ly[n] = y; vx[n] = ux; vy[n] = uy; age[n] = 0; foam[n] = fo; over[n] = -1; n++;
+    px[n] = lx[n] = x; py[n] = ly[n] = y; vx[n] = ux; vy[n] = uy; age[n] = 0; foam[n] = fo; over[n] = -1; face[n] = 0; n++;
   }
   function spray(x, y, ux, uy, life, size) {
     if (ns >= MAXS || quality < 0.8) return;
     sx[ns] = x; sy_[ns] = y; svx[ns] = ux; svy[ns] = uy; sage[ns] = 0; slife[ns] = life; ssz[ns] = size; ns++;
   }
   // the stream out of the spout: its speed, its width and how much of it there is all fall with the pool's level
-  function emitJet(dt, u) {
-    var k = 1 - u, v = 250 + 430 * k, w = (4 + 24 * Math.pow(k, 0.8)) * sc, burst = Math.exp(-tPour / 0.22);
+  function emitJet(dt, k) {
+    var v = 250 + 430 * k, w = (4 + 24 * Math.pow(k, 0.8)) * sc, burst = first ? Math.exp(-tPour / 0.22) : 0;
     emitAcc += v * (w + 5) / 88 * quality * dt;
     while (emitAcc >= 1) {
       emitAcc -= 1;
-      add(spoutX + (rnd() - 0.5) * w, mouthY + 2 + rnd() * v * dt, gauss() * (7 + 60 * burst), v * (0.92 + 0.16 * rnd()), 0.7 * burst);
+      var n0 = n; add(spoutX + (rnd() - 0.5) * Math.min(w, 17 * sc), mouthY - 16 * sc + rnd() * v * dt, gauss() * (7 + 60 * burst), v * (0.92 + 0.16 * rnd()), 0.7 * burst);
+      if (n > n0) age[n0] = 0.1;                     // (it starts up inside the pipe, out of sight: whole by the time it shows)
     }
   }
   function pop() {                                   // the instant the cork goes: a burst round it
@@ -381,10 +378,15 @@
       }
       if (ball.on) {
         var ex = px[i] - ball.x, ey = py[i] - ball.y, e2 = ex * ex + ey * ey;
-        if (e2 < bq && e2 < br * br) {
+        if (face[i]) {                                // a film down the front of the ball: held back by it, drawn in towards its stick
+          if (e2 < br * br * 1.05) { ox[i] = px[i] - ((px[i] - ox[i]) * 0.94 - ex * 0.9 * h); oy[i] = py[i] - Math.min((py[i] - oy[i]) * 0.965, 330 * h); }
+          else face[i] = 0;
+        } else if (e2 < bq && e2 < br * br) {
           var ed = Math.sqrt(e2) + 1e-4, hitV = ((px[i] - ox[i]) * ex + (py[i] - oy[i]) * ey) / (ed * h);
+          if (hitV < -40) { hitX += ex / ed * hitV; hitY += ey / ed * hitV; hitA += ex / ed * -hitV * (ey < 0 ? 1 : -1); }
+          if (ey < -0.55 * ed && hitV < -200 && rnd() < 0.42) { face[i] = 1; foam[i] = 0.08; continue; }
           px[i] = ball.x + ex / ed * br; py[i] = ball.y + ey / ed * br;
-          if (hitV < -320) { foam[i] = Math.max(foam[i], 0.8); if (rnd() < 0.08) spray(px[i], py[i], ex / ed * (120 + rnd() * 200) + gauss() * 60, ey / ed * (120 + rnd() * 200) - 80, 0.4 + rnd() * 0.4, 0.28 + rnd() * 0.2); }
+          if (hitV < -320) { foam[i] = Math.max(foam[i], 0.42); if (rnd() < 0.08) spray(px[i], py[i], ex / ed * (120 + rnd() * 200) + gauss() * 60, ey / ed * (120 + rnd() * 200) - 80, 0.4 + rnd() * 0.4, 0.28 + rnd() * 0.2); }
         }
       }
     }
@@ -392,7 +394,7 @@
     // gone: off the foot of the window, off its sides, far above it, or old
     for (i = n - 1; i >= 0; i--) {
       if (py[i] > sy + VH + 130 || py[i] < sy - 500 || px[i] < -70 || px[i] > W + 70 || age[i] > LIFE) {
-        n--; px[i] = px[n]; py[i] = py[n]; ox[i] = ox[n]; oy[i] = oy[n]; lx[i] = lx[n]; ly[i] = ly[n]; vx[i] = vx[n]; vy[i] = vy[n]; age[i] = age[n]; foam[i] = foam[n]; over[i] = over[n];
+        n--; px[i] = px[n]; py[i] = py[n]; ox[i] = ox[n]; oy[i] = oy[n]; lx[i] = lx[n]; ly[i] = ly[n]; vx[i] = vx[n]; vy[i] = vy[n]; age[i] = age[n]; foam[i] = foam[n]; over[i] = over[n]; face[i] = face[n];
       }
     }
     for (i = ns - 1; i >= 0; i--) {
@@ -429,7 +431,15 @@
     'precision mediump float;',
     '#endif',
     'varying vec2 vUv; uniform sampler2D uF; uniform vec2 uPx; uniform vec3 uShallow; uniform vec3 uDeep; uniform float uT; uniform vec2 uView; uniform float uScroll;',
-    'vec2 F(vec2 o){ return texture2D(uF, vUv + o * uPx).rg; }',
+    /* the spout (uTap: the middle of its mouth, window px, and its scale), in its own units as spoutPx has them. keep: the water is as
+       wide as the pipe where it comes out, and spreads from there; lip: the inner edge of the near half of the rim */
+    'uniform vec3 uTap;',
+    'vec2 tap(vec2 u){ return (vec2(u.x * uView.x, (1.0 - u.y) * uView.y) - uTap.xy) / uTap.z; }',
+    'float keep(vec2 u){ vec2 m = tap(u); if (abs(m.x) > 60.0 || m.y > 48.0 || m.y < -50.0) return 1.0; float b = 10.5 + max(m.y, 0.0) * 0.5;',
+    '  return max(1.0 - smoothstep(b - 2.0, b + 5.0, abs(m.x)), max(smoothstep(30.0, 48.0, m.y), smoothstep(40.0, 60.0, abs(m.x)))); }',
+    'float lip(vec2 m){ float e = m.x / 12.6; return -2.75 * sqrt(max(1.0 - e * e, 0.0)); }',
+    'float front(vec2 m){ return m.y < -45.0 || abs(m.x) > (m.y > -35.4 ? 16.2 : 28.2) ? 1.0 : smoothstep(-0.5, 0.5, m.y - lip(m)); }',
+    'vec2 F(vec2 o){ vec2 u = vUv + o * uPx; return texture2D(uF, u).rg * keep(u); }',
     'float hash21(vec2 p){ p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }',
     'vec2 hash22(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }',
     'float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);',
@@ -471,6 +481,10 @@
     '  float fo = clamp(c0.g / max(c0.r, 0.04), 0.0, 1.0);',
     '  float fn = vnoise(p / 6.0 + vec2(0.0, -uT * 4.0)) * 0.62 + vnoise(p / 2.3 + vec2(uT * 2.0, 0.0)) * 0.38;',
     '  over(col, al, vec3(0.95, 0.985, 1.0), smoothstep(0.42, 0.78, fo * (0.16 + 1.15 * fn)) * 0.8);',
+    '  vec2 m = tap(vUv); float ml = m.y - lip(m), mo = step(abs(m.x), 17.0) * step(-46.0, m.y);',
+    '  over(col, al, mix(uShallow, uDeep, 0.62) * 0.9, mo * (1.0 - smoothstep(1.0, 15.0, ml)) * 0.66);',      // it fills the mouth of the pipe...
+    '  over(col, al, vec3(0.01, 0.11, 0.19), mo * (1.0 - smoothstep(0.0, 6.0, ml)) * 0.55);',                  // ...and comes out of its shade
+    '  float br = front(m); a *= br; sh *= br;',
     '  col *= a; al *= a;',
     '  float sa = sh * (1.0 - a) * 0.17;',
     '  gl_FragColor = vec4(col + vec3(0.03, 0.13, 0.22) * sa * (1.0 - al), al + sa * (1.0 - al));',
@@ -488,14 +502,13 @@
   function build() {                                 // what the context owns (made again if the context comes back)
     G1 = prog(VS1, FS1); G2 = prog(VS2, FS2);
     if (!G1 || !G2) return false;
-    L1 = locs(G1, ['aP', 'aV', 'uView', 'uSize', 'uMaxPt']); L2 = locs(G2, ['aQ', 'uF', 'uPx', 'uShallow', 'uDeep', 'uT', 'uView', 'uScroll']);
+    L1 = locs(G1, ['aP', 'aV', 'uView', 'uSize', 'uMaxPt']); L2 = locs(G2, ['aQ', 'uF', 'uPx', 'uShallow', 'uDeep', 'uT', 'uView', 'uScroll', 'uTap']);
     var rng = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE); maxPt = rng && rng[1] ? Math.min(rng[1], 512) : 64;
     vbuf = gl.createBuffer(); qbuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, qbuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     ftex = gl.createTexture(); fbo = gl.createFramebuffer();
     return true;
   }
-  var released = false;
   function makeCanvas() {
     if (cv || dead) return !!gl && !dead;
     cv = doc.createElement('canvas'); cv.className = 'spill'; cv.setAttribute('aria-hidden', 'true');
@@ -504,20 +517,12 @@
     if (!build()) { dead = true; gl = null; cv = null; return false; }
     // The GPU may take the context back (a phone in the background, a laptop asleep). The water on the page is gone
     // with it and nothing is drawn (nor does the cork pop: begin) until it returns, when everything is made again.
-    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (released || !cv) return; dead = true; n = 0; ns = 0; shown = false; cv.style.display = 'none'; }, false);
-    cv.addEventListener('webglcontextrestored', function () { if (released || !cv || !gl) return; dead = !build(); if (!dead) size(); }, false);
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (!cv) return; dead = true; n = 0; ns = 0; shown = false; cv.style.display = 'none'; }, false);
+    cv.addEventListener('webglcontextrestored', function () { if (!cv || !gl) return; dead = !build(); if (!dead) size(); }, false);
     cv.style.display = 'none';
     doc.body.appendChild(cv);
     size();
     return true;
-  }
-  // the last drop has gone and nothing pours again this visit: the canvas and its context are given back
-  function release() {
-    if (!cv || released || TUNE.manual) return;
-    released = true;
-    try { var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {}
-    if (cv.parentNode) cv.parentNode.removeChild(cv);
-    cv = null; gl = null; G1 = G2 = null; dead = true; shown = false;
   }
   function size() {
     if (!gl || dead) return;
@@ -543,7 +548,7 @@
     cv.style.transform = 'translate3d(0,' + sy + 'px,0)';
     var i, o = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, x, y, back = (1 - part) * STEP;   // (part: how far the time is between the last two steps)
     for (i = 0; i < n; i++) {
-      var a = age[i], s = a < 0.1 ? 0.4 + 6 * a : a > LIFE - 1.6 ? Math.max(0, (LIFE - a) / 1.6) : 1;
+      var a = age[i], s = a < 0.1 ? 0.4 + 6 * a : a > LIFE - 1 ? Math.max(0, LIFE - a) : 1;
       x = lx[i] + (px[i] - lx[i]) * part; y = ly[i] + (py[i] - ly[i]) * part - sy;
       verts[o] = x; verts[o + 1] = y; verts[o + 2] = 1; verts[o + 3] = s; verts[o + 4] = vx[i]; verts[o + 5] = vy[i]; verts[o + 6] = foam[i]; o += FPV;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
@@ -582,7 +587,7 @@
     var tn = Water.tints ? Water.tints() : { shallow: [0.55, 0.89, 0.94], deep: [0.1, 0.56, 0.8] };
     gl.uniform1i(L2.uF, 0); gl.uniform2f(L2.uPx, 1 / fw, 1 / fh);
     gl.uniform3f(L2.uShallow, tn.shallow[0], tn.shallow[1], tn.shallow[2]); gl.uniform3f(L2.uDeep, tn.deep[0], tn.deep[1], tn.deep[2]);
-    gl.uniform1f(L2.uT, t); gl.uniform2f(L2.uView, W, VH); gl.uniform1f(L2.uScroll, sy);
+    gl.uniform1f(L2.uT, t); gl.uniform2f(L2.uView, W, VH); gl.uniform1f(L2.uScroll, sy); gl.uniform3f(L2.uTap, spoutX, mouthY - sy, sc);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);
   }
@@ -606,28 +611,35 @@
         var ws = weep % 2 ? 1 : -1; weep++;
         spray(spoutX + ws * 12 * sc, mouthY + 3, ws * (30 + rnd() * 50), 20 + rnd() * 40, 0.7, 0.36);
       }
-      if (tLoose >= T_LOOSE) { state = 'pour'; tPour = 0; emitAcc = 0; freeCork(); pop(); spout.classList.add('is-open'); }
+      var ripe = tLoose >= T_LOOSE || (tLoose > 0.12 && due());
+      if (ripe && !corkInView()) {                   // it goes only where it can be seen: a little late, or another time
+        if (performance.now() - lastT > 800) { state = 'full'; cork.classList.remove('is-loose'); }
+      } else if (ripe) { state = 'pour'; first = true; flow = 1; wetT = 0; tPour = 0; emitAcc = 0; freeCork(); pop(); spout.classList.add('is-open'); }
     } else if (state === 'pour') {
       tPour += dt;
-      var u = clamp(tPour / T_DRAIN, 0, 1);
+      var u = first ? clamp(tPour / T_DRAIN, 0, 1) : 1;
       amt = 1 - (1 - u) * (1 - u);                   // (the level falls as the square of the time left: the head drives the flow)
-      emitJet(dt, u);
+      var want = (first && tPour < T_MIN) || coming(), full = !want ? 0 : first ? lerp(1, STEADY, clamp((tPour - 1) / 1.4, 0, 1)) : STEADY;
+      flow += (full - flow) * (1 - Math.exp(-dt / (full > flow ? 0.1 : 0.55)));
+      emitJet(dt, flow);
       ripT -= dt;                                    // the pool is drawn in at its outlet
       if (ripT <= 0 && Water.ripple) { ripT = 0.3; var ry = lipY - 34 - sy; if (ry > 0 && ry < VH) Water.ripple(spoutX + gauss() * 14, ry, 0.5 * (1 - u) + 0.15); }
-      if (u >= 1) { state = 'drip'; tPour = 0; dripN = 0; amt = 1; }
-      applyDrain();
+      if (u >= 1 && !want && flow < 0.05) { state = 'drip'; tPour = 0; dripN = 0; amt = 1; first = false; flow = 0; }
+      if (first || u < 1) applyDrain();
     } else if (state === 'drip') {
       tPour += dt;
       while (dripN < DRIPS.length && tPour >= DRIPS[dripN]) {
         dripN++;
-        for (var q = 0; q < 3; q++) add(spoutX + gauss() * 2.5, mouthY + 3 + q * 5, gauss() * 4, 70 + rnd() * 30, 0);
+        for (var q = 0; q < 3; q++) add(spoutX + gauss() * 2.5, mouthY - 3 + q * 5, gauss() * 4, 70 + rnd() * 30, 0);
       }
       if (dripN >= DRIPS.length) state = 'empty';
     }
     if (n || ns || ck.on) {
       readBoxes();
       acc += dt; var steps = 0;
+      hitX = hitY = hitA = 0;
       while (acc >= STEP && steps < 4) { step(STEP, sy); acc -= STEP; steps++; }
+      if (hitY || hitX) { wetT += dt; if (MP.rider && MP.rider.push) MP.rider.push(hitX * 0.004, hitY * 0.0062, clamp(hitA * 0.000022, -0.12, 0.12)); }
       if (steps === 4) acc = 0;
       part = steps === 4 ? 1 : acc / STEP;           // the screen refreshes more often (or at another beat) than the water steps: it is drawn where it is now, between two steps
       placeCork();
@@ -637,39 +649,61 @@
     // a machine that cannot keep up gets less water and no spray
     if (dt > 0.04 && n > 150) { if (++slow > 20) quality = 0.6; } else if (slow > 0) slow--;   // (under 25 frames a second: a 30 fps cap, as in a phone's low-power mode, is keeping up)
   }
+  // the pop is on its way (it is out of the pool, and not long past the tap): the tap runs for it, and starts again when it
+  // comes back through. Left standing there, it runs dry after a while; the next scroll starts it again
+  var first = true, flow = 0, stirred = 0;
+  function rides() { return MP.rider && MP.rider.state ? MP.rider.state() : null; }
+  function coming() {
+    var s = rides(); if (!s || !s.shown || s.at !== 'between' || s.tap == null || performance.now() - stirred > 16000) return false;
+    return s.ps > s.tap - 0.3 && s.ps < s.till + 0.2;
+  }
+  // the reader scrolls briskly and the pop is nearly there: the cork goes at once, so there is water for it
+  function due() {
+    var s = rides(); if (!s || s.tap == null || !down || speed < 60 || performance.now() - lastT > 120) return false;
+    return (s.tap - s.p) * (s.span - s.from) / speed < 0.12;
+  }
+  function again() {
+    if ((state !== 'empty' && state !== 'drip') || !coming() || !spout || dead) return;
+    var y = mouthY - (window.scrollY || 0); if (y < -40 || y > VH + 40) return;
+    state = 'pour'; first = false; tPour = 0; flow = 0.2; emitAcc = 0; wetT = 0; wake();
+  }
   function busy() { return state === 'loose' || state === 'pour' || state === 'drip' || n > 0 || ns > 0 || ck.on; }
   function frame(ts) {
     raf = 0;
     var dt = last ? clamp((ts - last) / 1000, 0, 0.05) : 0.016; last = ts;
     try { advance(dt); } catch (e) { fail(); return; }
-    if (busy()) raf = window.requestAnimationFrame(frame); else { last = 0; if (state === 'empty') release(); }
+    if (busy()) raf = window.requestAnimationFrame(frame); else last = 0;
   }
   // something went wrong in a frame: the show ends cleanly (the pool as it would have ended, no water or cork left
   // hanging on the page) rather than freezing half-way
   function fail() {
-    n = 0; ns = 0; ck.on = false; last = 0;
+    n = 0; ns = 0; ck.on = false; last = 0; dead = true;
     if (cork && cork.parentNode === doc.body) doc.body.removeChild(cork);
     if (cv) cv.style.display = 'none';
     shown = false;
     if (state !== 'full') { state = 'empty'; amt = 1; try { applyDrain(); if (MP.kick) MP.kick(); } catch (e) {} }
   }
   function wake() { if (!raf && !TUNE.manual && busy()) raf = window.requestAnimationFrame(frame); }
-  // the first scroll that leaves the cork in the window, looked at, sets it off: it has to be there a moment, and
-  // the page must not be racing past it (a link's smooth scroll down the page, a fling); it can wait
-  var seen = 0, lastY = 0, lastT = 0, speed = 0;
-  function corkInView() { var cy = mouthY + 26 * sc - (window.scrollY || 0); return cy < VH - 36 && cy > 96; }   // (its foot)
+  // the first scroll down that brings the cork up to the window's edge works it loose, so the water is falling by the time the
+  // pop comes by. Not while the page is racing past it (a link's smooth scroll, a fling), nor for someone passing it on the
+  // way up, unless they stop there
+  var seen = 0, lastY = 0, lastT = 0, speed = 0, down = false, linked = -1e9;
+  doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a[href^="#"]')) linked = performance.now(); });
+  function corkAt() { return mouthY + 26 * sc - (window.scrollY || 0); }   // (its foot, in the window)
+  function corkInView() { var cy = corkAt(); return cy < VH - 36 && cy > 96; }
   function look(again) {
     seen = 0;
-    if (state !== 'full' || !spout || !corkInView()) return;
-    if (performance.now() - lastT < 90 && speed > 1500) { seen = setTimeout(look, 120); return; }
-    if (again !== true) { seen = setTimeout(function () { look(true); }, 140); return; }   // still there in a moment? then it is being looked at (not passed on the way to the top)
+    if (state !== 'full' || !spout || !(corkInView() || (down && corkAt() > 96 && corkAt() < VH + 150))) return;
+    if (performance.now() - linked < 1200 || (performance.now() - lastT < 90 && speed > 2400)) { seen = setTimeout(look, 120); return; }
+    if (!down && again !== true) { seen = setTimeout(function () { look(true); }, 140); return; }   // still there in a moment? then it is being looked at (not passed on the way to the top)
     begin();
   }
   function onScroll() {
     var now = performance.now(), y = window.scrollY || 0;
     if (lastT && now > lastT) speed = Math.abs(y - lastY) / (now - lastT) * 1000;
-    lastY = y; lastT = now;
-    if (state === 'full' && spout && !TUNE.manual && !seen && corkInView()) seen = setTimeout(look, 200);
+    if (y !== lastY) down = y > lastY;
+    lastY = y; lastT = now; stirred = now; again();
+    if (state === 'full' && spout && !TUNE.manual && !seen) look();
     wake();
   }
 
@@ -682,7 +716,6 @@
   }
   function init() {
     measure();
-    var mask = mosaicMask(); if (mask && Water.mosaic) Water.mosaic(mask);
     applyDrain();
     if (MP.kick) MP.kick();
   }
@@ -691,18 +724,18 @@
   if (doc.readyState === 'complete') idle(ready, { timeout: 4000 });
   else window.addEventListener('load', function () { measure(); applyDrain(); idle(ready, { timeout: 4000 }); });
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', function () { measure(); size(); applyDrain(); if (MP.kick) MP.kick(); wake(); }, { passive: true });
+  window.addEventListener('resize', function () { measure(); size(); laid = -1; applyDrain(); if (MP.kick) MP.kick(); wake(); }, { passive: true });
   if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { measure(); applyDrain(); });
   // (the hero's height follows its copy: another pop's longer words on a phone move the pool's edge, and the spout with it)
   if (window.ResizeObserver) new ResizeObserver(function () { measure(); if (state === 'full' || state === 'empty') applyDrain(); }).observe(hero);
-  new MutationObserver(function () { applyDrain(); if (MP.kick) MP.kick(); }).observe(html, { attributes: true, attributeFilter: ['data-product'] });
 
   MP.spill = {
-    state: function () { return { state: state, amt: +amt.toFixed(3), particles: n, spray: ns, cork: ck.on, quality: quality, canvas: !!cv, dead: dead, spout: !!spout, x: spoutX, mouthY: mouthY, mosaic: mos, boxes: boxes.length }; },
+    state: function () { return { state: state, amt: +amt.toFixed(3), flow: +flow.toFixed(2), wet: +wetT.toFixed(2), particles: n, spray: ns, cork: ck.on, quality: quality, canvas: !!cv, dead: dead, spout: !!spout, x: spoutX, mouthY: mouthY, boxes: boxes.length }; },
+    shore: function () { return { out: amt === 1, y: shoreY, reach: B.reach, hem: B.hem, w: W, two: wide.matches, pop: B.pop }; },   // (site/beach.js)
     pop: function () { if (state !== 'full') return false; if (!spout) ready(); return begin(); },
     reset: function () {                             // QA and demos: the pool full again, the cork back in
       state = 'full'; amt = 0; n = 0; ns = 0; ck.on = false; quality = 1; slow = 0;
-      if (released) { released = false; dead = false; }   // (the canvas was given back: it is made again when next needed)
+      first = true; flow = 0; wetT = 0;
       if (spout && cork) { cork.classList.remove('is-free', 'is-loose'); cork.style.transform = ''; spout.insertBefore(cork, spout.querySelector('.spout__body')); spout.classList.remove('is-open'); }
       applyDrain(); draw(window.scrollY || 0, clock); if (MP.kick) MP.kick();
     },

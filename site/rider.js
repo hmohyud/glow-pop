@@ -2,9 +2,10 @@
    Model Pops — the pop that rides the page (rider.js)
    Classic script, loaded after app.js (works from file:// and over http). Its styles: site/rider.css.
 
-   ONE POP, ONE MOVE. As the hero scrolls away, its own 3D candy (no second WebGL context) leaves the pool and
-   glides into the stop under it: the centre of the club emblem ([data-dock] in index.html, placed by rider.css),
-   which becomes a stamp around it. Scroll back and it glides home.
+   ONE POP, ONE MOVE. As the hero scrolls away, its own 3D candy (no second WebGL context) leaves the pool, passes under
+   the pool's spout, through the falling water (the tap: [data-tap] in index.html, placed by cards.css), and lands in the
+   stop: the centre of the club emblem ([data-dock], placed by rider.css), which becomes a stamp around it. Scroll back and
+   it glides home the same way.
    · It is tied to the scroll, the way the archived Sweet Riot page did it: how far along it is depends only on how
      far you have scrolled (from the top, until the emblem sits in the middle of the view), eased at both ends, so
      it leaves the pool moving with the page and settles into the emblem moving with the page. Nothing chases
@@ -17,8 +18,12 @@
    · It can be touched all the way (a tap for a bite, a drag to turn it): its own shape takes the pointer, not the large
      box it is drawn in, so the words and buttons beside it stay free. Over the pool the water ripples under the
      pointer, as in the hero. The pool's hint and the pop's caption fade as it leaves.
-   · The product is the product: this file only moves it and scales it (uniformly, never above its own size).
-   · No stop (a phone or tablet, another product, no 3D) or reduced motion: nothing happens, the
+   · The water comes on a clock (site/spill.js), the pop with the scroll: it is never held up on its way. The falling water
+     pushes it (MP.rider.push): it dips and sways on a small spring.
+   · On one column (phones, tablets) the hero's words lie between the pool and the stop: there the pop sets off as it leaves
+     the view at the top, and comes down behind the words (rider.css).
+   · The product is the product: this file only moves it, sways it and scales it (uniformly, never above its own size).
+   · No stop (another product, no 3D, the shelved seasons on one column) or reduced motion: nothing happens, the
      pop stays in the pool and the emblem keeps its words.
    · Cost: it plugs into app.js's one frame loop (window.__modelpops.plugRider) and asks for frames only while its
      progress is catching up. At rest, anywhere, it rides with the page for free.
@@ -29,9 +34,10 @@
   var MP = window.__modelpops, doc = document, html = doc.documentElement;
   if (!MP || typeof MP.plugRider !== 'function' || !MP.hero) return;
   var heroSec = doc.querySelector('.hero'), heroFig = doc.querySelector('.hero__candy'), heroFloat = doc.getElementById('heroFloat'), mount = doc.getElementById('heroCandy');
-  var stopEl = doc.querySelector('[data-dock]');
+  var stopEl = doc.querySelector('[data-dock]'), tapEl = doc.querySelector('[data-tap]');
   if (!heroSec || !heroFig || !heroFloat || !mount || !stopEl) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // no travel
+  var mid = window.matchMedia('(min-width: 700px)'), wide = window.matchMedia('(min-width: 1024px)');   // the layout, as the styles have it
 
   var HERO = MP.hero;                                   // { state, cast } (app.js module 6)
   var emblem = stopEl.parentNode;
@@ -46,7 +52,8 @@
   var layer = doc.createElement('div'), box = doc.createElement('div');
   layer.className = 'rider'; layer.setAttribute('aria-hidden', 'true');
   box.className = 'rider__box';
-  layer.appendChild(box); doc.body.appendChild(layer);
+  var host = doc.getElementById('main') || doc.body;     // (inside the page's main column, so words can be laid above it: rider.css)
+  layer.appendChild(box); host.appendChild(layer);
   // (the box is outside .hero: over the pool, hand its pointer moves and presses to it, so the water still ripples under the pop)
   ['pointermove', 'pointerdown'].forEach(function (type) { box.addEventListener(type, function (e) { if (overPool) heroSec.dispatchEvent(new PointerEvent(type, { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, pointerType: e.pointerType, bubbles: false })); }, { passive: true }); });
 
@@ -87,6 +94,52 @@
 
   var secEl = stopEl.closest('section'), headEl = secEl ? secEl.querySelector('.eyebrow') : null, navEl = doc.getElementById('nav');
   function pageTop(n) { var y = 0, o; while (n) { y += n.offsetTop; o = n.offsetParent; if (o) y += o.clientTop; n = o; } return y; }
+  function pageLeft(n) { var x = 0, o; while (n) { x += n.offsetLeft; o = n.offsetParent; if (o) x += o.clientLeft; n = o; } return x; }
+
+  // ── its way: where the middle of its footprint is, and its scale, at a few places along the scroll ({ s, x, y, k }).
+  // Between them it runs on smoothly (at(), below); at both ends it is at rest on the page: it leaves with the page and
+  // lands with the page. ──
+  // Under the tap it does not only cross the water: it comes round the spout (D), slips in beneath its mouth (C) and goes down
+  // along the fall for a stretch (to E), drifting a little across it, then swings over to the stop. Down the fall it moves a third
+  // as fast as the page is scrolled: any faster, and a brisk reader's pop would run away from the falling water, never touched.
+  var way = [], tapAt = -1, hostTop = 0;    // tapAt: which place is C (E is the next)
+  function plan() {
+    var f = foot(), m = Math.min(MH / 6.48, MW / 3.67), up = 1.47 * m, R = 1.27 * m, one = !wide.matches;   // (the ball: how far above the footprint's middle, its radius)
+    var A = { x: home.x + f.cx, y: home.y + f.cy, k: 1 }, B = { x: stop.x + stop.w / 2, y: stop.y + stop.h / 2, k: Math.min(1, stop.w / f.w, stop.h / f.h) };   // (never above its own size: the canvas would blur)
+    way = [A, B]; tapAt = -1;
+    if (tapEl && tapEl.offsetParent !== null) {
+      var sc = mid.matches ? 1 : 0.84, tx = pageLeft(tapEl), ty = pageTop(tapEl) + 44 * sc;    // the spout's mouth (spill.js draws it at this size)
+      if (one) {                    // from above, it has to come round the spout: past its left side, then under it
+        s0 = Math.max(0, home.y + f.cy - up - navH() - R * 0.4);
+        s1 = Math.max(s0 + vh * 0.7, Math.min(s1, pageTop(emblem.closest('figure') || emblem) + (emblem.closest('figure') || emblem).offsetHeight + 30 - vh));
+      }
+      var kc = lerp(1, B.k, 0.62), ke = lerp(1, B.k, 0.8), yc = ty + R * kc + 44 * sc;         // (yc: where the middle of its ball is as it comes in)
+      var C = { x: tx + 0.3 * R * kc, k: kc, s: lerp(s0, s1, one ? 0.58 : 0.42) }, E = { x: tx - 0.3 * R * ke, k: ke, s: lerp(s0, s1, one ? 0.77 : 0.68) };
+      C.y = yc + up * kc; E.y = Math.min(yc + 0.35 * (E.s - C.s) + up * ke, lerp(C.y, B.y, 0.9));
+      var kq = lerp(1, B.k, one ? 0.55 : 0.45), off = 38 * sc + R * kq, D = { y: ty - 4 + up * kq, k: kq, s: lerp(s0, C.s, 0.74) };   // (round the spout: past its left side on one column, its right side on two)
+      D.x = one ? Math.min(tx - off, lerp(A.x, tx, 0.6)) : Math.max(tx + off, lerp(A.x, tx, 0.74));
+      way = [A, D, C, E, B]; tapAt = 2;
+    }
+    A.s = s0; B.s = s1;
+    for (var i = 0; i < way.length; i++) {           // how fast it is going at each place
+      var P = way[i], a = way[i - 1], b = way[i + 1], d = a && b ? b.s - a.s : 1;
+      P.vx = a && b ? (b.x - a.x) / d : 0; P.vy = a && b ? (b.y - a.y) / d : 0; P.vk = a && b ? (b.k - a.k) / d : 0;
+    }
+    if (tapAt > 0) {                                 // (along the water it neither swings wide nor rushes)
+      var q = 1.2 * (E.x - C.x) / (E.s - C.s), w = 1.3 * (E.y - C.y) / (E.s - C.s);
+      C.vx = E.vx = q; C.vy = Math.min(C.vy, w); E.vy = Math.min(E.vy, w);
+    }
+  }
+  function navH() { return navEl ? navEl.offsetHeight : 0; }
+  function part(i) { return tapAt < 0 ? 1 : (way[tapAt + (i || 0)].s - s0) / (s1 - s0); }     // how far along the tap is (1: where it leaves the water)
+  var pt = { x: 0, y: 0, k: 1, last: 0 };
+  function at(p) {
+    var s = lerp(s0, s1, p), i = 0; while (i < way.length - 2 && s > way[i + 1].s) i++;
+    var P = way[i], Q = way[i + 1], d = Q.s - P.s, t = clamp((s - P.s) / d, 0, 1), t2 = t * t, t3 = t2 * t, a = 2 * t3 - 3 * t2 + 1, b = (t3 - 2 * t2 + t) * d, c = 3 * t2 - 2 * t3, e = (t3 - t2) * d;
+    pt.x = a * P.x + b * P.vx + c * Q.x + e * Q.vx; pt.y = a * P.y + b * P.vy + c * Q.y + e * Q.vy; pt.k = a * P.k + b * P.vk + c * Q.k + e * Q.vk;
+    pt.last = i === way.length - 2 ? t : 0;          // (how far along its last stretch, into the stop)
+    return pt;
+  }
 
   // ── read phase (app.js's loop, after its own reads) ──
   function measure() {
@@ -109,8 +162,10 @@
     if (on) {
       s0 = Math.max(0, home.y + foot().cy - vh * 0.56);
       var pad = parseFloat(getComputedStyle(html).scrollPaddingTop) || 0;
-      var navH = navEl ? navEl.offsetHeight : 0, ringH = emblem.offsetHeight, ringTop = pageTop(emblem);
-      s1 = Math.max(s0 + vh * 0.45, Math.min(stop.y + stop.h / 2 - vh * 0.46, headEl ? pageTop(headEl) - pad : 1e9, ringH + 32 <= vh - navH ? ringTop - navH - 16 : 1e9));
+      var nh = navH(), ringH = emblem.offsetHeight, ringTop = pageTop(emblem);
+      s1 = Math.max(s0 + vh * 0.45, Math.min(stop.y + stop.h / 2 - vh * 0.46, headEl ? pageTop(headEl) - pad : 1e9, ringH + 32 <= vh - nh ? ringTop - nh - 16 : 1e9));
+      hostTop = host === doc.body ? 0 : pageTop(host); layer.style.top = -hostTop + 'px';
+      plan();
       var sm = Math.round(pageTop(secEl || stopEl) - pad - s1 - 1) + 'px'; if (secEl && sm !== marginV) { marginV = sm; secEl.style.scrollMarginTop = sm; }   // (a link to the section finds the pop landed)
     } else if (secEl && marginV !== '') { marginV = ''; secEl.style.scrollMarginTop = ''; }
   }
@@ -124,6 +179,19 @@
       us = u;
     }
     wasOn = on;
+  }
+
+  // ── the water pushes it: what falls on it makes it dip and sway ──
+  var jig = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, on: false };
+  function push(x, y, a) { if (!away) return; jig.vx += x; jig.vy += y; jig.va += a; jig.on = true; if (MP.kick) MP.kick(); }
+  function sway(dt) {
+    if (!jig.on) return;
+    for (var h = Math.min(dt, 0.05), st = Math.max(1, Math.ceil(h / 0.009)), i = 0; i < st; i++) {
+      var q = h / st;
+      jig.vx += (-190 * jig.x - 6.5 * jig.vx) * q; jig.vy += (-190 * jig.y - 6.5 * jig.vy) * q; jig.va += (-150 * jig.a - 5 * jig.va) * q;
+      jig.x += jig.vx * q; jig.y += jig.vy * q; jig.a += jig.va * q;
+    }
+    if (Math.abs(jig.x) + Math.abs(jig.y) < 0.05 && Math.abs(jig.vx) + Math.abs(jig.vy) < 1 && Math.abs(jig.a) + Math.abs(jig.va) * 0.1 < 0.0006) { jig.x = jig.y = jig.a = jig.vx = jig.vy = jig.va = 0; jig.on = false; }
   }
 
   // ── moves ──
@@ -142,9 +210,10 @@
     if (api) api.resume();
     if (!keep && MP.water && MP.water.shadow === sh) MP.water.shadow = null;
   }
+  var leavers = heroSec.querySelectorAll('.hero__hint, .caption--hero');   // the pool's hint and the pop's caption (rider.css)
   function setLeave(v) {
     v = Math.round(v * 50) / 50; if (v === leaveV) return;
-    leaveV = v; heroSec.style.setProperty('--leave', v);
+    leaveV = v; for (var i = 0; i < leavers.length; i++) leavers[i].style.setProperty('--leave', v);   // (on these two alone: set on the hero, all of it would be styled anew each time)
   }
   // the emblem turns into a stamp around the pop as it arrives (style.css reads --arrive, 0 to 1)
   function setArrive(v) {
@@ -163,12 +232,14 @@
     if (!api || printing) return;
     if (!on) { if (away) goHome(); us = 0; setArrive(0); setLeave(0); hold(false); return; }
     // its progress follows the scroll's, softened a touch (the same however fast the screen refreshes)
+    var dt = clamp(st.dt || 16, 1, 100);
     if (us !== u) {
-      us = SOFT > 0 ? us + (u - us) * (1 - Math.exp(-clamp(st.dt || 16, 1, 100) / SOFT)) : u;
+      us += (u - us) * (SOFT > 0 ? 1 - Math.exp(-dt / SOFT) : 1);
       if (Math.abs(u - us) < 0.0004) us = u;
     }
-    var e = smooth(us);             // eased at both ends: it leaves with the page and lands with the page
-    setArrive(clamp((e - 0.55) / 0.4, 0, 1));
+    sway(dt / 1000);
+    var e = smooth(us), P = at(us);
+    setArrive(tapAt < 0 ? clamp((e - 0.55) / 0.4, 0, 1) : clamp((P.last - 0.4) / 0.5, 0, 1));
     setLeave(clamp(e / 0.1, 0, 1));
     hold(us === 1);
     if (us === 0) {   // home: this frame's water shadow is cast first (the hero's own takes over on its next write)
@@ -177,14 +248,14 @@
     }
     if (!away) leave();
 
-    var f = foot(), ax = home.x + f.cx, ay = home.y + f.cy, bx = stop.x + stop.w / 2, by = stop.y + stop.h / 2;
-    var bk = Math.min(1, stop.w / f.w, stop.h / f.h), arc = Math.sin(Math.PI * e);   // (never above its own size: the canvas would blur)
-    X = lerp(ax, bx, e); Y = lerp(ay, by, e); K = lerp(1, bk, e); LIFT = 0.5 * arc;   // (a straight line across the page)
+    var f = foot();
+    X = P.x + jig.x; Y = P.y + jig.y; K = P.k; LIFT = 0.5 * Math.sin(Math.PI * e);
     var dp = HERO.state.drop0 ? clamp((performance.now() - HERO.state.drop0) / 1250, 0, 1) : 1, hg = Math.pow(1 - dp, 3);   // the hero's drop-in (app.js heroWrite)
     var k0 = K * (1 + 0.06 * LIFT), kk = k0 * (1 + hg * 0.14); HG = hg;
     var bob = Math.sin(st.t * 0.9) * 7 * clamp(1 - e / 0.2, 0, 1);   // the pool's own gentle bob, easing away as it leaves the water
     var tx = X - f.cx * kk, ty = Y - f.cy * kk;
-    box.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + (ty + bob - hg * 26).toFixed(1) + 'px,0) scale(' + kk.toFixed(4) + ')';
+    var rx = f.cx * kk, ry = (f.cy - 0.2 * f.h) * kk, turn = jig.a ? ' translate(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px) rotate(' + jig.a.toFixed(4) + 'rad) translate(' + (-rx).toFixed(1) + 'px,' + (-ry).toFixed(1) + 'px)' : '';   // (it sways about its ball)
+    box.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + (ty + bob - hg * 26).toFixed(1) + 'px,0)' + turn + ' scale(' + kk.toFixed(4) + ')';
     var op = hg > 0 ? Math.min(1, (1 - hg) * 2.5).toFixed(3) : ''; if (op !== opV) { opV = op; box.style.opacity = op; }
 
     // its shadow: the water's while it is over the pool (the hero's own way), a soft one on the page after that
@@ -193,13 +264,14 @@
     overPool = wet === 1;
     HERO.state.head = overPool && HERO.cast.lensN ? [tx + HERO.cast.lens[0] * MW * kk, ty - sy + bob + HERO.cast.lens[1] * MH * kk] : null;
     var dry = Math.round((1 - wet) * 20) / 20, l = Math.round(LIFT * 20) / 20, css = '';
-    if (dry > 0) {
+    if (dry > 0 && !api.film) {                          // (the recorded pop brings its own: site/film.js)
       var Hf = f.h, d1 = (0.026 + 0.1 * l) * Hf, d2 = (0.085 + 0.16 * l) * Hf;
       css = 'drop-shadow(' + (0.61 * d1).toFixed(1) + 'px ' + (0.79 * d1).toFixed(1) + 'px ' + ((0.011 + 0.05 * l) * Hf).toFixed(1) + 'px rgba(74,13,46,' + (0.36 * (1 - 0.6 * l) * dry).toFixed(3) + ')) ' +
         'drop-shadow(' + (0.61 * d2).toFixed(1) + 'px ' + (0.79 * d2).toFixed(1) + 'px ' + ((0.05 + 0.08 * l) * Hf).toFixed(1) + 'px rgba(74,13,46,' + (0.17 * (1 - 0.4 * l) * dry).toFixed(3) + '))';
     }
     if (css !== shadowCss) { shadowCss = css; box.style.filter = css; }
     HERO.state.sil = wet > 0;
+    if (api.water) api.water(wet);   // (it mirrors the pool only while it is over it)
     if (MP.water) { if (wet > 0) poolShadow(X - f.cx * k0, Y - f.cy * k0 - sy, k0, bob, wet); else if (MP.water.shadow === sh) MP.water.shadow = null; }
   }
   // ── its shape for the pointer (app.js calls this after every frame the pop has drawn) ──
@@ -251,7 +323,7 @@
     }
     MP.water.shadow = sh;
   }
-  function busy() { return !!api && on && us !== u; }   // frames are needed only while its progress catches up
+  function busy() { return !!api && on && (us !== u || jig.on); }   // frames are needed only while its progress catches up, or it sways
 
   // ── what moves things without a scroll: a resize, the main column changing height, the product, the fonts ──
   var kick = function () { dirty = true; if (MP.kick) MP.kick(); };
@@ -279,9 +351,11 @@
   MP.plugRider({ read: safe(read), write: safe(write), busy: safe(busy), drawn: safe(drawn) });
   // QA: where it is, and the stop it knows
   MP.rider = {
+    push: push,                     // (site/spill.js)
     state: function () {
       return { at: !away ? 'hero' : us === 1 ? stopEl.getAttribute('data-dock') : 'between', flying: away && us < 1, glued: away && us === 1, shown: away, away: !!HERO.state.away,
-        p: +u.toFixed(4), ps: +us.toFixed(4), sy: sy, soft: SOFT, k: +K.toFixed(3), lift: +LIFT.toFixed(3), x: Math.round(X), y: Math.round(Y), from: Math.round(s0), span: Math.round(s1), mount: [MW, MH] };
+        p: +u.toFixed(4), ps: +us.toFixed(4), sy: sy, soft: SOFT, k: +K.toFixed(3), lift: +LIFT.toFixed(3), x: Math.round(X), y: Math.round(Y), from: Math.round(s0), span: Math.round(s1), mount: [MW, MH],
+        tap: tapAt < 0 ? null : +part().toFixed(4), till: tapAt < 0 ? null : +part(1).toFixed(4), way: way.map(function (P) { return [P.s, P.x, P.y, P.k].map(function (v) { return Math.round(v * 100) / 100; }); }) };
     },
     docks: function () {
       return [{ id: stopEl.getAttribute('data-dock'), on: on, takes: takes.join(' ') || 'all', r: stop ? [Math.round(stop.x), Math.round(stop.y), Math.round(stop.w), Math.round(stop.h)] : null }];

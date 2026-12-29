@@ -1,0 +1,54 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Model Pops — two postcards by the pool (cards.css)
+   Under the hero, on the sand: her photograph as a large postcard, whole, and the club's postcard in front of its lower
+   corner, over the end of her float. The hero's own pop glides across the page and lands on the club's emblem, which becomes a
+   stamp around it (site/rider.js, two columns); on one column the emblem keeps its words. The shelved seasons keep the club's card alone.
+   Lengths (--c-…): pw, ph her photograph; b the white border; hw her card; hx where it begins; cw the club's card, cy its top;
+   ci, ca its picture; rd the striped ring, across; ox, oy where the cards begin in the section; tx the tap.
+   The tap ([data-tap]): an empty place at the section's upper edge, over the far corner of her card and to the right of the club's.
+   The pool's spout hangs there (site/spill.js) and the pop's way leads under it (site/rider.js).
+   ═══════════════════════════════════════════════════════════════════════════ */
+.club__cards { display: contents; }
+.postcard--her, .tap { display: none; }
+
+html[data-season="summer"] #club {
+  --c-b: 10px; --c-pw: min(72vw, 340px); --c-ph: calc(var(--c-pw) * 1.5024); --c-hw: calc(var(--c-pw) + 2 * var(--c-b)); --c-hx: calc(100vw - 32px - var(--c-hw));
+  --c-cw: min(69vw, 330px); --c-cy: calc(var(--c-ph) * .86);
+  --c-ci: calc(var(--c-cw) - 2 * var(--c-b)); --c-ca: calc(var(--c-ci) * .96); --c-rd: calc(var(--c-ci) * .87); --c-oy: 58px;
+  --c-tx: calc(var(--c-hx) + var(--c-hw) * .875);
+  padding-top: var(--c-oy); content-visibility: visible !important; background: var(--sand);
+}
+html[data-season="summer"] .club__cards { display: block; position: relative; width: calc(var(--c-hx) + var(--c-hw)); margin-inline: auto; min-height: calc(var(--c-cy) + var(--c-b) + var(--c-ca) + 56px); }
+
+html[data-season="summer"] .tap { display: block; position: absolute; left: var(--c-tx); top: calc(-1 * var(--c-oy)); width: 0; height: 0; }
+
+/* hers */
+html[data-season="summer"] .postcard--her { display: block; width: var(--c-hw); margin: 0 0 0 var(--c-hx); filter: none; }
+.postcard--her .postcard__card { padding: var(--c-b); box-shadow: 14px 26px 46px rgba(74, 13, 46, .2), 1px 2px 4px rgba(74, 13, 46, .1); }
+.postcard--her img { display: block; width: 100%; height: auto; }
+.postcard--her .postmark { left: -34px; right: auto; top: -34px; }   /* (at the left: the tap runs at the right) */
+
+/* the club's, in front */
+html[data-season="summer"] .postcard--club { position: absolute; left: 0; top: var(--c-cy); width: var(--c-cw); margin: 0; box-shadow: 12px 22px 38px rgba(74, 13, 46, .26), 1px 2px 5px rgba(74, 13, 46, .14); opacity: 1; transform: none; transition: none; }
+html[data-season="summer"] .postcard--club .postmark { display: none; }
+html[data-season="summer"] .postcard--club .postcard__card { padding: var(--c-b) var(--c-b) 0; }
+html[data-season="summer"] .postcard--club .postcard__photo { aspect-ratio: auto; height: var(--c-ca); }
+html[data-season="summer"] .postcard--club .postcard__caption { padding: 11px 2px 13px; }
+html[data-season="summer"] .emblem { width: var(--c-rd); height: auto; font-size: calc(var(--c-rd) * .046); }
+
+@media (min-width: 700px) {
+  html[data-season="summer"] #club { --c-b: 13px; --c-pw: min(52vw, 440px); --c-cw: calc(var(--c-pw) * .9); --c-cy: calc(var(--c-ph) * .5); --c-hx: calc(var(--c-cw) - var(--c-pw) * .4); --c-oy: 72px; }
+  .postcard--her .postmark { left: -92px; top: -54px; }
+}
+/* two columns: the cards at the left, the words at the right; the pop comes across from the hero's right */
+@media (min-width: 1024px) {
+  html[data-season="summer"] #club {
+    --c-b: clamp(11px, 1vw, 16px); --c-ph: clamp(430px, min(100vh - var(--nav-h) - 158px, 46vw), 930px); --c-pw: calc(var(--c-ph) * .6656);
+    --c-cw: calc(var(--c-pw) * .92); --c-cy: calc(var(--c-ph) + var(--c-b) + 44px - var(--c-ca) - 52px); --c-hx: calc(var(--c-cw) - var(--c-pw) * .39); --c-oy: 66px;
+    padding-bottom: 84px;
+  }
+  html[data-season="summer"] .club__grid { grid-template-columns: auto minmax(0, 1fr); gap: clamp(44px, 5vw, 96px); padding-inline: max(var(--gutter), (100% - 1640px) / 2); align-items: start; }
+  html[data-season="summer"] .club__cards { margin: 0; }
+  html[data-season="summer"] .club__copy { align-self: center; max-width: 660px; }
+}
+@supports (height: 100svh) { @media (min-width: 1024px) { html[data-season="summer"] #club { --c-ph: clamp(430px, min(100svh - var(--nav-h) - 158px, 46vw), 930px); } } }

@@ -1,0 +1,13 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Model Pops — the beach at the pool's far end (beach.css, with site/beach.js)
+   The sand, its waves and the shells on it are drawn by the water engine; here is only the crab that walks on it: above the water,
+   below the awning (it comes out from under it), the words and the pop. Nothing here takes the pointer; nothing is printed.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.strand { position: absolute; inset: 0 0 auto; z-index: 0; height: 360px; overflow: hidden; overflow: clip; pointer-events: none; contain: strict; visibility: hidden; }
+html.has-water .strand { visibility: visible; }   /* (it comes with the water, and goes with it) */
+.strand__crab { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; will-change: transform; --k: 1; }
+html.has-water .strand__crab.is-in { visibility: visible; }
+/* (a window onto one frame of its strip, about its middle) */
+.strand__box { position: absolute; left: -28px; top: -22px; width: 56px; height: 44px; overflow: hidden; transform: scale(var(--k)); }
+.strand__box img { display: block; width: 784px; height: 44px; max-width: none; will-change: transform; }
+@media print { .strand { display: none !important; } }

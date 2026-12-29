@@ -887,8 +887,14 @@
   // its foot. The ball (RB), the stick's length and the model's box are the same, so every layout keeps its framing.
   var LOOKS = {
     classic: { R: LOLLY.R, SR: LOLLY.SR, BAND: LOLLY.BAND, stick: 'paper' },
-    frost: { R: 1.322, SR: 0.178, BAND: { h: 0.24, y: 0, edge: 0.085, fillet: 0.05 }, stick: 'tube', bore: 0.62, wall: 0.3 }
+    frost: { R: 1.322, SR: 0.178, BAND: { h: 0.24, y: 0, edge: 0.085, fillet: 0.05 }, stick: 'tube', bore: 0.62, wall: 0.3 },
+    // 'real' is the lifelike pop on its white stick, the site's own since 2026-12-29. Its shape, its shaders and its baked
+    // light are site/pop-real.js and site/pop-light.js; here are only the sizes the rest of this file asks for.
+    real: { R: 1.332, SR: 0.15, BAND: { h: 0.455, y: 0, edge: 0.056, fillet: 0.048 }, stick: 'white' }
   };
+  // The lifelike pop's own library, while it can be used (its two files are there, and the browser has WebGL 2: see build()); else
+  // that look falls back to 'frost'.
+  var REAL = window.MP_POP_REAL && window.MP_POP_LIGHT ? window.MP_POP_REAL : null;
   var TUBE = { color: '#DC1F2B', rough: 0.33, glow: 0.05 };   // the frost look's stick when the product names none: a clear red plastic
   // QA hook (site/_qa): window.GLO_FROST_TUNE = { look: {…}, preset: {…}, tube: {…}, colors: { '<product id>': { color, stick } } },
   // set before this file runs, overrides the frost look's numbers so they can be tuned against the photographs.
@@ -904,7 +910,8 @@
   var ribsNow = 'even', ribsU = null;
   function ribsUniform(T) { if (!ribsU) ribsU = { value: new T.Vector4().fromArray(RIBS[ribsNow]) }; return ribsU; }
   function setRibs(name) { if (RIBS[name]) { ribsNow = name; if (ribsU) ribsU.value.fromArray(RIBS[name]); } return ribsNow; }
-  function lookName(x) { return x === 'frost' ? 'frost' : 'classic'; }
+  var refused = false;    // (a graphics driver would not take its shaders: see onShaderError)
+  function lookName(x) { return x === 'real' && REAL && !refused ? 'real' : x === 'real' || x === 'frost' ? 'frost' : 'classic'; }
   function dimsOf(look) {
     var L = LOOKS[lookName(look)];
     return { R: L.R, RB: LOLLY.RB, CY: LOLLY.CY, SR: L.SR, TOP: LOLLY.TOP, BOT: LOLLY.BOT, SEG: LOLLY.SEG, BAND: L.BAND, stick: L.stick, bore: L.bore || 0, wall: L.wall || 0 };
@@ -1217,10 +1224,21 @@
     return mats;
   }
 
+  // The lifelike pop: its own shaders over its own two painted maps (paint() before the first frame: see build()). It takes no
+  // light from the scene (it carries its own) and recolours through the same .color as every other candy.
+  function realMaterials(T, renderer, hex, small) {
+    var maps = REAL.paint(T, renderer, small ? 1024 : 2048), M = REAL.materials(T, { maps: maps });
+    M.candy.color = new T.Color(hex); M.candy.userData.gloBite = true;
+    M.candy.userData.tint = function (c) { M.flavour(REAL.absorbOf([c.r, c.g, c.b])); };
+    M.candy.userData.tint(M.candy.color);
+    return { candy: M.candy, stick: M.stick, shard: M.shard, preset: 'real', look: 'real', tube: false, real: M, maps: maps, painted: false,
+      paint: function () { maps.paint(); this.painted = true; }, dispose: function () { M.dispose(); maps.dispose(); } };
+  }
+
   // Swap the real maps in for the 1x1 placeholders (same slots and colour spaces -> no recompile).
   function applyLollipopAssets(mats, assets) {
     var t = assets && assets.tex;
-    if (!t || !mats) return;
+    if (!t || !mats || mats.real) return;          // (the lifelike pop has its own two maps)
     var u = mats.candy._glo, s = mats.stick;
     if (t.smudge_spots) u.gloSpots.value = t.smudge_spots;
     if (t.smudge_streaks) u.gloStreaks.value = t.smudge_streaks;
@@ -1361,11 +1379,11 @@
     return { rb: D.RB, ro: D.R, yc: B.y, hh: B.h / 2, e: B.edge, f: B.fillet };
   }
   function headSDF2(S, r, y) {
-    var db = Math.sqrt(r * r + y * y) - S.rb;
+    var db = S.ob ? (Math.sqrt(r * r + (y / S.ob) * (y / S.ob)) - S.rb) * S.ob : Math.sqrt(r * r + y * y) - S.rb;   // (ob, low: the lifelike pop's)
     var qx = Math.abs(r - S.ro * 0.5) - S.ro * 0.5 + S.e, qy = Math.abs(y - S.yc) - S.hh + S.e;
     var mx = qx > 0 ? qx : 0, my = qy > 0 ? qy : 0;
     var dd = Math.sqrt(mx * mx + my * my) + Math.min(Math.max(qx, qy), 0) - S.e;
-    var k = S.f, ux = k - db > 0 ? k - db : 0, uy = k - dd > 0 ? k - dd : 0;
+    var k = S.low ? S.f * (1 + S.low * smooth01((0.12 - y) / 0.34)) : S.f, ux = k - db > 0 ? k - db : 0, uy = k - dd > 0 ? k - dd : 0;
     return Math.max(k, Math.min(db, dd)) - Math.sqrt(ux * ux + uy * uy);
   }
   // The meridian, bottom pole -> top pole, traced along the zero set: steps of at most DS (the sphere
@@ -1528,6 +1546,10 @@
     if (lollyCache[look]) return lollyCache[look];
     var D = dimsOf(look);
     var t0 = performance.now(), RB = D.RB, CY = D.CY, rs = D.SR;
+    if (look === 'real') {                         // (its shade is in its light: nothing to bake)
+      var A = REAL.arrays(); A.head.spec = A.spec;
+      return (lollyCache.real = { ball: A.head, collar: null, stick: A.stick, dims: D, ms: performance.now() - t0 });
+    }
     var ball = headArrays(D), collar = collarArrays(D), stick = stickArrays(D), S = ball.spec;
     // occluders in ball-local space (stick body, a conservative proxy of the collar) and stick space
     var stickL = { a: [0, D.BOT + rs - CY, 0], b: [0, D.TOP - CY, 0], r: rs };
@@ -1557,7 +1579,7 @@
     g.setAttribute('position', new T.BufferAttribute(a.position.slice(), 3));
     g.setAttribute('normal', new T.BufferAttribute(a.normal.slice(), 3));
     g.setAttribute('uv', new T.BufferAttribute(a.uv.slice(), 2));
-    g.setAttribute('gloAO', new T.BufferAttribute(a.ao.slice(), 1));
+    if (a.ao) g.setAttribute('gloAO', new T.BufferAttribute(a.ao.slice(), 1));
     g.setIndex(new T.BufferAttribute(a.index.slice(), 1));
     g.computeBoundingSphere();
     return g;
@@ -1565,7 +1587,7 @@
 
   function buildLollipop(T, mats, opts) {
     opts = opts || {};
-    var A = lollipopArrays(T, opts.look), D = A.dims;
+    var A = lollipopArrays(T, opts.look), D = A.dims, real = lookName(opts.look) === 'real';
     var g = new T.Group();
     var tiltG = new T.Group();
     tiltG.rotation.z = opts.tilt == null ? 0.24 : opts.tilt;
@@ -1578,13 +1600,24 @@
     cgeo.userData.head = A.ball.spec;            // profile parameters: exact hit test (see headSDF2)
     var candy = new T.Mesh(cgeo, mats.candy);
     candy.position.y = D.CY;
-    candy.castShadow = true;                     // the ball's own terminator does its self-shading
-    var collar = new T.Mesh(toGeometry(T, A.collar), mats.candy);
-    collar.castShadow = true; collar.receiveShadow = true;
-    candy.add(collar);
+    candy.castShadow = !real;                    // the ball's own terminator does its self-shading
+    var collar = null;
+    if (A.collar) {
+      collar = new T.Mesh(toGeometry(T, A.collar), mats.candy);
+      collar.castShadow = true; collar.receiveShadow = true;
+      candy.add(collar);
+    }
     var stick = new T.Mesh(toGeometry(T, A.stick), mats.stick);
-    stick.rotation.y = PAPER.turn;
-    stick.castShadow = true; stick.receiveShadow = true;
+    stick.castShadow = stick.receiveShadow = !real;
+    if (!real) stick.rotation.y = PAPER.turn;
+    else {
+      candy.onBeforeRender = mats.real.aim; stick.renderOrder = 1;   // (the stick goes by the numbers the candy's draw has just set)
+      // It turns about its own stick, as it does between two fingers (the older looks swing round the upright), and leans to the
+      // viewer as far as it did when its light was baked.
+      g.userData.pitch = REAL.lightOf().pose.pitch;
+      var up = new T.Vector3(0, 1, 0), lay = tiltG.quaternion.clone(), qs = new T.Quaternion();
+      g.userData.turn = function (spin) { tiltG.quaternion.setFromAxisAngle(up, -spin).multiply(lay).multiply(qs.setFromAxisAngle(up, spin)); };
+    }
     g.userData.look = lookName(opts.look);
     tiltG.add(candy, stick);
     g.add(tiltG);
@@ -3409,6 +3442,8 @@
       sq.x = sq.v = 0;
       lol = null; gum = null; cap = null;
       if (!model) return;
+      var own = model.userData.mats && model.userData.mats.shard;    // (the lifelike pop's pieces carry their own light too)
+      shardMeshes.forEach(function (m) { m.material = own || shardMat; });
       shardFloor = -((model.userData.size && model.userData.size.h) || 6) / 2 + 0.02;
       if (model.userData.kind === 'gummy') gum = setupGummies(model);
       else if (model.userData.kind === 'capsule') cap = setupCapsules(model);
@@ -3471,7 +3506,9 @@
       // environment's procedural panorama (made once per page) is painted in a task of its own before it
       var which = envName(opts.environment), tick = function () { return new Promise(function (res) { setTimeout(res, 0); }); };
       return tick().then(function () {
-        if (!PROCEDURAL[which] && !PREPARED[which]) PROCEDURAL[which] = proceduralEquirect(T, which);
+        var p = normProduct(opts.product || {});
+        if (p.kind === 'lollipop' && p.look === 'real') { lollipopArrays(T, 'real'); REAL.lightOf(); }        // (its shape and its light, in a task of their own)
+        else if (!PROCEDURAL[which] && !PREPARED[which]) PROCEDURAL[which] = proceduralEquirect(T, which);
         return tick();
       }).then(function () { return build(T, mount, opts); });
     }).catch(function (err) {
@@ -3497,11 +3534,15 @@
   // stick's. Collagen Boost's are from the client's photographs of the real pops (2026-12-19: coral pink on a red
   // tube); the green and the mango (Vitamin C, "a little peach-colored") have no photograph yet: stand-ins, on a
   // plain white tube.
+  // real: the same in the lifelike look. Collagen Boost's colour lies between the client's photographs and PANTONE 17-2435 TN
+  // Pink Glo (the client's wish), all on white sticks; the green and the mango are the same stand-ins in this material.
+  // (color: the candy's own; flat: how it looks on the whole, lit, for whatever is drawn beside it)
+  var realOf = function (color, flat) { return Object.freeze({ color: color, flat: flat, stick: '#F6F2EE' }); };
   var frostOf = function (id, color, stick) { var c = (FROST_TUNE.colors || {})[id] || {}; return Object.freeze({ color: c.color || color, stick: c.stick || stick }); };
   var PRODUCTS = {
-    'strawberry-pop': Object.freeze({ kind: 'lollipop', color: '#FF1493', frost: frostOf('strawberry-pop', '#EF4F76', '#DC1F2B') }),   // No 1 Collagen Boost: the pack's pink
-    'green-pop': Object.freeze({ kind: 'lollipop', color: GREEN_POP, frost: frostOf('green-pop', '#4FA83A', '#F4F1EA') }),       // No 2 Green Superfood: its pack's green
-    'vitamin-c': Object.freeze({ kind: 'lollipop', color: '#FF9E63', frost: frostOf('vitamin-c', '#F9A77E', '#F4F1EA') }),       // No 3 the Vitamin C pop: mango, peach
+    'strawberry-pop': Object.freeze({ kind: 'lollipop', color: '#FF1493', frost: frostOf('strawberry-pop', '#EF4F76', '#DC1F2B'), real: realOf('#FF4392', '#F84C93') }),   // No 1 Collagen Boost: the pack's pink
+    'green-pop': Object.freeze({ kind: 'lollipop', color: GREEN_POP, frost: frostOf('green-pop', '#4FA83A', '#F4F1EA'), real: realOf('#45A52A', '#5ABF41') }),       // No 2 Green Superfood: its pack's green
+    'vitamin-c': Object.freeze({ kind: 'lollipop', color: '#FF9E63', frost: frostOf('vitamin-c', '#F9A77E', '#F4F1EA'), real: realOf('#FDA06C', '#F7A16E') }),       // No 3 the Vitamin C pop: mango, peach
     'swiss-capsules': Object.freeze({ kind: 'capsule', color: '#F2E8CF' })      // (shelved 2026-12-19: liposomal vitamin C, ivory capsules)
   };
   PRODUCTS.pinkPop = PRODUCTS['strawberry-pop']; PRODUCTS.greenPop = PRODUCTS['green-pop']; PRODUCTS.mangoPop = PRODUCTS['vitamin-c']; PRODUCTS.capsules = PRODUCTS['swiss-capsules'];
@@ -3509,7 +3550,7 @@
   // the colour a product gets when none is given, per kind
   var DEFAULT_COLOR = { lollipop: '#FF1493', capsule: '#F2E8CF', gummy: '#1FA453' };
   // { kind, color, look, stick }: kind 'lollipop' (the default) | 'capsule' | 'gummy'; a lollipop's look 'classic'
-  // (the default) | 'frost', and for 'frost' its stick's colour (null: the red tube)
+  // (the default) | 'frost' | 'real', and for 'frost' its stick's colour (null: the red tube)
   function normProduct(p) {
     var k = p.kind === 'gummy' || p.kind === 'capsule' ? p.kind : 'lollipop';
     var look = k === 'lollipop' ? lookName(p.look) : 'classic';
@@ -3538,6 +3579,14 @@
 
     // 'default': a light page never asks a dual-GPU laptop for its discrete GPU (the water asks the same)
     var renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' });
+    if (REAL && !renderer.capabilities.isWebGL2) { REAL = null; product = normProduct(opts.product || {}); }
+    // A driver may refuse the lifelike pop's shaders, by far the longest here (its stick would float alone): the frosted pop takes its place
+    renderer.debug.onShaderError = function (gl, prog, vs, fs) {
+      if (window.console) console.warn('[GloCandy] a shader was refused:', gl.getShaderInfoLog(fs) || gl.getShaderInfoLog(vs) || gl.getProgramInfoLog(prog));
+      if (!isReal(product) && !/RawShaderMaterial/.test(gl.getShaderSource(fs) || '')) return;    // (its own are the only raw ones: it may be made ready behind another look)
+      refused = true;
+      setTimeout(function () { if (alive && isReal(product)) setProduct({ look: 'frost', stick: '#F6F2EE' }, { duration: 0.05 }); }, 0);
+    };
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.5 : 2));
     renderer.setSize(W, H, false);
     var envWhich = envName(opts.environment);
@@ -3550,8 +3599,9 @@
     var scene = new T.Scene();
     var camera = new T.PerspectiveCamera(32, W / H, 0.1, 100);
 
-    // lighting: environment (procedural now, the HDRI when it arrives) + one sun with soft shadows
-    var env = null, rig = null;
+    // lighting: environment (procedural now, the HDRI when it arrives) + one sun with soft shadows. The lifelike pop needs none of
+    // it (its light is baked), so nothing here is made or fetched until another look or kind is shown: see needLight().
+    var env = null, rig = null, isReal = function (p) { return p.kind === 'lollipop' && p.look === 'real'; };
     function applyEnv() {
       scene.environment = env.texture;
       if (opts.backdrop) { scene.background = env.texture; scene.backgroundBlurriness = 0.12; }   // preview aid only
@@ -3560,16 +3610,23 @@
     }
     function setEnvironment(name) {
       var which = envName(name);
+      envWhich = which;
+      if (!rig && isReal(product) && !lighting) return;             // (not lit yet: it is made in this one when it is)
       if (env && env.which === which) return;
       var old = env;
       env = buildEnvironment(T, renderer, which, function (e) { if (alive && e === env) applyEnv(); }, useAssets);
       if (rig) applyEnv();
       if (old) old.dispose();
     }
-    setEnvironment(envWhich);
-    rig = buildLightRig(T, scene, env.which, env.sun);
-    applyEnv();
-    var hdrReady = env.ready;
+    var lighting = false, hdrReady = Promise.resolve(true), texReady = Promise.resolve(true);
+    function needLight() {
+      if (lighting) return;
+      lighting = true;
+      setEnvironment(envWhich);
+      rig = buildLightRig(T, scene, env.which, env.sun);
+      applyEnv();
+      hdrReady = env.ready; texReady = fetchMaps();
+    }
 
     // root (yours to move) > pointer lean > spin > model
     var root = new T.Group(); scene.add(root);
@@ -3591,7 +3648,7 @@
       return true;
     }
     function idleUploads() { idleUp = false; if (pumpUpload() && upQ.length) { idleUp = true; ric(idleUploads, 300); } }
-    var texReady = (useAssets ? loadTextures(T) : Promise.resolve(null)).then(function (base) {
+    function fetchMaps() { return (useAssets ? loadTextures(T) : Promise.resolve(null)).then(function (base) {
       assets.pending = false;
       if (!alive) return false;
       var gpu = {}, keys = [];
@@ -3623,16 +3680,18 @@
           });
         });
       });
-    }, function () { assets.pending = false; return false; });
+    }, function () { assets.pending = false; return false; }); }
+    if (!isReal(product)) needLight();
 
     // One material set per kind, kept for this renderer's lifetime and recoloured on reuse: swapping
     // back and forth never recompiles a shader, and the kind not on show can be compiled at idle.
-    var mats = { lolly: {}, gummy: null, capsule: null };   // lolly: one set per look ('classic', 'frost')
+    var mats = { lolly: {}, gummy: null, capsule: null };   // lolly: one set per look ('classic', 'frost', 'real')
     function eachLolly(fn) { Object.keys(mats.lolly).forEach(function (k) { fn(mats.lolly[k]); }); }
     function lollyMats(hex, look, stickHex) {
       look = lookName(look);
       var m = mats.lolly[look];
-      if (!m) m = mats.lolly[look] = lollipopMaterials(T, preset, hex, assets, look, stickHex);
+      if (!m) m = mats.lolly[look] = look === 'real' ? realMaterials(T, renderer, hex, quality === 'low' || (H * renderer.getPixelRatio() < 800 && matchMedia('(pointer: coarse)').matches))   // (a phone: maps half the size, as fine as its picture)
+        : lollipopMaterials(T, preset, hex, assets, look, stickHex);
       else { recolor(m.candy, hex); if (m.tube) recolor(m.stick, stickHex || TUBE.color); }
       return m;
     }
@@ -3656,10 +3715,12 @@
       if (m.emissive) m.emissive.copy(m.color);
       if (m.attenuationColor) m.attenuationColor.copy(m.color);
       if (m.userData.gloSheenMix != null && m.sheenColor) m.sheenColor.copy(m.color).lerp(WHITE, m.userData.gloSheenMix);
+      if (m.userData.tint) m.userData.tint(m.color);
     }
     var WHITE = new T.Color(0xffffff);
     function modelFor(p) {
       var m;
+      if (!isReal(p)) needLight();
       if (p.kind === 'gummy') {
         var gm = gummyMat(p.color);
         m = buildGummies(T, gm, { quality: quality });
@@ -3667,12 +3728,14 @@
       } else if (p.kind === 'capsule') {
         m = buildCapsules(T, capsuleMats(p.color), { ground: groundOn });
       } else {
-        m = buildLollipop(T, lollyMats(p.color, p.look, p.stick), { tilt: tilt, look: p.look });
+        var set = lollyMats(p.color, p.look, p.stick);
+        if (set.real && !set.painted && frames) set.paint();       // (switched to: at once. The first frame paints its own: see firstFrame)
+        m = buildLollipop(T, set, { tilt: tilt, look: p.look });
       }
       m.userData.kind = p.kind;
       return m;
     }
-    var model = modelFor(product), incoming = null;
+    var frames = 0, model = modelFor(product), incoming = null;
     spinner.add(model);
 
     // framing: back the camera off until the model fits the box at this aspect
@@ -3803,8 +3866,9 @@
     // doesn't stall mid-animation. (Not compileAsync: its polling would outlive a dispose().)
     // Every kind in `kinds` but the one on show: one per idle slot (no slot makes a long task).
     var warmed = false;
+    function linear(v) { return Math.pow(clamp(v, 0, 1), 2.2); }
     function warmOther() {
-      if (!alive || warmed) return;
+      if (!alive || warmed || !lighting) return;     // (the lifelike pop alone: nothing is fetched or made for looks nobody has asked for: prepare())
       if (swapping || document.hidden) { setTimeout(function () { ric(warmOther, 4000); }, 1000); return; }   // (on screen or not: made ready before its section scrolls in)
       warmed = true;
       var todo = kinds.filter(function (k) { return k !== product.kind; });
@@ -3816,7 +3880,7 @@
         if (!alive || !todo.length) return;
         if (swapping || document.hidden) { setTimeout(function () { ric(next, 2000); }, 1000); return; }
         var k = todo.shift(), list;
-        if (k.indexOf('look:') === 0) { var lk = k.slice(5), sl = mats.lolly[lk] || lollyMats(DEFAULT_COLOR.lollipop, lk, null); list = [sl.candy, sl.stick]; lollipopArrays(T, lk); }
+        if (k.indexOf('look:') === 0) { var lk = k.slice(5), sl = mats.lolly[lk] || lollyMats(DEFAULT_COLOR.lollipop, lk, null); list = [sl.candy, sl.stick]; lollipopArrays(T, lk); if (sl.real && !sl.painted) sl.paint(); }
         else if (k === 'lollipop') { var s = mats.lolly[product.look] || mats.lolly.classic || lollyMats(DEFAULT_COLOR.lollipop, 'classic', null); list = [s.candy, s.stick]; }
         else if (k === 'capsule') { var cs = mats.capsule || capsuleMats(DEFAULT_COLOR.capsule); list = [cs.shell, cs.ground]; }
         else list = [mats.gummy || gummyMat(DEFAULT_COLOR.gummy)];
@@ -3842,7 +3906,13 @@
       });
     }
     // per-frame model hooks (the capsules' contact shadows follow the sun, the spin and a rocking capsule)
+    // the pool behind the pop (api.water): the lifelike pop mirrors it. at: how much of it now, to: how much soon; a, b: its colours
+    var sea = { at: 0, to: 0, a: null, b: null };
     function syncModel() {
+      if (model.userData.turn) model.userData.turn(spinner.rotation.y);
+      if (isReal(product)) mats.lolly.real.real.water(sea.at, reduce ? 41.3 : clock, sea.a, sea.b);   // (a still water for reduced motion)
+      if (!rig) return;
+      if (!isReal(product) || incoming || swapping) rig.fitShadow(model);
       syncLollipopMean();
       if (model.userData.sync) model.userData.sync(rig.dir, env.which);
     }
@@ -3863,7 +3933,7 @@
       if (!m.userData.sway) return;
       spinner.rotation.y = Math.round(spinner.rotation.y / TAU) * TAU; swayT = 0;
     }
-    var frames = 0, raf = 0, last = performance.now(), clock = 0;
+    var raf = 0, last = performance.now(), clock = 0;
     function loop(now) {
       if (!alive) return;
       raf = requestAnimationFrame(loop);
@@ -3884,15 +3954,14 @@
       camZ += (camZTarget - camZ) * (1 - Math.exp(-5 * dt));
       camera.position.z = camZ;
       if (opts.bob !== false && !reduce && model.userData.bob) model.userData.bob(clock);
+      sea.at += (sea.to - sea.at) * (reduce ? 1 : 1 - Math.exp(-7 * dt));
       ix.update(dt, now);
-      rig.fitShadow(model);
       syncModel();
       renderer.render(scene, camera);
       frames++;
       if (onRender) onRender(api);               // the frame is still in the canvas: copy it now if needed
     }
     lean.rotation.x = pitch0;
-    rig.fitShadow(model);
     syncModel();
     // The first frame waits for its shader programs without blocking: compile() queues them and, where the
     // browser links in parallel (KHR_parallel_shader_compile), they are polled every few ms until linked;
@@ -3900,15 +3969,17 @@
     // create() resolves after that first frame. (No extension: it renders at once, as before.)
     var firstFrame = new Promise(function (resolve) {
       var list = null, t0 = performance.now();
+      var own = isReal(product) ? mats.lolly.real : null;          // (its two maps are painted first, by a shader of their own)
       try {
-        var set = renderer.compile(scene, camera);
-        if (set && set.forEach && renderer.extensions.has('KHR_parallel_shader_compile')) { list = []; set.forEach(function (m) { list.push(m); }); }
+        var set = renderer.compile(scene, camera), set2 = own ? renderer.compile(own.maps.scene, own.maps.camera) : null;
+        if (set && set.forEach && renderer.extensions.has('KHR_parallel_shader_compile')) { list = []; set.forEach(function (m) { list.push(m); }); if (set2) set2.forEach(function (m) { list.push(m); }); }
       } catch (e) { list = null; }
       (function poll() {
         if (!alive) { resolve(); return; }
         if (list) list = list.filter(function (m) { var p = renderer.properties.get(m).currentProgram; return !!(p && p.isReady && !p.isReady()); });
         if (list && list.length && performance.now() - t0 < 4000) { setTimeout(poll, 8); return; }
-        renderer.render(scene, camera);
+        if (own && !own.painted) { own.paint(); setTimeout(poll, 0); return; }
+        renderer.render(scene, camera); frames++;
         raf = requestAnimationFrame(loop);
         resolve();
       })();
@@ -3919,6 +3990,8 @@
 
     var assetsReady = Promise.all([texReady, hdrReady]).then(function (r) { return !!(r[0] && r[1]); });
     assetsReady.then(function () { ric(warmOther, 3000); });
+    // The page may ask for its other looks to be made ready (opts.looks), e.g. as the pointer comes near a switch between them
+    function prepare() { if (!alive || lighting) return; needLight(); Promise.all([texReady, hdrReady]).then(function () { warmed = false; ric(warmOther, 600); }); }
 
     // WebGL context loss: a phone reclaiming the GPU from a background tab, a driver reset. three.js keeps the canvas (it
     // calls preventDefault on the loss); on the restore it makes its GL state again and, at the next render, uploads every
@@ -3930,19 +4003,20 @@
       if (!alive) return;
       function forgetMat(m) {
         if (!m) return;
-        var u = m._glo || m.userData.gummy || {};
+        var u = m._glo || m.userData.gummy || m.uniforms || {};
         forgetDeadGL(m);
         Object.keys(m).forEach(function (k) { if (m[k] && m[k].isTexture) forgetDeadGL(m[k]); });
         Object.keys(u).forEach(function (k) { var v = u[k] && u[k].value; if (v && v.isTexture) forgetDeadGL(v); });
       }
       scene.traverse(function (o) { forgetDeadGL(o); forgetDeadGL(o.geometry); [].concat(o.material || []).forEach(forgetMat); });
-      eachLolly(function (L) { forgetMat(L.candy); forgetMat(L.stick); });
+      eachLolly(function (L) {
+        forgetMat(L.candy); forgetMat(L.stick);
+        if (L.real) { forgetMat(L.shard); forgetMat(L.maps.material); L.maps.forget(forgetDeadGL); L.paint(); }   // (its painted maps are gone with the old context: painted again)
+      });
       [mats.gummy, mats.capsule && mats.capsule.shell, mats.capsule && mats.capsule.ground].forEach(forgetMat);
       texClones.forEach(forgetDeadGL);
       ['black', 'flat', 'white', 'grey'].forEach(function (k) { forgetDeadGL(assets.ph[k]); });
-      env.restore(); rig.restore();
-      renderer.shadowMap.needsUpdate = true;
-      applyEnv();
+      if (lighting) { env.restore(); rig.restore(); renderer.shadowMap.needsUpdate = true; applyEnv(); }
       warmed = false; ric(warmOther, 3000);        // the kinds not on show compile again at idle, so a swap never stalls
     }
     canvas.addEventListener('webglcontextrestored', onRestored, false);
@@ -3952,7 +4026,13 @@
       assetsReady: assetsReady,
       get frames() { return frames; },
       get product() { return Object.assign({}, product); },
-      get environment() { return { name: env.which, hdr: env.hdr }; },
+      get environment() { return { name: env ? env.which : envWhich, hdr: !!(env && env.hdr) }; },
+      prepare: prepare,
+      // the water behind the pop: how much of it there is (0 to 1), and its colours as they are on screen ({ shallow, deep }: r, g, b from 0 to 1)
+      water: function (wet, c) {
+        sea.to = clamp(+wet || 0, 0, 1);
+        if (c && c.shallow && c.deep) { sea.a = c.shallow.map(linear); sea.b = c.deep.map(linear); }
+      },
       get lighting() { return { env: env, rig: rig, quality: quality }; },     // debugging / QA
       get bites() { return ix.bites; },
       setProduct: setProduct,
@@ -3974,12 +4054,12 @@
         ix.dispose();
         disposeModel(model);
         if (incoming && incoming !== model) disposeModel(incoming);
-        eachLolly(function (L) { L.candy.dispose(); L.stick.dispose(); });
+        eachLolly(function (L) { if (L.real) L.dispose(); else { L.candy.dispose(); L.stick.dispose(); } });
         if (mats.gummy) mats.gummy.dispose();
         if (mats.capsule) { mats.capsule.shell.dispose(); mats.capsule.ground.dispose(); }
         texClones.forEach(function (t) { t.dispose(); });
         assets.ph.dispose();
-        env.dispose(); rig.dispose(); scene.environment = null;
+        if (lighting) { env.dispose(); rig.dispose(); } scene.environment = null;
         renderer.dispose();
         try { renderer.forceContextLoss(); } catch (e) { /* already gone */ }   // free the context now, not at GC
         canvas.remove();
@@ -3994,7 +4074,7 @@
   window.GloCandy = {
     create: create, loadThree: loadThree, THREE_URL: THREE_URL, ASSET_BASE: ASSET_BASE,
     PRODUCTS: PRODUCTS,                     // 'strawberry-pop' | 'green-pop' | 'vitamin-c' (+ pinkPop, greenPop, mangoPop; capsules, shelved): frozen
-    LOOKS: ['classic', 'frost'],            // a lollipop's look: setProduct({ look: 'frost', color, stick })
+    get LOOKS() { return REAL && !refused ? ['classic', 'frost', 'real'] : ['classic', 'frost']; },   // a lollipop's look: setProduct({ look: 'frost', color, stick })
     RIBS: Object.keys(RIBS), ribs: setRibs, // the frosted pop's ribs: ribs('even' | 'random') for every pop on the page; ribs() reads it
     ENVIRONMENT_NAMES: ['beach', 'golden', 'studio', 'snow'],
     kinds: KINDS.slice(),                   // what create() / setProduct() can draw

@@ -66,7 +66,7 @@
     copy: {
       // <head>
       metaTitle: 'Model Pops · Your summer glow, all year round',
-      metaDescription: 'Model Pops, your supermodel routine. Collagen Boost is a sugar free, allulose free strawberry lollipop, sweetened with isomalt and stevia leaf, with collagen peptides, hyaluronic acid, vitamin C and biotin: 16 calories and 0 g sugar in every 10 g pop.',
+      metaDescription: 'Model Pops, your supermodel routine. Collagen Boost is a sugar free, allulose free strawberry lollipop, sweetened with isomalt, with 7,000 mg of collagen peptides, 500 mg of hyaluronic acid and 500 mg of vitamin C: 30 calories and 0 g sugar in every 16 g pop.',
       themeColor: '#FFFDF8',
       // the hero
       heroL1: 'Your summer glow,',

@@ -1,14 +1,12 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    Model Pops — the pop that rides the page (rider.css, with site/rider.js)
 
-   One pop, one move: as the hero scrolls away, its own 3D candy lifts out of the pool and glides into the centre
-   of the club emblem under it, which becomes a stamp around it; scroll back and it glides home.
+   One pop, one move: as the hero scrolls away, its own 3D candy lifts out of the pool, passes under the pool's spout and
+   glides into the centre of the club emblem, which becomes a stamp around it; scroll back and it glides home.
    The stop is an empty box reserved in the emblem ([data-dock] in index.html). It is there only when the pop can
-   use it: with JS and 3D, on a two-column hero (1024 px and wider: on one column the hero's copy lies between),
-   for the product it takes (data-for, against
-   html[data-product]). The pop itself rides in .rider, an absolute sheet at the top of the document (it scrolls
-   with the page), above the sections and below the fixed UI (the archive pill 44, the shop bar 45, the menu 49,
-   the nav 50).
+   use it: with JS and 3D, for the product it takes (data-for, against html[data-product]); in the shelved seasons only on
+   a two-column hero (1024 px and wider). The pop itself rides in .rider, an absolute sheet in the page's main column (it
+   scrolls with the page), above the sections, below the words it passes (41) and the fixed UI.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .rider {
@@ -26,7 +24,7 @@
   pointer-events: auto; cursor: inherit; touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .rider__hit--ball { border-radius: 50%; }
-/* the pool's hint ("tap the pop for a bite") and the pop's caption fade as it leaves (rider.js sets --leave on the hero) */
+/* the pool's hint ("tap the pop for a bite") and the pop's caption fade as it leaves (rider.js sets --leave on both) */
 .hero__hint, .caption--hero { opacity: calc(1 - var(--leave, 0)); }
 
 /* ── the stop ── */
@@ -39,7 +37,14 @@ html[data-product="vitamin-c"] .rider-dock:not([data-for~="vitamin-c"]) { displa
 
 /* the club emblem's centre. The club section is laid out from the start, so its place is known at once. */
 .rider-dock--emblem { position: absolute; inset: 2% 0 0; margin: auto; width: 41%; aspect-ratio: 3 / 5; }   /* (centred by its margins, not a transform: rider.js reads its place from the layout) */
-@media (max-width: 1023.98px) { .rider-dock--emblem { display: none !important; } }
+@media (max-width: 1023.98px) {
+  html:not([data-season="summer"]) .rider-dock--emblem { display: none !important; }
+  /* one column: the hero's words lie between the pool and the stop, and the pop comes down behind them */
+  html[data-season="summer"] .hero__inner { z-index: auto; }
+  html[data-season="summer"]:not(.is-shut, .is-opening) .hero__copy { z-index: 41; }   /* (not under the closed awning, site/opening.css: it hangs in front of them) */
+  html.js.motion:not(.no-3d)[data-season="summer"] #club [data-reveal] { opacity: 1; transform: none; transition: none; }
+}
+html[data-season="summer"] .club__copy { position: relative; z-index: 41; }
 @media (min-width: 1024px) {
   html.js.motion:not(.no-3d) #club { content-visibility: visible !important; }
   /* …and drawn from the start, not revealed as it scrolls in: the pop is on its way there by then, and a browser's

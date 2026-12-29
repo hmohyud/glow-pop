@@ -36,7 +36,8 @@
              hairlines and hyphens survive on 1x screens.
    PALETTE   sun-bleached white #FFFDF8 · sand #F5E6D0 · azure #1D9BD1 ·
              pool aqua #5DD6E8 · sun #FFC93C + amber #C8870C (sun motifs only) ·
-             hot pink #FF1493 (product, stripes, CTAs) · ink: deep berry #4A0D2E
+             the brand's pink: PANTONE 17-2435 TN Pink Glo, #FA008A on a screen (stripes, marks), its darker steps #E0007C (buttons, large
+             italics) and #BF0068 (small words), its tints #FFE3F2 and #FFB8DE · ink: deep berry #4A0D2E
    LINEUP    Nº 1 Collagen Boost: hot pink / white stripes, azure water
              Nº 2 Green Superfood (working name): green / white stripes, lagoon water
              Nº 3 Liposomal Vitamin C: the sand-and-cream canvas the client chose (#E2D2B6 on cream),
@@ -44,14 +45,14 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ───────────── 0 · Registered theme tokens (so they animate) ───────────── */
-@property --accent         { syntax: '<color>'; inherits: true; initial-value: #FF1493; }
+@property --accent         { syntax: '<color>'; inherits: true; initial-value: #FA008A; }
 @property --accent-deep    { syntax: '<color>'; inherits: true; initial-value: #7A1B4D; }
 @property --accent-btn     { syntax: '<color>'; inherits: true; initial-value: #E0007C; }
 @property --accent-text    { syntax: '<color>'; inherits: true; initial-value: #BF0068; }
 @property --accent-display { syntax: '<color>'; inherits: true; initial-value: #E0007C; }
-@property --accent-tint    { syntax: '<color>'; inherits: true; initial-value: #FFE4F1; }
-@property --accent-soft    { syntax: '<color>'; inherits: true; initial-value: #FFB8DA; }
-@property --mark           { syntax: '<color>'; inherits: true; initial-value: #FF1493; }
+@property --accent-tint    { syntax: '<color>'; inherits: true; initial-value: #FFE3F2; }
+@property --accent-soft    { syntax: '<color>'; inherits: true; initial-value: #FFB8DE; }
+@property --mark           { syntax: '<color>'; inherits: true; initial-value: #FA008A; }
 
 /* ───────────── 1 · Tokens ───────────── */
 :root {
@@ -66,7 +67,7 @@
   --aqua: #5DD6E8;
   --sun: #FFC93C;
   --amber: #C8870C;
-  --pink: #FF1493;
+  --pink: #FA008A;
   --berry: #4A0D2E;
   --ink: #4A0D2E;
   --ink-2: #74435C;
@@ -82,22 +83,22 @@
   --card-paper: #FFFEFA;     /* the postcards' print */
   --announce-bg: var(--sand); --announce-ink: var(--ink);   /* the announcement bar */
   --foot-bg: var(--sand);    /* the footer */
-  --label-pink: #D81B7B;     /* the Collagen Boost label print: the pack's pink, deep enough for its white words (AA) */
+  --label-pink: #E0007C;     /* the Collagen Boost label print: the brand's pink, deep enough for its white words (AA) */
 
   /* product theme: Collagen Boost by default; app.js points these at the chosen product's own tokens,
      var(--<id>-<token>, <hex>), so a season restyles a product by setting e.g. --strawberry-pop-stripe */
-  --accent: var(--strawberry-pop-accent, #FF1493);
+  --accent: var(--strawberry-pop-accent, #FA008A);
   --accent-deep: var(--strawberry-pop-deep, #7A1B4D);
   --accent-btn: var(--strawberry-pop-btn, #E0007C);         /* deep enough for white text (AA) */
   --accent-text: var(--strawberry-pop-text, #BF0068);       /* accent for small text on white / sand (AA) */
   --accent-display: var(--strawberry-pop-display, #E0007C); /* large italic accents on sand, sky and the sunlit shallows (≥ 3:1) */
-  --accent-tint: var(--strawberry-pop-tint, #FFE4F1);
-  --accent-soft: var(--strawberry-pop-soft, #FFB8DA);
-  --stripe: var(--strawberry-pop-stripe, #FF1493);         /* cabana stripes: not transitioned, the awning rolls instead */
+  --accent-tint: var(--strawberry-pop-tint, #FFE3F2);
+  --accent-soft: var(--strawberry-pop-soft, #FFB8DE);
+  --stripe: var(--strawberry-pop-stripe, #FA008A);         /* cabana stripes: not transitioned, the awning rolls instead */
   --stripe-2: #FFFDF8;                                      /* the white stripe, every product */
   --heart: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3C%2Fsvg%3E");   /* the packs' heart: one shape, used as a mask wherever a small heart is set */
-  --stripe-next: var(--strawberry-pop-stripe, #FF1493);
-  --mark: var(--strawberry-pop-accent, #FF1493);            /* the parasol mark: the accent (Vitamin C's: its sand canvas, app.js) */
+  --stripe-next: var(--strawberry-pop-stripe, #FA008A);
+  --mark: var(--strawberry-pop-accent, #FA008A);            /* the parasol mark: the accent (Vitamin C's: its sand canvas, app.js) */
   --em: var(--accent);       /* display accents on white; sections on colour switch to --accent-display */
 
   /* type */
@@ -135,7 +136,7 @@
   --stitch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 20' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-width='1.1' stroke-dasharray='2.3 2.1' stroke-linecap='round'%3E%3Cpath d='M5 1.2A15 15 0 0 0 35 1.2' stroke='%23fff' stroke-opacity='.9'/%3E%3Cpath d='M45 1.2A15 15 0 0 0 75 1.2' stroke='%234A0D2E' stroke-opacity='.34'/%3E%3C/g%3E%3C/svg%3E");
 
   /* chrome sizes */
-  --announce-h: 34px;
+  --announce-h: 0px;
   --nav-h: 68px;
 
   color-scheme: light;
@@ -150,11 +151,11 @@ html {
 /* Sections that only describe Collagen Boost keep its colours (the season's, if it sets them) whatever
    cabana is chosen */
 .theme-pin {
-  --accent: var(--strawberry-pop-accent, #FF1493); --accent-deep: var(--strawberry-pop-deep, #7A1B4D);
+  --accent: var(--strawberry-pop-accent, #FA008A); --accent-deep: var(--strawberry-pop-deep, #7A1B4D);
   --accent-btn: var(--strawberry-pop-btn, #E0007C); --accent-text: var(--strawberry-pop-text, #BF0068);
-  --accent-display: var(--strawberry-pop-display, #E0007C); --accent-tint: var(--strawberry-pop-tint, #FFE4F1);
-  --accent-soft: var(--strawberry-pop-soft, #FFB8DA);
-  --stripe: var(--strawberry-pop-stripe, #FF1493); --stripe-next: var(--strawberry-pop-stripe, #FF1493);
+  --accent-display: var(--strawberry-pop-display, #E0007C); --accent-tint: var(--strawberry-pop-tint, #FFE3F2);
+  --accent-soft: var(--strawberry-pop-soft, #FFB8DE);
+  --stripe: var(--strawberry-pop-stripe, #FA008A); --stripe-next: var(--strawberry-pop-stripe, #FA008A);
   --em: var(--accent); --mark: var(--accent);   /* re-resolved here, so pinned accents (and the parasol mark) stay pink */
 }
 html[data-product="strawberry-pop"] .when-other { display: none; }
@@ -478,12 +479,12 @@ html.has-water .is-window { background: transparent !important; }
 /* The copy floats on the pool with everything else: under the one sun (upper left) the headline casts a soft shadow
    down-right onto the pool floor, as the pop, the leaves and the floats do, and the buttons lie in the same light.
    Only with the water on (the no-water card has its own shadow); em-sized, so it follows the type. */
-html.has-water .hero, html.has-water .glow { --pool-shade: 6, 58, 88; }
-html.has-water .hero__l1, html.has-water .glow__copy .display { text-shadow: .11em .16em .13em rgba(var(--pool-shade), .27); }
-html.has-water .hero__l2 { text-shadow: .11em .16em .13em rgba(var(--pool-shade), .2); }
-html.has-water .hero__ctas .btn, html.has-water .glow__ctas .btn { box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 8px 13px 18px -8px rgba(var(--pool-shade), .36); }
-html.has-water .hero__ctas .btn--ghost { box-shadow: inset 0 0 0 1px var(--line-2), 8px 13px 18px -8px rgba(var(--pool-shade), .24); }
-html.has-water .hero__ctas .btn--ghost:hover { box-shadow: inset 0 0 0 1px var(--accent-soft), 8px 13px 18px -8px rgba(var(--pool-shade), .24); }
+html:is(.has-water, .is-film) .hero, html.has-water .glow { --pool-shade: 6, 58, 88; }
+html:is(.has-water, .is-film) .hero__l1, html.has-water .glow__copy .display { text-shadow: .11em .16em .13em rgba(var(--pool-shade), .27); }
+html:is(.has-water, .is-film) .hero__l2 { text-shadow: .11em .16em .13em rgba(var(--pool-shade), .2); }
+html:is(.has-water, .is-film) .hero__ctas .btn, html.has-water .glow__ctas .btn { box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 8px 13px 18px -8px rgba(var(--pool-shade), .36); }
+html:is(.has-water, .is-film) .hero__ctas .btn--ghost { box-shadow: inset 0 0 0 1px var(--line-2), 8px 13px 18px -8px rgba(var(--pool-shade), .24); }
+html:is(.has-water, .is-film) .hero__ctas .btn--ghost:hover { box-shadow: inset 0 0 0 1px var(--accent-soft), 8px 13px 18px -8px rgba(var(--pool-shade), .24); }
 .hero__lede { font-size: var(--fs-lede); font-weight: 430; color: var(--ink-2); max-width: 40ch; line-height: 1.58; text-wrap: pretty; }
 .hero__ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; width: 100%; }
 .hero__ctas .btn { flex: 1 1 auto; padding-inline: 24px; letter-spacing: .14em; }
@@ -538,19 +539,40 @@ html:not(.app-ready) .caption--hero { left: auto; right: 8px; top: auto; bottom:
 .hero__hint .lucide { width: 15px; height: 15px; }
 html.no-water .hero__hint, html.no-3d .hero__hint, html:not(.js) .hero__hint { display: none !important; }   /* (nothing to touch without the water, the 3D pop, or scripts) */
 /* without WebGL the shader's sunlit shallows are missing: give the copy its own sun-bleached ground */
-html.no-water .hero__copy { padding: 24px 32px 26px 24px; margin-inline: -8px; border-radius: 4px; background: rgba(255, 253, 248, .92); box-shadow: var(--shadow-float); }
-@media (min-width: 1024px) { html.no-water .hero__copy { width: max-content; max-width: calc(100% + 120px); } }
+html.no-water:not(.is-film) .hero__copy { padding: 24px 32px 26px 24px; margin-inline: -8px; border-radius: 4px; background: rgba(255, 253, 248, .92); box-shadow: var(--shadow-float); }
+@media (min-width: 1024px) { html.no-water:not(.is-film) .hero__copy { width: max-content; max-width: calc(100% + 120px); } }
+
+/* without a graphics card (html.is-film, site/film.js): the pool and the pop are short loops worked out beforehand. Each lies on its
+   own first picture and shows once it runs; the pop is cut out by its picture's outline. Its shadow (--wet: how much of the pool is behind it)
+   lies on the water, and closer and warmer on the page once it has left the pool */
+.film { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.film img, .film video, .popfilm__one img, .popfilm__one video, .popfilm__shade i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; }
+.film img, .film video { object-fit: cover; }
+.film video, .popfilm video { opacity: 0; }
+.film video.is-on, .popfilm video.is-on { opacity: 1; }
+.popfilm { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.popfilm > div { position: absolute; }
+.popfilm__one { opacity: 0; transition: opacity .5s ease; }
+.popfilm__one.is-in { opacity: 1; }
+.popfilm__one video { -webkit-mask: 0 0 / 100% 100% no-repeat; mask: 0 0 / 100% 100% no-repeat; }
+.popfilm__shade { transform: translate(calc((1 - var(--wet, 1)) * var(--u, 0px) * -.78), calc((1 - var(--wet, 1)) * var(--u, 0px) * -1)); }
+.popfilm__shade i:first-child { background: url("assets/film/pop-shadow.webp") 0 0 / 100% 100% no-repeat; opacity: var(--wet, 1); }
+.popfilm__shade i:last-child { background: #4A0D2E; opacity: calc((1 - var(--wet, 1)) * .75); -webkit-mask: url("assets/film/pop-shadow.webp") 0 0 / 100% 100% no-repeat; mask: url("assets/film/pop-shadow.webp") 0 0 / 100% 100% no-repeat; }
+@media (max-width: 1023.98px) { .hero__float .popfilm__shade { -webkit-mask: linear-gradient(#000 58%, transparent 80%); mask: linear-gradient(#000 58%, transparent 80%); } }   /* (gone before it reaches the words below the pop) */
+html.is-film .pop-switch, html.is-film .menu-panel__demo { display: none; }   /* (only the new pop has been recorded) */
+html.is-film .beach { background: linear-gradient(to bottom, #E6F4FA 0%, #EFF8FB 34%, #F3FAFD 46%); }
+html.is-film .beach__sand::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: clamp(52px, 7.15vw, 126px); background: url("assets/film/sea.webp") 50% 100% / cover no-repeat; }
 
 /* CSS candy for when 3D is unavailable (a lollipop, or the capsules, by product kind) */
 .lolly-fallback { position: absolute; inset: 0; }
 .lolly-fallback[hidden] { display: none; }
-/* scripts blocked: nothing will unhide it, so it shows itself; drawn as the new pop (a frosted pink ball on a red stick) */
+/* scripts blocked: nothing will unhide it, so it shows itself; drawn as the new pop (a pink ball on a white stick) */
 html:not(.js) .lolly-fallback[hidden] { display: block; }
-html:not(.js) .lolly-fallback__stick { width: 15px; margin-left: -7.5px; background: linear-gradient(90deg, #B41A24, #E6525B 42%, #DC1F2B 70%, #BE1B25); }
-html:not(.js) .lolly-fallback__head { background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, .7) 0 5%, rgba(255, 255, 255, .28) 14%, transparent 34%), radial-gradient(circle at 60% 62%, #F58A9F, #EF4F76 52%, #C9405F 100%); }
+html:not(.js) .lolly-fallback__stick { width: 15px; margin-left: -7.5px; }
+html:not(.js) .lolly-fallback__head { background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, .7) 0 5%, rgba(255, 255, 255, .28) 14%, transparent 34%), radial-gradient(circle at 60% 62%, #FF86BA, #F84C93 52%, #D9125F 100%); }
 .lolly-fallback__stick { position: absolute; left: 50%; top: 46%; width: 12px; height: 44%; margin-left: -6px; border-radius: 8px; transform: rotate(14deg); transform-origin: 50% 0; background: linear-gradient(90deg, #ECE6DE, #fff 45%, #E0D9CF); box-shadow: 0 0 0 1px rgba(74, 13, 46, .12); }
-html[data-pop="frost"] .lolly-fallback__stick { width: 15px; margin-left: -7.5px; background: linear-gradient(90deg, color-mix(in srgb, var(--pop-stick, #DC1F2B) 82%, #000), color-mix(in srgb, var(--pop-stick, #DC1F2B) 78%, #fff) 42%, var(--pop-stick, #DC1F2B) 70%, color-mix(in srgb, var(--pop-stick, #DC1F2B) 86%, #000)); }
-html[data-pop="frost"] .lolly-fallback__head { background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, .7) 0 5%, rgba(255, 255, 255, .28) 14%, transparent 34%), radial-gradient(circle at 60% 62%, color-mix(in srgb, var(--pop, var(--accent)) 72%, #fff), var(--pop, var(--accent)) 52%, color-mix(in srgb, var(--pop, var(--accent)) 84%, #000) 100%); }
+html:is([data-pop="real"], [data-pop="frost"]) .lolly-fallback__stick { width: 15px; margin-left: -7.5px; background: linear-gradient(90deg, color-mix(in srgb, var(--pop-stick, #DC1F2B) 82%, #000), color-mix(in srgb, var(--pop-stick, #DC1F2B) 78%, #fff) 42%, var(--pop-stick, #DC1F2B) 70%, color-mix(in srgb, var(--pop-stick, #DC1F2B) 86%, #000)); }
+html:is([data-pop="real"], [data-pop="frost"]) .lolly-fallback__head { background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, .7) 0 5%, rgba(255, 255, 255, .28) 14%, transparent 34%), radial-gradient(circle at 60% 62%, color-mix(in srgb, var(--pop, var(--accent)) 72%, #fff), var(--pop, var(--accent)) 52%, color-mix(in srgb, var(--pop, var(--accent)) 84%, #000) 100%); }
 .lolly-fallback__head {
   position: absolute; left: 50%; top: 10%; width: min(52%, 250px); aspect-ratio: 1; transform: translateX(-56%); border-radius: 50%;
   background:
@@ -869,7 +891,7 @@ html.has-water .lolly-fallback.is-cast .lolly-fallback__cap { box-shadow: inset 
 .label-toggle__k .lucide { width: 16px; height: 16px; }
 .label-toggle__meta { font-size: .88rem; color: var(--ink-2); }
 .label-panel { overflow: hidden; }
-.label-panel__inner { display: grid; gap: 30px; padding: 4px 0 var(--pad); }
+.label-panel__inner { display: grid; gap: 30px; padding: 4px 2px var(--pad); }   /* (2px: room for the card's outline, which the panel would cut off) */
 .sfacts-box { width: 100%; max-width: 480px; padding: 14px 16px 12px; border-radius: 2px; background: #fff; color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink), var(--shadow-card); }
 .sfacts__source { display: flex; align-items: center; gap: 8px; margin: -2px 0 10px; padding-bottom: 9px; border-bottom: 1px dashed rgba(74, 13, 46, .3); font: 500 .74rem/1.35 var(--sans); letter-spacing: .06em; color: var(--accent-text); }
 .sfacts__source .lucide { width: 15px; height: 15px; flex: none; }
@@ -939,11 +961,13 @@ html.has-water .lolly-fallback.is-cast .lolly-fallback__cap { box-shadow: inset 
 }
 
 
-/* ───────────── 12 · AMENITIES (the four actives on the label) ─────────────
-   Four cards, each with its amount per pop: in pairs on phones and tablets, a row of four on desktops.        */
+/* ───────────── 12 · AMENITIES (the three actives) ─────────────
+   Three cards, each with its amount per pop: the collagen across the top and the other two below it on phones
+   and tablets, a row of three on desktops.                                                                     */
 .amenities { background: linear-gradient(to bottom, var(--white), var(--section-tint) 30%, var(--section-tint) 70%, var(--white)); }
 .amenities .pin-note { margin-top: 4px; }
 .amenity-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.amenity:first-child { grid-column: 1 / -1; }
 .amenity__card { position: relative; min-height: 282px; }
 .amenity__face {
   display: grid; align-content: center; justify-items: center; text-align: center; gap: 10px;
@@ -952,8 +976,12 @@ html.has-water .lolly-fallback.is-cast .lolly-fallback__cap { box-shadow: inset 
 html.js .amenity__face {
   position: absolute; inset: 0;
   -webkit-backface-visibility: hidden; backface-visibility: hidden;
-  transition: transform .9s var(--ease-out), box-shadow var(--d-med);
+  transition: transform .9s var(--ease-out), box-shadow var(--d-med), visibility 0s .09s;
 }
+/* the side turned away is hidden outright as well, from the moment the card stands edge-on (.09 s with this easing):
+   a browser that ignores backface-visibility would show it through the card, in mirror writing */
+html.js .amenity:not(.is-flipped) .amenity__back, html.js .amenity.is-flipped .amenity__front { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { html.js .amenity__face { transition-delay: 0s; } }
 .amenity__front { position: relative; background: var(--paper); box-shadow: 0 0 0 1px var(--line), var(--shadow-card); }
 html.js .amenity__front { transform: perspective(1200px) rotateY(0); }
 .amenity__front::after { content: ''; position: absolute; inset: 8px; border: 1px solid var(--line); border-radius: 1px; pointer-events: none; }
@@ -1012,8 +1040,8 @@ html:not(.js) .amenity__turn { display: none; }
 .amenities__foot svg { width: 46px; height: 10px; color: var(--accent); }
 
 /* ───────────── 14 · SUGAR FREE: the label, as a print on the sand ─────────────
-   The label's own claims (sugar free, 0 g sugar, 16 calories; its sugar alcohol named). The new back label, set in
-   HTML on the pack's pink, lies on the sand like the postcards (a deckle-edged print) beside the intro and notes. */
+   What is in a pop (its amounts, 0 g sugar, its sugar alcohol named), set like the back label in HTML
+   on the pack's pink, lies on the sand like the postcards (a deckle-edged print) beside the intro and notes. */
 .sugar { background: var(--sand); isolation: isolate; overflow: clip; --em: var(--accent-display); }
 .sugar::before { /* sun-faded cabana canvas: wide, barely-there stripes */
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
@@ -1069,6 +1097,7 @@ html:not(.js) .amenity__turn { display: none; }
 .labelcard .sfacts .sf-top th, .labelcard .sfacts .sf-top td { font-size: 1.1rem; }
 .labelcard__h { width: 100%; padding-bottom: 7px; margin-bottom: 9px; border-bottom: 1px solid rgba(255, 255, 255, .55); font: 600 .78rem/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; }
 .labelcard__ing { font-size: .88rem; line-height: 1.5; text-wrap: pretty; }
+.labelcard__ing + .labelcard__h { margin-top: 16px; }
 .labelcard__claims { display: grid; gap: 4px; margin: 16px 0 14px; font: 500 .8rem/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
 .labelcard__claims b { font: 700 1.15rem/1 var(--sans); letter-spacing: .16em; }
 .labelcard__warn { width: 100%; padding: 9px 11px; background: #FFF4F8; color: #6E0B33; text-align: left; font: 600 .75rem/1.42 var(--sans); letter-spacing: .02em; }
@@ -1112,7 +1141,7 @@ html:not(.js) .amenity__turn { display: none; }
    only: with another product on the card (data-on-card) it steps out. Above the card; from 1280px it stands in
    the card's left margin (the card stays where it is). */
 .pack { order: -1; margin: 0 0 30px; width: min(54vw, 230px); }
-.pack__img { display: block; width: 100%; height: auto; border-radius: 3px; box-shadow: 0 26px 36px -18px rgba(74, 13, 46, .38), 0 3px 8px rgba(74, 13, 46, .12); }
+.pack__img { display: block; width: 100%; height: auto; filter: drop-shadow(0 24px 18px rgba(74, 13, 46, .26)) drop-shadow(0 3px 4px rgba(74, 13, 46, .16)); }
 .menu:not([data-on-card="strawberry-pop"]) .pack { display: none; }
 .menucard { position: relative; width: min(720px, 100%); background: var(--paper); border-radius: 0 0 var(--r-xs) var(--r-xs); box-shadow: var(--shadow-card); }
 .awning--menu { --sw: 28px; --sh: 18px; margin: 0 -10px -14px; filter: drop-shadow(0 0 .55px rgba(74, 13, 46, .55)) drop-shadow(0 6px 6px rgba(74, 13, 46, .16)); }
@@ -1285,30 +1314,22 @@ html.js .faq__a[hidden] { display: none; }
 .glow__copy .lede { color: var(--ink); }
 .glow__ctas { margin-top: 4px; }
 .glow__note { font: 500 var(--fs-cap)/1.6 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--ink); text-wrap: balance; }
-/* the finale as a spread (.glow--spread): the client's portrait and the last word side by side. The picture stands
-   the full height of the band, whole (the band takes the picture's proportions; nothing is cropped, framed or
-   tilted), on a blush drawn from its own pinks; no water here, so the copy lies flat (no pool shadow). On a phone
-   the words come first and the picture follows, edge to edge. */
+/* the finale as a spread (.glow--spread): the last word at the page's own margin, on a blush; no live water here, so the
+   copy lies flat (no pool shadow). What fills the rest of the band is in site/pieces.css (a drawn curtain, a painted pool). */
 /* (a pale scatter of the packs' hearts lies on the blush, tone on tone: it fades out where the blush runs to cream) */
-.glow--spread { padding-top: 0; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22460%22%20height%3D%22380%22%20viewBox%3D%220%200%20460%20380%22%20fill%3D%22%23fff%22%3E%3Cpath%20transform%3D%22translate(58%2064)%20rotate(-14)%20scale(1.5)%20translate(-12%20-12)%22%20opacity%3D%220.6%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3Cpath%20transform%3D%22translate(236%2038)%20rotate(11)%20scale(0.85)%20translate(-12%20-12)%22%20opacity%3D%220.5%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3Cpath%20transform%3D%22translate(392%20118)%20rotate(16)%20scale(1.25)%20translate(-12%20-12)%22%20opacity%3D%220.55%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3Cpath%20transform%3D%22translate(150%20196)%20rotate(-8)%20scale(1)%20translate(-12%20-12)%22%20opacity%3D%220.5%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3Cpath%20transform%3D%22translate(318%20262)%20rotate(7)%20scale(0.75)%20translate(-12%20-12)%22%20opacity%3D%220.5%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3Cpath%20transform%3D%22translate(66%20318)%20rotate(12)%20scale(0.9)%20translate(-12%20-12)%22%20opacity%3D%220.45%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3C%2Fsvg%3E") 22px 30px / 460px 380px, linear-gradient(98deg, #F9D5D8 0%, #FDEBE8 52%, #FFF8F2 100%); }
-.glow--spread .glow__inner { display: flex; flex-direction: column-reverse; align-items: stretch; width: 100%; gap: 0; }
-.glow--spread .glow__copy { padding: clamp(60px, 13vw, 104px) var(--gutter) clamp(44px, 9vw, 72px); }
-.glow__photo { margin: 0; }
-.glow__photo img { display: block; width: 100%; height: auto; }
+.glow--spread { padding-top: 0; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22460%22%20height%3D%22380%22%20viewBox%3D%220%200%20460%20380%22%20fill%3D%22%23fff%22%3E%3Cpath%20transform%3D%22translate(58%2064)%20rotate(-14)%20scale(1.5)%20translate(-12%20-12)%22%20opacity%3D%220.6%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3Cpath%20transform%3D%22translate(236%2038)%20rotate(11)%20scale(0.85)%20translate(-12%20-12)%22%20opacity%3D%220.5%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3Cpath%20transform%3D%22translate(392%20118)%20rotate(16)%20scale(1.25)%20translate(-12%20-12)%22%20opacity%3D%220.55%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3Cpath%20transform%3D%22translate(150%20196)%20rotate(-8)%20scale(1)%20translate(-12%20-12)%22%20opacity%3D%220.5%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3Cpath%20transform%3D%22translate(318%20262)%20rotate(7)%20scale(0.75)%20translate(-12%20-12)%22%20opacity%3D%220.5%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3Cpath%20transform%3D%22translate(66%20318)%20rotate(12)%20scale(0.9)%20translate(-12%20-12)%22%20opacity%3D%220.45%22%20d%3D%22M12%2021s-9.2-5.6-9.2-12.1C2.8%205.5%205.3%203%208.4%203c1.5%200%202.8.7%203.6%201.8C12.8%203.7%2014.1%203%2015.6%203c3.1%200%205.6%202.5%205.6%205.9C21.2%2015.4%2012%2021%2012%2021z%22%2F%3E%3C%2Fsvg%3E") 22px 30px / 460px 380px, linear-gradient(98deg, #FBD5DF 0%, #FDEBEE 52%, #FFF8F4 100%); }
+.glow--spread .glow__copy { padding: clamp(60px, 13vw, 104px) 0 clamp(44px, 9vw, 72px); }
 html.has-water .glow--spread .glow__copy .display { text-shadow: none; }
 html.has-water .glow--spread .glow__ctas .btn { box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 14px 28px -16px var(--btn-bg); }
-/* side by side from 700px (a sideways phone, a tablet, a desktop). --gh, the band's height: the whole picture fits the
-   window under the nav where it can (never under 540px, so the words have room), and never asks for more width than
-   leaves the words theirs (86vw). In vh; in svh where the browser knows it (a custom property takes any value, so
-   the svh one has to sit behind @supports, after this block, or an older browser would be left with no height at all). */
+/* from 700px (a sideways phone, a tablet, a desktop) --gh is the band's height: the window under the nav where it can be,
+   never under 500px, so the words have room. In vh; in svh where the browser knows it (a custom property takes any value,
+   so the svh one has to sit behind @supports, after this block, or an older browser would be left with no height at all). */
 @media (min-width: 700px) {
-  .glow--spread { --gh: max(540px, min(820px, 100vh - var(--nav-h), 86vw)); }
-  .glow--spread .glow__inner { display: grid; grid-template-columns: calc(var(--gh) * .5638) minmax(0, 1fr); align-items: stretch; width: 100%; min-height: var(--gh); }   /* (a floor, not a fixed height: enlarged text makes the band taller, never clips) */
-  .glow__photo { position: relative; }
-  .glow__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }   /* (the box has the picture's own proportions: nothing is cut unless enlarged text has made the band taller) */
-  .glow--spread .glow__copy { align-self: center; max-width: 980px; padding: 32px var(--gutter) 32px clamp(28px, 6vw, 120px); }
+  .glow--spread { --gh: max(500px, min(700px, 100vh - var(--nav-h) - 60px, 58vw)); }
+  .glow--spread .glow__inner { grid-template-columns: minmax(0, 1fr); min-height: var(--gh); }   /* (a floor, not a fixed height: enlarged text makes the band taller, never clips) */
+  .glow--spread .glow__copy { align-self: center; padding: 40px 0; }
 }
-@supports (height: 100svh) { @media (min-width: 700px) { .glow--spread { --gh: max(540px, min(820px, 100svh - var(--nav-h), 86vw)); } } }
+@supports (height: 100svh) { @media (min-width: 700px) { .glow--spread { --gh: max(500px, min(700px, 100svh - var(--nav-h) - 60px, 58vw)); } } }
 .coping--glow { height: 40px; }
 
 /* the pack stands in the menu card's left margin once there is room for it (the card stays where it is) */
@@ -1369,8 +1390,8 @@ html.has-water .glow--spread .glow__ctas .btn { box-shadow: 0 1px 0 rgba(255, 25
 .archive-btn.is-hidden:not(:focus-visible) { opacity: 0; transform: translateY(12px); pointer-events: none; }
 html:not(.js) .archive-btn { position: relative; z-index: 2; display: flex; width: max-content; margin: -76px auto 32px; }
 @media (pointer: coarse) { .archive-btn { min-height: 44px; } }
-/* The demo's pop switch, a second pill, bottom right: the pop as it is made now ("New"), the same with its ribs
-   less even ("Random"), or the earlier glossy one ("Classic"). Its title (a small lollipop and "Pop") stands outside
+/* The demo's pop switch, a second pill, bottom right: the pop as it is now ("New"), or one of the two before it, the
+   frosted one ("Frosted") and the glossy one ("Classic"). Its title (a small lollipop and "Pop") stands outside
    the track the three choices lie in, so it reads as what the switch is about and never as a fourth choice. Three
    real buttons (aria-pressed); like the archive pill it steps aside whenever anything lies under it (app.js), and
    it is not shown without JS. Its footprint is kept at about 276 x 40: the day section's HUD leaves room for that. */
@@ -1428,12 +1449,12 @@ html.is-back { scroll-behavior: auto; }   /* (a reload far down the page: straig
 html.motion [data-reveal] { opacity: 0; transform: translateY(12px); transition: opacity .45s var(--ease-out), transform .55s var(--ease-out); transition-delay: var(--rd, 0s); }
 html.motion [data-reveal].is-in { opacity: 1; transform: none; }
 @media print { html.motion [data-reveal] { opacity: 1 !important; transform: none !important; } }   /* (what was never scrolled into view still prints) */
-html.motion .hero__copy > * { animation: rise 1.1s var(--ease-out) both; }
+html.motion .hero__copy > * { animation: rise 1.1s var(--ease-out) backwards; }   /* (they end as they are: let go then, or they stay layers of their own, drawn anew with every frame of the water) */
 html.motion .hero__copy > :nth-child(2) { animation-delay: .08s; }
 html.motion .hero__copy > :nth-child(3) { animation-delay: .16s; }
 html.motion .hero__copy > :nth-child(4) { animation-delay: .24s; }
 html.motion .hero__copy > :nth-child(5) { animation-delay: .32s; }
-html.motion .awning--hero .awning__band { animation: drop 1.2s var(--ease-back) .1s both; }
+html.motion .awning--hero .awning__band { animation: drop 1.2s var(--ease-back) .1s backwards; }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 @keyframes drop { from { transform: scaleY(.1); opacity: 0; } 40% { opacity: 1; } }
 .awning--hero .awning__band { transform-origin: 50% 0; }
@@ -1520,7 +1541,8 @@ html.motion .awning--hero .awning__band { animation: drop 1.2s var(--ease-back) 
   .postcard--club .postmark { right: -34px; top: -58px; }
   .club__copy { padding-inline: 0; }
 
-  .amenity-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }   /* the four in a row */
+  .amenity-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }   /* the three in a row */
+  .amenity:first-child { grid-column: auto; }
   .amenity__card { min-height: 300px; }
   /* the intro and the notes on the left, the pack's front standing on the right */
   /* (the intro and the notes centred against the label print, so no empty field of sand is left below them) */

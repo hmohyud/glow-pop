@@ -31,18 +31,28 @@ Sent by the client on 2026-12-19 as phone screenshots (kept in `_qa/client-2026-
 
 | File | Picture | Used |
 |---|---|---|
-| `site/assets/club/robe.webp` | A model in a pink satin robe holding the pop | The finale: the whole picture, uncropped, the full height of the closing band |
-| `site/assets/day/midday.webp` | Two models with the newspaper | The 13:00 postcard |
+| `site/assets/club/robe.webp` | A model in a pink satin robe holding the pop | No longer on the page (the closing band until 2026-12-29) |
+| `site/assets/day/midday.webp` | Two models with the newspaper | No longer on the page (the 13:00 postcard until 2026-12-29) |
+
+`site/assets/club/beach.webp`, the woman with the pink pool float on the larger postcard behind the club's own, is the site's earlier picture `images/model_pink.webp`, here since its first version (May 2026).
 
 ## The pack (site/assets/pack)
 
-`collagen-boost.webp` is the client's own picture of the Collagen Boost wrapper beside an unwrapped pop (sent on 2026-12-19, and chosen by them that day as the packaging the site shows). Cut from a phone screenshot, so it is small (473 x 683): the original file should replace it. Shown beside the menu card.
+`collagen-pouch.webp`, beside the menu card, is the pink pouch of ten: a computer picture made for this site on 2026-12-29 after the client's own artwork for its front, with the net weight of the new recipe.
+
+`collagen-boost.webp` is the client's own picture of the single wrapper beside an unwrapped pop (sent on 2026-12-19). No longer on the page: it shows the earlier recipe.
 
 ## The one-off pieces (site/assets/pieces)
 
-Made for this site on 2026-12-26 and 27; nothing in them comes from anyone else, so no licence or credit is needed. The sun hat (`hat-*.webp`), the parasol (`parasol-*.webp`), the deck chair (`chair-*.webp`) and the cabana curtain on its pole (`curtain-*.webp`) are renders of our own 3D scenes: simulated canvas, plaited straw, beech wood, daylight, the packs' heart stitched on. The pool (`pool-*.webp`) is drawn by our own calculation of light through ripples, cut into three flat blues. Each has its own cut for the phone. Where they stand: `site/pieces.css`.
+Made for this site on 2026-12-26 and 27; nothing in them comes from anyone else, so no licence or credit is needed. The sunglasses (`shades-*`, since 2026-12-29 in place of the sun hat, `hat-*.webp`; the water moving in their lenses is a recording of the page's own pool), the parasol (`parasol-*.webp`), the deck chair (`chair-*.webp`) and the cabana curtain on its pole (`curtain-*.webp`) are renders of our own 3D scenes: simulated canvas, plaited straw, beech wood, daylight, the packs' heart stitched on. The pool (`pool-*.webp`) is drawn by our own calculation of light through ripples, cut into three flat blues. Each has its own cut for the phone. Where they stand: `site/pieces.css`.
+
+## The beach and the recordings (site/assets/beach, site/assets/film)
+
+Also made for this site, in December 2026: the crab, the shells and the pebbles at the pool's far end are renders of our own 3D scenes, and the films and stills in `film/` are recordings of the page's own pool and lollipops, for computers without a graphics card. No licence or credit is needed.
 
 ## Photographs on the day postcards (site/assets/day)
+
+The postcards came off the page on 2026-12-29; the pictures are still in the folder.
 
 The 08:00, 19:00 and 22:00 pictures were found through Openverse (api.openverse.org), filtered to CC0 and public-domain-mark works, on 2026-11-21. CC0 needs no credit; the sources are listed so the choice can be checked. Each page was read on 2026-11-21 and states "free for both personal and commercial use. CC0 license. No attribution required." If a picture is kept, a larger original can be downloaded from its page.
 

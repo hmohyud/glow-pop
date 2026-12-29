@@ -1,5 +1,5 @@
 /* ═══════════ One-off pieces ═══════════
-   Large things from the beach club, each made for one place and used only there: a sun hat for "A beauty routine", a
+   Large things from the beach club, each made for one place and used only there: sunglasses for "A beauty routine", a
    parasol by the beach club's menu, a deck chair for "Questions from the deck chairs", and a cabana curtain drawn back
    for the closing, with the pool behind it. Each comes in from the page's own side, and only that side may cut it off,
    never the section above or below it (that read as chopped). It stands in room that was empty anyway (it takes none of
@@ -22,21 +22,31 @@ html.motion .piece[data-reveal] { transform: none; transition-duration: .5s; tra
 html.motion .piece[data-reveal] img { transform: translateX(var(--from, 20px)); transition: transform .65s var(--ease-out); }
 html.motion .piece[data-reveal].is-in img { transform: none; }
 
-/* ───────────── the sun hat (#compare) ───────────── */
-/* Phone and tablet: laid down beside the title, in from the right edge, its ribbon falling past the words; the brim lies
-   over the line, on the sand above. --hw: the picture's width; the box ends at the page's edge, so nothing lies beside the page */
-.piece--hat { --hw: clamp(160px, 41vw, 172px); top: calc(180px - var(--hw) * 1.337); right: 0; width: calc(var(--hw) + min(0px, (100vw - 390px) * .8)); }
-.piece--hat img { width: var(--hw); max-width: none; }
+/* ───────────── the sunglasses (#compare) ───────────── */
+/* Laid down on the page, the hero's own pool and awning in their lenses.
+   Phone and tablet: in from the right, over the end of the title, across the line to the sand above. --sw: the picture's
+   width; the box ends at the page's edge, so nothing lies beside the page (a narrow phone sees a little less of them) */
+.piece--shades { --sw: 236px; top: -30px; right: 0; width: calc(var(--sw) + min(0px, (100vw - 390px) * .8)); }
+.piece--shades img { width: var(--sw); max-width: none; }
+/* (the water moves in their lenses: a loop laid over the picture by app.js, lensWater, and cut to the glass) */
+.piece--shades video {
+  --glass: url("assets/pieces/shades-phone-glass.webp") 0 0 / 100% 100% no-repeat;
+  position: absolute; left: calc(var(--sw) * .13418); top: calc(var(--sw) * .13277); width: calc(var(--sw) * .83835); height: calc(var(--sw) * .51486); max-width: none; object-fit: fill;
+  -webkit-mask: var(--glass); mask: var(--glass); opacity: 0; transition: opacity .5s ease, transform .65s var(--ease-out);
+}
+.piece--shades video.is-on { opacity: 1; }
+html.motion .piece--shades[data-reveal]:not(.is-in) video { transform: translateX(var(--from, 20px)); }
+html[data-season="summer"] #compare { box-shadow: 0 -1px 0 var(--sand); }   /* (no hairline of the page's water between the sand above and this section) */
 @media (max-width: 1023.98px) { html[data-season="summer"] #compare { content-visibility: visible !important; } }   /* (a section at rest is cut off at its own edges: style.css, 20½) */
-@media (min-width: 560px) and (max-width: 739.98px) { html[data-season="summer"] #compare-title { max-width: 8em; } }   /* two lines, as on a phone: the hat lies beside them */
-@media (min-width: 740px) { .piece--hat { --hw: clamp(176px, 40vw - 130px, 200px); top: -54px; width: calc(var(--hw) + min(0px, (100vw - 830px) * .4)); } }
+@media (min-width: 560px) and (max-width: 739.98px) { html[data-season="summer"] #compare-title { max-width: 8em; } }   /* two lines, as on a phone: they lie beside them */
 /* desktop: in from the left, in the room over the title: the words move down to stand level with the foot of the table */
 @media (min-width: 1024px) {
   html[data-season="summer"] .compare__head { position: relative; align-self: end; }
-  .piece--hat { --hw: min(41vw, 530px); --from: -20px; inset: auto auto calc(100% + 28px) calc(max(var(--gutter), (100vw - var(--maxw)) / 2) * -1); width: var(--hw); }
+  .piece--shades { --sw: min(41vw, 530px); --from: -20px; inset: auto auto calc(100% + 22px) calc(max(var(--gutter), (100vw - var(--maxw)) / 2) * -1); width: var(--sw); }
+  .piece--shades video { --glass: url("assets/pieces/shades-wide-glass.webp") 0 0 / 100% 100% no-repeat; left: calc(var(--sw) * .22069); top: calc(var(--sw) * .09914); width: calc(var(--sw) * .55581); height: calc(var(--sw) * .34029); }
 }
 @media (min-width: 1024px) and (max-width: 1119.98px) { html[data-season="summer"] #compare-title { font-size: 3rem; } }   /* (a hair smaller: "A beauty routine." fits on its own line) */
-@media (min-width: 1600px) { .piece--hat { --hw: 600px; } }
+@media (min-width: 1600px) { .piece--shades { --sw: 600px; } }
 
 /* ───────────── the parasol (#menu) ───────────── */
 /* It stands behind the menu card (its pole goes down behind it) or, on a wide window, beyond the page's right edge.
@@ -78,43 +88,27 @@ html[data-season="summer"] .menu { box-shadow: 0 1px 0 var(--sand); }   /* (and 
 
 /* ───────────── the cabana curtain (#glow) ───────────── */
 /* (the pale scatter of hearts makes room for it: the heart is on its band now) */
-html[data-season="summer"] .glow--spread { background: linear-gradient(98deg, #F9D5D8 0%, #FDEBE8 52%, #FFF8F2 100%) #FDEBE8; }   /* (the plain colour: a high contrast mode drops the gradient, and the page's water would show) */
+html[data-season="summer"] .glow--spread { background: linear-gradient(98deg, #FBD5DF 0%, #FDEBEE 52%, #FFF8F4 100%) #FDEBEE; }   /* (the plain colour: a high contrast mode drops the gradient, and the page's water would show) */
 .glow { overflow: hidden; overflow: clip; }   /* (the picture is longer than the band: cut off at the floor in older browsers too) */
 /* It hangs by its loops from a pole of the chair's wood, just under the band's top edge, and always reaches the floor: the
    picture is longer than the band, and should the band ever outgrow it, the picture stretches (min-height). The fall is
    slimmer than the swag above it, so it is hung a little past the page's edge (a share of its own width, --cw) and nothing
-   shows beside it. --gh: the band's height (style.css).
-   On a phone it hangs down to the portrait, which is 177.4vw tall and lies over its end */
+   shows beside it. --gh: the band's height (style.css) */
 .piece--curtain { --cw: clamp(126px, 72vw - 100px, 203px); top: 0; right: calc(var(--cw) * -.05 + min(0px, (100vw - 375px) * .2)); bottom: 0; width: var(--cw); }
-.piece--curtain img { min-height: calc(100% - 177.4vw); }
+.piece--curtain img { min-height: 100%; }
 html[data-season="summer"] .glow__copy .lede { padding-right: 40px; text-wrap: balance; }
 @media (min-width: 440px) and (max-width: 639.98px) { html[data-season="summer"] #glow-title { max-width: 8em; } }
 @media (max-width: 899.98px) { html[data-season="summer"] .glow__note > span:first-of-type { display: block; height: 0; overflow: hidden; } }   /* the small print in two lines, and no dot at the start of the second */
-/* beside the portrait the column is narrow: the slim curtain again, half off the edge */
-@media (min-width: 700px) {
-  .piece--curtain { --cw: 150px; top: 0; right: calc(-12px + min(0px, (100vw - 740px) * .3)); }
-  .piece--curtain img { min-height: 100%; }
-  html[data-season="summer"] .glow__copy .lede { padding-right: 28px; }
-}
-@media (min-width: 700px) and (max-width: 799.98px) {
-  html[data-season="summer"] .glow--spread .glow__copy { padding-left: 26px; }
-  html[data-season="summer"] .glow__ctas .btn--lg { padding-inline: 28px; }
-}
-@media (min-width: 800px) { .piece--curtain { --cw: min(38vw, (var(--gh) - 150px) * .95); right: calc(var(--cw) * -.03 + min(0px, (100vw - 840px) * .3)); } }
-@media (min-width: 1024px) { .piece--curtain { --cw: min(420px, (var(--gh) - 150px) * .95); } }
+@media (min-width: 700px) { .piece--curtain { --cw: min(38vw, 420px, (var(--gh) - 150px) * .95); right: calc(var(--cw) * -.03); } }
 @media (min-width: 900px) { html[data-season="summer"] #glow-title { max-width: 8em; } }   /* (always two lines: on one, its last word would touch the fall) */
 @media (min-width: 1280px) { html[data-season="summer"] .glow__copy .lede { padding-right: 0; } }
 /* a wide window: the full cloth. (Between 1360 and 1440px only where the window is low: the title is smaller there) */
 @media (min-width: 1440px), (min-width: 1360px) and (max-height: 780px) { .piece--curtain { --cw: min(38vw, 800px, var(--gh) * .95); } }
 
 /* the pool, seen past the drawn curtain ("See you poolside"): cut from flat colour, thinning out towards the words. It
-   lies on the floor of the band, behind the curtain, and never comes under the words: its height goes by half the band
-   less half the words (197px); from 1280px it is as large as it can be and still keep 24px from them (measured), and from
-   1560px it may stand taller, because the words end well before it does.
-   On a phone it is a glimpse at the curtain's foot: it ends just under the portrait's upper edge (177.4vw) and is as wide
-   as the small print leaves it */
-.piece--pool { --from: 0px; right: 0; bottom: calc(177.4vw - 28px); width: clamp(140px, (100vw - 218px) * 1.29, 228px); }
-@media (min-width: 700px) { .piece--pool { bottom: 0; width: min(62vw, (var(--gh) / 2 - 197px) * 3.76); } }
-@media (min-width: 900px) { .piece--pool { width: min(62vw, (var(--gh) / 2 - 197px) * 3.5); } }   /* (the small print is one line again) */
-@media (min-width: 1280px) { .piece--pool { width: min(970px, (100vw - 518px) * 1.03, var(--gh) * 1.45 - 284px); } }
-@media (min-width: 1560px) { .piece--pool { width: min(1240px, 100vw - 630px, (var(--gh) / 2 - 147px) * 4.7); } }
+   lies on the floor of the band, behind the curtain, and runs out before it reaches the words. On a phone the words come
+   first and it fills the floor under them */
+.piece--pool { --from: 0px; right: 0; bottom: 0; width: min(100vw, 460px); }
+@media (max-width: 699.98px) { html[data-season="summer"] .glow--spread .glow__copy { padding-bottom: calc(min(100vw, 460px) * .56); } }
+@media (min-width: 700px) { .piece--pool { width: min(72vw, (var(--gh) - 250px) * 2.8); } }
+@media (min-width: 1280px) { .piece--pool { width: min(1240px, 66vw, (var(--gh) - 260px) * 2.39); } }
