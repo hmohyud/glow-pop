@@ -220,20 +220,20 @@
     measure();
   }
   // the cork in flight: a ball that falls, knocks once on each edge it meets and on the pop, and is carried by the water
-  var ck = { on: false, x: 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, t: 0, hit: -1 };
+  var ck = { on: false, x: 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, t: 0, hit: -1, lx: 0, ly: 0, la: 0 };
   function freeCork() {
     if (!cork) return;
     cork.classList.remove('is-loose'); cork.style.animationDuration = ''; cork.classList.add('is-free');
     doc.body.appendChild(cork);                      // (absolute, in the page's own coordinates: it scrolls with the page, as the water's canvas does)
-    ck.on = true; ck.x = spoutX; ck.y = mouthY + 16 * sc; ck.a = -0.05; ck.t = 0; ck.hit = -1;
+    ck.on = true; ck.x = spoutX; ck.y = mouthY + 16 * sc; ck.a = -0.05; ck.t = 0; ck.hit = -1; ck.lx = ck.x; ck.ly = ck.y; ck.la = ck.a;
     ck.vx = (rnd() < 0.5 ? -1 : 1) * (50 + rnd() * 70); ck.vy = 640; ck.w = (ck.vx > 0 ? 1 : -1) * (7 + rnd() * 5);
     placeCork();
   }
   function placeCork() {
-    if (cork && ck.on) cork.style.transform = 'translate3d(' + ck.x.toFixed(1) + 'px,' + ck.y.toFixed(1) + 'px,0) rotate(' + ck.a.toFixed(3) + 'rad) scale(' + sc + ')';
+    if (cork && ck.on) cork.style.transform = 'translate3d(' + lerp(ck.lx, ck.x, part).toFixed(2) + 'px,' + lerp(ck.ly, ck.y, part).toFixed(2) + 'px,0) rotate(' + lerp(ck.la, ck.a, part).toFixed(3) + 'rad) scale(' + sc + ')';
   }
   function stepCork(h, sy) {
-    ck.t += h;
+    ck.t += h; ck.lx = ck.x; ck.ly = ck.y; ck.la = ck.a;
     ck.vy += G * 1.1 * h; ck.vx *= 1 - 0.5 * h; ck.vy *= 1 - 0.5 * h;
     // the water carries it: what is near it drags it along, and goes round it
     var ax = 0, ay = 0, m = 0, i, R2 = 34 * 34, rr = CORK_R + PR;
@@ -265,6 +265,7 @@
 
   /* ── the water on the page: particles (page px) ── */
   var px = new Float32Array(MAXP), py = new Float32Array(MAXP), ox = new Float32Array(MAXP), oy = new Float32Array(MAXP);
+  var lx = new Float32Array(MAXP), ly = new Float32Array(MAXP);   // where each was a step ago (draw: between the two)
   var vx = new Float32Array(MAXP), vy = new Float32Array(MAXP), age = new Float32Array(MAXP), foam = new Float32Array(MAXP), over = new Int8Array(MAXP);
   var n = 0, emitAcc = 0, quality = 1;
   // spray: small drops thrown up where the water lands; they only fall
@@ -275,7 +276,7 @@
   function gauss() { return (rnd() + rnd() + rnd() + rnd() - 2) / 0.58; }
   function add(x, y, ux, uy, fo) {
     if (n >= MAXP) return;
-    px[n] = x; py[n] = y; vx[n] = ux; vy[n] = uy; age[n] = 0; foam[n] = fo; over[n] = -1; n++;
+    px[n] = lx[n] = x; py[n] = ly[n] = y; vx[n] = ux; vy[n] = uy; age[n] = 0; foam[n] = fo; over[n] = -1; n++;
   }
   function spray(x, y, ux, uy, life, size) {
     if (ns >= MAXS || quality < 0.8) return;
@@ -330,6 +331,7 @@
   function step(h, sy) {
     var i, j, k, fd = Math.exp(-h / 0.3);
     for (i = 0; i < n; i++) {
+      lx[i] = px[i]; ly[i] = py[i];
       vy[i] += G * h; var f = 1 - DRAG * h; vx[i] *= f; vy[i] *= f;
       ox[i] = px[i]; oy[i] = py[i];
       px[i] += vx[i] * h; py[i] += vy[i] * h; age[i] += h; foam[i] *= fd;
@@ -390,7 +392,7 @@
     // gone: off the foot of the window, off its sides, far above it, or old
     for (i = n - 1; i >= 0; i--) {
       if (py[i] > sy + VH + 130 || py[i] < sy - 500 || px[i] < -70 || px[i] > W + 70 || age[i] > LIFE) {
-        n--; px[i] = px[n]; py[i] = py[n]; ox[i] = ox[n]; oy[i] = oy[n]; vx[i] = vx[n]; vy[i] = vy[n]; age[i] = age[n]; foam[i] = foam[n]; over[i] = over[n];
+        n--; px[i] = px[n]; py[i] = py[n]; ox[i] = ox[n]; oy[i] = oy[n]; lx[i] = lx[n]; ly[i] = ly[n]; vx[i] = vx[n]; vy[i] = vy[n]; age[i] = age[n]; foam[i] = foam[n]; over[i] = over[n];
       }
     }
     for (i = ns - 1; i >= 0; i--) {
@@ -539,17 +541,17 @@
     if (!shown) { shown = true; cv.style.display = 'block'; }
     sy = clamp(sy, 0, Math.max(0, DH - VH));         // the canvas lies in the page, where the window is (so it scrolls with the page between frames)
     cv.style.transform = 'translate3d(0,' + sy + 'px,0)';
-    var i, o = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, y;
+    var i, o = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, x, y, back = (1 - part) * STEP;   // (part: how far the time is between the last two steps)
     for (i = 0; i < n; i++) {
       var a = age[i], s = a < 0.1 ? 0.4 + 6 * a : a > LIFE - 1.6 ? Math.max(0, (LIFE - a) / 1.6) : 1;
-      y = py[i] - sy;
-      verts[o] = px[i]; verts[o + 1] = y; verts[o + 2] = 1; verts[o + 3] = s; verts[o + 4] = vx[i]; verts[o + 5] = vy[i]; verts[o + 6] = foam[i]; o += FPV;
-      if (px[i] < x0) x0 = px[i]; if (px[i] > x1) x1 = px[i]; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      x = lx[i] + (px[i] - lx[i]) * part; y = ly[i] + (py[i] - ly[i]) * part - sy;
+      verts[o] = x; verts[o + 1] = y; verts[o + 2] = 1; verts[o + 3] = s; verts[o + 4] = vx[i]; verts[o + 5] = vy[i]; verts[o + 6] = foam[i]; o += FPV;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
     for (i = 0; i < ns; i++) {
-      y = sy_[i] - sy;
-      verts[o] = sx[i]; verts[o + 1] = y; verts[o + 2] = ssz[i]; verts[o + 3] = Math.min(1, (slife[i] - sage[i]) / 0.18) * 1.5; verts[o + 4] = svx[i] * 0.5; verts[o + 5] = svy[i] * 0.5; verts[o + 6] = 0.35; o += FPV;
-      if (sx[i] < x0) x0 = sx[i]; if (sx[i] > x1) x1 = sx[i]; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      x = sx[i] - svx[i] * back; y = sy_[i] - svy[i] * back - sy;
+      verts[o] = x; verts[o + 1] = y; verts[o + 2] = ssz[i]; verts[o + 3] = Math.min(1, (slife[i] - sage[i]) / 0.18) * 1.5; verts[o + 4] = svx[i] * 0.5; verts[o + 5] = svy[i] * 0.5; verts[o + 6] = 0.35; o += FPV;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
     // only the part of the window that has water in it is drawn
     var pad = RS * 2.8 + 16, bx = clamp(x0 - pad, 0, W), by = clamp(y0 - pad, 0, VH), bw = clamp(x1 + pad, 0, W) - bx, bh = clamp(y1 + pad, 0, VH) - by;
@@ -586,7 +588,7 @@
   }
 
   /* ── the clock: only while the cork is working loose, the pool is running out or water is still on the page ── */
-  var raf = 0, last = 0, acc = 0, clock = 0, ripT = 0, slow = 0;
+  var raf = 0, last = 0, acc = 0, part = 1, clock = 0, ripT = 0, slow = 0;
   function begin() {                                 // the cork has been seen: it works loose
     if (state !== 'full' || !Water.ready || !spout || !makeCanvas()) return false;   // (Water.ready: the pool itself is being drawn)
     measure();
@@ -627,6 +629,7 @@
       acc += dt; var steps = 0;
       while (acc >= STEP && steps < 4) { step(STEP, sy); acc -= STEP; steps++; }
       if (steps === 4) acc = 0;
+      part = steps === 4 ? 1 : acc / STEP;           // the screen refreshes more often (or at another beat) than the water steps: it is drawn where it is now, between two steps
       placeCork();
     }
     draw(sy, clock);

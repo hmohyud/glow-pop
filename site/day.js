@@ -18,7 +18,7 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   var pinned = false, travel = 0, raf = 0, shown = -1;
   var stops = [], said = '', HOURS = [8, 13, 19, 22];   // where each postcard sits mid-window (scroll progress); the clock's last text; each postcard's hour
-  var sky = sec.querySelector('.day__sky'), hud = sec.querySelector('.day__hud');
+  var sky = sec.querySelector('.day__sky'), dot = sec.querySelector('.day__dot');
 
   var cards = track.querySelectorAll('.pc');
   function layout() {
@@ -35,7 +35,7 @@
     }
     if (want !== pinned) {
       pinned = want; sec.classList.toggle('is-pinned', pinned);
-      if (!pinned) { track.style.transform = ''; sec.style.removeProperty('--travel'); if (sky) sky.style.removeProperty('--p'); if (hud) hud.style.removeProperty('--p'); shown = -1; said = ''; if (clock) clock.textContent = '08:00'; }
+      if (!pinned) { track.style.transform = ''; sec.style.removeProperty('--travel'); if (sky) sky.style.removeProperty('--p'); if (dot) dot.style.removeProperty('--p'); shown = -1; said = ''; if (clock) clock.textContent = '08:00'; }
     }
     if (pinned) {
       travel = Math.max(0, track.offsetWidth - doc.documentElement.clientWidth);
@@ -70,7 +70,7 @@
     shown = p;
     track.style.transform = 'translate3d(' + (-p * travel).toFixed(1) + 'px,0,0)';
     if (sky) sky.style.setProperty('--p', p.toFixed(4));   // the sky keeps its own even pace
-    var d = dayAt(p); if (hud) hud.style.setProperty('--p', d.toFixed(4));   // the clock bar follows the postcards
+    var d = dayAt(p); if (dot) dot.style.setProperty('--p', d.toFixed(4));   // the clock's dot follows the postcards
     if (clock) {   // 08:00, 13:00, 19:00 and 22:00 with each postcard mid-window, in five-minute steps
       var x = d * (HOURS.length - 1), k = Math.min(HOURS.length - 2, Math.floor(x)), hr = HOURS[k] + (HOURS[k + 1] - HOURS[k]) * (x - k);
       var m = Math.round(hr * 12) * 5, h = Math.floor(m / 60), mm = m % 60, t = (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm;

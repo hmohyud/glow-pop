@@ -22,6 +22,34 @@
     if (s !== 'summer') h.classList.add('season-pending');
     if (!window.matchMedia || !matchMedia('(prefers-reduced-motion: reduce)').matches) h.classList.add('motion');
     setTimeout(function () { if (!h.classList.contains('app-ready')) h.classList.remove('motion'); }, 2500);
+    // Back to where the reader was, past the landing (a reload: a phone does one by itself to a tab it had put away). The
+    // browser aims for that place by estimated heights, so every section is laid out at once instead of resting (.cv-wake:
+    // style.css, 20½), and it goes there at once instead of gliding (.is-back). app.js keeps the place (mp-at), sets it
+    // exactly, and lets the sections rest again when all is in.
+    var o = /[?&]open=(\w+)/.exec(location.search), been = null, how = '', at = 1e9;   // (at: with storage blocked nobody knows; the browser is then left to it)
+    try { how = performance.getEntriesByType('navigation')[0].type; } catch (e) {}
+    try { been = sessionStorage.getItem('mp-open'); at = parseFloat(sessionStorage.getItem('mp-at')); } catch (e) {}
+    var again = window.MP_AGAIN = how === 'reload' || how === 'back_forward', deep = again && (!o || o[1] === '0') && at > innerHeight / 2;
+    if (deep && at < 1e9) h.classList.add('cv-wake', 'is-back');
+    // The opening (site/opening.css): the landing's awning hangs closed until everything behind it is ready. Once a visit
+    // (a reload plays it again), not on the way to a section, and never closed for long: on a slow line, where the scripts
+    // are still on their way after 3 s, it goes up without them, and after 5 s whatever happens. Not in a high contrast mode,
+    // which would leave out the cloth and hang the sign over the words.
+    if (s === 'summer' && h.classList.contains('motion') && !(window.matchMedia && matchMedia('(forced-colors: active)').matches) && (o ? o[1] !== '0' : location.hash.length < 2 && !deep && how !== 'back_forward' && (!been || how === 'reload'))) {
+      h.classList.add('is-shut', 'has-opening');
+      // (it begins at the top: on a reload the browser looks for the awning where it was, and a phone went down to where it hangs)
+      var restore = function (x) { try { history.scrollRestoration = x; } catch (e) {} }; restore('manual');
+      if (o && o[1] === 'hold') h.classList.add('is-held');
+      var up = window.MP_OPEN = function () {   // (rolled up by site/opening.js when all is ready; the pop drops in at 'mp:open', app.js)
+        if (!h.classList.contains('is-shut') || h.classList.contains('is-held')) return;
+        if (!h.classList.contains('is-behind')) { h.classList.add('is-behind'); setTimeout(up, 150); return; }   // (first what hangs behind it is painted)
+        h.classList.add('is-opening'); h.classList.remove('is-shut');
+        setTimeout(function () { window.MP_OPENED = true; window.dispatchEvent(new Event('mp:open')); }, 420);
+        setTimeout(function () { h.classList.remove('is-opening', 'is-behind'); restore('auto'); }, 1250);
+        try { sessionStorage.setItem('mp-open', '1'); } catch (e) {}
+      };
+      setTimeout(function () { if (!h.classList.contains('app-ready')) up(); }, 3000); setTimeout(up, 5000);
+    }
     setTimeout(function () { h.classList.remove('season-pending'); }, 8000);
   })(document.documentElement);
 </script>
@@ -43,11 +71,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- the 3D pop's library, asked for at once (the same address as in site/candy3d.js) -->
+<link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.min.js" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Jost:ital,wght@0,300..700;1,400..500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site/style.css">
 <link rel="stylesheet" href="site/rider.css">
 <link rel="stylesheet" href="site/day.css">
 <link rel="stylesheet" href="site/spill.css">
+<link rel="stylesheet" href="site/pieces.css">
+<link rel="stylesheet" href="site/opening.css">
 <!-- the four seasons, each scoped to html[data-season="…"] (only the current one applies) -->
 <link rel="stylesheet" href="site/seasons/summer.css">
 <link rel="stylesheet" href="site/seasons/autumn.css">
@@ -147,7 +179,10 @@
 
   <!-- ═══════════ 2 · HERO: the copy lies on open water, over the pool's sunlit shallows (its two lines follow the season) ═══════════ -->
   <section class="hero is-window" id="top" data-water="pool" data-warm="0" aria-labelledby="hero-title">
-    <div class="awning awning--hero" aria-hidden="true"><span class="awning__band"></span></div>
+    <div class="hero__rise" aria-hidden="true">
+      <div class="awning awning--hero"><span class="awning__cloth"></span><span class="awning__band"></span></div>
+      <div class="hero__sign"><i></i></div>
+    </div>
 
     <div class="hero__inner">
       <div class="hero__copy" data-shelf>
@@ -510,6 +545,11 @@
   <section class="compare section theme-pin" id="compare" aria-labelledby="compare-title">
     <div class="wrap compare__grid">
       <header class="compare__head">
+        <!-- a one-off piece (site/pieces.css): a sun hat, made for this title -->
+        <picture class="piece piece--hat" data-reveal aria-hidden="true">
+          <source media="(min-width: 1024px)" srcset="site/assets/pieces/hat-wide.webp" width="1150" height="584">
+          <img src="site/assets/pieces/hat-phone.webp" width="480" height="654" loading="lazy" decoding="async" alt="">
+        </picture>
         <p class="eyebrow" data-reveal>Why Model Pops</p>
         <h2 class="display" id="compare-title" data-reveal>Not just candy. <em>A beauty routine.</em></h2>
         <p class="lede" data-reveal>Most supplements are a chore. We took a sweeter approach: four actives in a strawberry lollipop you’ll look forward&nbsp;to.</p>
@@ -549,6 +589,11 @@
     </header>
 
     <div class="wrap menu__layout">
+      <!-- a one-off piece (site/pieces.css): a parasol, made for the menu -->
+      <picture class="piece piece--parasol" data-reveal aria-hidden="true">
+        <source media="(min-width: 560px)" srcset="site/assets/pieces/parasol-wide.webp" width="1098" height="1230">
+        <img src="site/assets/pieces/parasol-phone.webp" width="480" height="1050" loading="lazy" decoding="async" alt="">
+      </picture>
       <form class="menucard" id="orderForm" novalidate data-reveal>
         <div class="awning awning--menu" aria-hidden="true"><span class="awning__band"></span></div>
         <div class="menucard__body">
@@ -611,6 +656,11 @@
 
   <!-- ═══════════ 11 · FAQ ═══════════ -->
   <section class="faq section theme-pin" id="faq" aria-labelledby="faq-title">
+    <!-- a one-off piece (site/pieces.css): a deck chair, made for this title -->
+    <picture class="piece piece--chair" data-reveal aria-hidden="true">
+      <source media="(min-width: 1024px)" srcset="site/assets/pieces/chair-wide.webp" width="1500" height="1081">
+      <img src="site/assets/pieces/chair-phone.webp" width="720" height="852" loading="lazy" decoding="async" alt="">
+    </picture>
     <div class="wrap faq__grid">
       <header class="faq__head">
         <p class="eyebrow" data-reveal><i data-lucide="concierge-bell" aria-hidden="true"></i>Ask the concierge</p>
@@ -656,6 +706,17 @@
 
   <!-- ═══════════ 12 · FINAL CTA: the same pool, now at golden hour ═══════════ -->
   <section class="glow glow--spread theme-pin" id="glow" aria-labelledby="glow-title">
+    <!-- one-off pieces (site/pieces.css): a cabana curtain, drawn back for the last word, and the pool behind it -->
+    <picture class="piece piece--pool" data-reveal aria-hidden="true">
+      <source media="(min-width: 1280px)" srcset="site/assets/pieces/pool-wide.webp" width="2200" height="920">
+      <source media="(min-width: 700px)" srcset="site/assets/pieces/pool-mid.webp" width="1120" height="400">
+      <img src="site/assets/pieces/pool-phone.webp" width="690" height="474" loading="lazy" decoding="async" alt="">
+    </picture>
+    <picture class="piece piece--curtain" data-reveal aria-hidden="true">
+      <source media="(min-width: 1440px), (min-width: 1360px) and (max-height: 780px)" srcset="site/assets/pieces/curtain-wide.webp" width="1120" height="2300">
+      <source media="(min-width: 800px)" srcset="site/assets/pieces/curtain-mid.webp" width="840" height="1960">
+      <img src="site/assets/pieces/curtain-phone.webp" width="558" height="2700" loading="lazy" decoding="async" alt="">
+    </picture>
     <div class="glow__inner">
       <figure class="glow__photo">
         <img src="site/assets/club/robe.webp" width="738" height="1309" loading="lazy" decoding="async" alt="A woman in a pink satin robe, laughing with her eyes closed, holds up a pink Model Pops lollipop on its red stick.">
@@ -723,6 +784,8 @@
 <script src="site/seasons/spring.js" defer></script>
 <script src="site/candy3d.js" defer></script>
 <script src="site/app.js" defer></script>
+<script src="site/opening.js" defer></script>
+<script src="site/warm.js" defer></script>
 <script src="site/rider.js" defer></script>
 <script src="site/day.js" defer></script>
 <script src="site/spill.js" defer></script>

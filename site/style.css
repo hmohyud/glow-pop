@@ -487,11 +487,11 @@ html.has-water .hero__ctas .btn--ghost:hover { box-shadow: inset 0 0 0 1px var(-
 .hero__lede { font-size: var(--fs-lede); font-weight: 430; color: var(--ink-2); max-width: 40ch; line-height: 1.58; text-wrap: pretty; }
 .hero__ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; width: 100%; }
 .hero__ctas .btn { flex: 1 1 auto; padding-inline: 24px; letter-spacing: .14em; }
-/* the small frosted pill that carries the proof points */
+/* the small pale pill that carries the proof points (nothing here blurs the water behind it: a live blur over moving
+   water is work on every frame, and the pills are nearly solid anyway) */
 .proofs {
   display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 22px; padding: 12px 18px;
-  border-radius: 18px; background: rgba(255, 253, 248, .66);
-  -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2);
+  border-radius: 18px; background: rgba(255, 253, 248, .84);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .75), 0 10px 24px -16px rgba(3, 40, 70, .45);
 }
 .proofs li { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--ink-2); }
@@ -502,16 +502,17 @@ html.has-water .hero__ctas .btn--ghost:hover { box-shadow: inset 0 0 0 1px var(-
 .hero__float { position: absolute; inset: 0; will-change: transform; }
 html.js.motion .hero__float:not(.is-ready) { opacity: 0; }   /* the pop drops in once its 3D is ready */
 /* While the 3D pop is still arriving: soft rings on the water where it will drop in. They go as it lands. */
-.hero__loading { position: absolute; left: 51%; top: 27%; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .45s ease; }
+.hero__loading { position: absolute; left: 44%; top: 27%; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .45s ease; }
 html.js .hero__float:not(.is-ready) ~ .hero__loading { opacity: 1; }
 html.no-3d .hero__loading { display: none; }
 @media (max-width: 1023px) { .hero { background: linear-gradient(to top, #CBF1F6 0%, #B5E9F2 50%, #58C2E4 80%, #2B9CD0 100%); } }   /* one column: the pop, and the deep end, are above the copy */
 .hero__loading i { position: absolute; left: -84px; top: -84px; width: 168px; height: 168px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .9); box-shadow: 0 0 0 1px rgba(6, 58, 88, .1), inset 0 0 18px rgba(255, 255, 255, .35); opacity: 0; transform: scale(.16); }
-html.js .hero__float:not(.is-ready) ~ .hero__loading i { animation: pop-ring 2.4s cubic-bezier(.2, .6, .3, 1) infinite; }
+.hero__loading[hidden] { display: none; }
+html.js .hero__loading i { animation: pop-ring 2.4s cubic-bezier(.2, .6, .3, 1) infinite; }   /* (app.js places them where the pop will land, and hides them once they have faded) */
 .hero__loading i:nth-child(2) { animation-delay: .8s !important; }
 .hero__loading i:nth-child(3) { animation-delay: 1.6s !important; }
 @keyframes pop-ring { 0% { transform: scale(.16); opacity: 0; } 14% { opacity: .95; } 100% { transform: scale(1.5); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { html.js .hero__float:not(.is-ready) ~ .hero__loading i { animation: none; } html.js .hero__float:not(.is-ready) ~ .hero__loading i:first-child { opacity: .7; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { html.js .hero__loading i { animation: none; } html.js .hero__loading i:first-child { opacity: .7; transform: scale(1); } }
 .candy-mount { position: absolute; inset: 0; transition: transform .9s var(--ease-out), opacity .45s ease; }
 /* sideways drags spin the candy, vertical swipes scroll, two fingers zoom the page (the library sets pan-y inline) */
 .candy-mount canvas { touch-action: pan-y pinch-zoom !important; }
@@ -519,7 +520,7 @@ html.js .hero__float:not(.is-ready) ~ .hero__loading i { animation: pop-ring 2.4
 .hero__float.is-flat .candy-mount { opacity: 0; visibility: hidden; }
 .caption--hero {
   position: absolute; left: 0; top: 0; z-index: 4; color: var(--ink); padding: 8px 12px 8px 10px; border-radius: 2px;
-  background: rgba(255, 253, 248, .84); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  background: rgba(255, 253, 248, .93);
   box-shadow: 0 8px 20px -12px rgba(3, 40, 70, .6); white-space: nowrap;
   transform: translate(var(--cx, 12px), var(--cy, 70%));
 }
@@ -532,7 +533,7 @@ html:not(.app-ready) .caption--hero { left: auto; right: 8px; top: auto; bottom:
   position: absolute; left: 50%; bottom: 46px; z-index: 3; transform: translateX(-50%);
   display: none; align-items: center; gap: 8px; padding: 9px 16px; border-radius: var(--r-pill);
   font: 500 .7rem/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; white-space: nowrap;
-  color: #fff; background: rgba(5, 46, 76, .7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);   /* AA over the brightest water (sunlit shallows, white caustics) */
+  color: #fff; background: rgba(5, 46, 76, .74);   /* AA over the brightest water (sunlit shallows, white caustics) */
 }
 .hero__hint .lucide { width: 15px; height: 15px; }
 html.no-water .hero__hint, html.no-3d .hero__hint, html:not(.js) .hero__hint { display: none !important; }   /* (nothing to touch without the water, the 3D pop, or scripts) */
@@ -606,7 +607,7 @@ html.has-water .lolly-fallback.is-cast .lolly-fallback__cap { box-shadow: inset 
    sunburst in two tones of the season's sand; on it a ring of the awning's stripes around the club's name. The
    name (Beach Club, Snow Club) and the small engraved ornament (sun, snowflake) are the season's own, set where
    every other season word is. */
-.postcard__art { display: none; position: absolute; inset: 0; overflow: hidden; background: repeating-conic-gradient(from -5deg at 50% 52%, var(--sand) 0 5deg, color-mix(in srgb, var(--sand) 45%, var(--paper)) 5deg 10deg); }
+.postcard__art { display: none; position: absolute; inset: 0; overflow: hidden; background: repeating-conic-gradient(from -5deg at 50% 52%, rgba(255, 254, 251, 0) 0 5deg, rgba(255, 254, 251, .55) 5deg 10deg) var(--sand); }   /* (paper over the sand, not color-mix(): Firefox loses the rays with a mixed colour in a hard-edged gradient) */
 .postcard__art::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(closest-side at 50% 52%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 92%); }
 .postcard--club .postcard__art { display: grid; place-items: center; }
 .postcard--club .postcard__photo::after { display: none; }
@@ -615,10 +616,10 @@ html.has-water .lolly-fallback.is-cast .lolly-fallback__cap { box-shadow: inset 
 .emblem__disc { position: absolute; inset: 6.5%; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1.5px var(--accent-deep), inset 0 0 0 6px var(--paper), inset 0 0 0 7px var(--line-2); display: grid; place-content: center; text-align: center; }
 /* When the pop rides in (rider.js sets --arrive, 0 to 1, on .emblem), the emblem becomes a stamp around it: the
    words in the middle give way and the club's name runs round the ring instead. */
-.emblem__words { display: grid; justify-items: center; gap: .62em; opacity: calc(1 - var(--arrive, 0) * 2); transition: opacity .25s linear; }
-.emblem__round { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: calc(var(--arrive, 0) * 2.2 - 1.2); transition: opacity .25s linear; }
+.emblem__words { display: grid; justify-items: center; gap: .62em; opacity: calc(1 - var(--arrive, 0) * 2); }
+.emblem__round { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: calc(var(--arrive, 0) * 2.2 - 1.2); }
+.emblem.is-arriving :is(.emblem__words, .emblem__round) { will-change: opacity; }   /* (layers of their own only while they change: rider.js) */
 .emblem__round text { font: 500 8.6px var(--sans); fill: var(--ink); }
-.emblem.is-snap .emblem__words, .emblem.is-snap .emblem__round { transition: none; }   /* (the pop is simply there: no fade under it) */
 .emblem__orn { width: 1.9em; height: 1.9em; color: var(--amber); }
 .emblem__brand { font: 500 .66em/1 var(--sans); letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: var(--ink-2); }
 .emblem__club { font: italic 400 2.5em/1 var(--serif); letter-spacing: -.01em; color: var(--accent-display); white-space: nowrap; }
@@ -632,7 +633,10 @@ html.has-water .lolly-fallback.is-cast .lolly-fallback__cap { box-shadow: inset 
 .postcard__caption em { font: italic 400 1.18rem/1.2 var(--serif); color: var(--ink); }
 .postcard__caption > span { font: 500 var(--fs-cap)/1.2 var(--sans); letter-spacing: var(--track-cap); text-transform: uppercase; color: var(--ink-2); }
 .postmark { position: absolute; width: clamp(150px, 15vw, 210px); height: auto; aspect-ratio: 260 / 160; max-width: none; color: var(--berry); opacity: .72; mix-blend-mode: multiply; transform: rotate(-9deg); pointer-events: none; }
-.postcard--club { margin-inline: var(--gutter); }
+/* (a plain shadow in place of the filter: with moving parts in it, the filter would be worked out again on every frame;
+   the tint behind the card is that shadow seen through its perforations) */
+.postcard--club { margin-inline: var(--gutter); filter: none; isolation: isolate;
+  background: linear-gradient(to bottom, rgba(74, 13, 46, .06), rgba(74, 13, 46, .138) 60px, rgba(74, 13, 46, .138) calc(100% - 50px), rgba(74, 13, 46, .19)); box-shadow: 0 26px 60px rgba(74, 13, 46, .2), 0 2px 4px rgba(74, 13, 46, .08); }
 .postcard--club .postmark { right: -10px; top: -44px; }
 
 /* ───────────── 11 · THE CABANAS ───────────── */
@@ -651,9 +655,9 @@ html.has-water .lolly-fallback.is-cast .lolly-fallback__cap { box-shadow: inset 
     radial-gradient(120% 60% at 50% 0, rgba(255, 255, 255, .5), transparent 60%),
     linear-gradient(to bottom, var(--sand-hi), var(--sand) 26%, var(--sand-lo) 100%);
 }
-.beach__sand::after { /* fine sand grain */
+.beach__sand::after { /* fine sand grain (its filter works in the page's own colours: one conversion, and so one slow first drawing, less) */
   content: ''; position: absolute; inset: 0; opacity: .32; mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .28 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .767 0 0 0 0 .68 0 0 0 0 .566 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .beach__foam { position: absolute; left: 0; right: 0; top: -7px; height: 14px;
   background: radial-gradient(14px 6px at 50% 50%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 70%) 0 0 / 28px 14px repeat-x;
@@ -1043,8 +1047,12 @@ html:not(.js) .amenity__turn { display: none; }
 }
 /* the label print: pink like the pack (deep enough for its white words: AA), the brand and its line on top, the
    facts panel in a white box, then the ingredients, the claims and the warning panel, as the label sets them */
-.labelcard { grid-area: pack; justify-self: center; width: min(400px, 100%); filter: drop-shadow(0 26px 30px rgba(74, 13, 46, .2)) drop-shadow(0 2px 2px rgba(74, 13, 46, .08)); }
+/* (its shadow lies in a plain box behind the card, like the club postcard's; it shows through the perforations) */
+.labelcard { grid-area: pack; justify-self: center; width: min(400px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); }
+.labelcard::before { content: ''; grid-area: 1 / 1; background: linear-gradient(to bottom, rgba(74, 13, 46, .06), rgba(74, 13, 46, .138) 60px, rgba(74, 13, 46, .138) calc(100% - 50px), rgba(74, 13, 46, .19)); box-shadow: 0 26px 60px rgba(74, 13, 46, .2), 0 2px 4px rgba(74, 13, 46, .08); }
+.labelcard > figcaption { grid-area: 2 / 1; }
 .labelcard__card {
+  grid-area: 1 / 1; position: relative;
   --r: 2.5px;
   display: grid; justify-items: center; text-align: center; padding: clamp(24px, 2.6vw, 32px) clamp(14px, 1.8vw, 22px) clamp(16px, 1.8vw, 20px);
   background: var(--label-pink); color: #fff;
@@ -1352,7 +1360,7 @@ html.has-water .glow--spread .glow__ctas .btn { box-shadow: 0 1px 0 rgba(255, 25
   position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 44;
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 15px 0 12px; border-radius: var(--r-pill);
   font: 500 .68rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; text-decoration: none; white-space: nowrap; color: var(--ink);
-  background: color-mix(in srgb, var(--paper) 90%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--paper) 95%, transparent);
   box-shadow: 0 0 0 1px var(--line), 0 10px 24px -16px rgba(3, 40, 70, .5);
   transition: opacity .3s ease, transform .45s var(--ease-out), box-shadow var(--d-fast);
 }
@@ -1370,7 +1378,7 @@ html:not(.js) .archive-btn { position: relative; z-index: 2; display: flex; widt
   position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 44;
   display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 3px 3px 3px 10px; border-radius: var(--r-pill);
   font: 500 .68rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; color: var(--ink);
-  background: color-mix(in srgb, var(--paper) 90%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--paper) 95%, transparent);
   box-shadow: 0 0 0 1px var(--line), 0 10px 24px -16px rgba(3, 40, 70, .5);
   transition: opacity .3s ease, transform .45s var(--ease-out);
 }
@@ -1413,9 +1421,11 @@ html:not(.js) .pop-switch { display: none; }
 #club, #cabanas, #amenities, #sugar, #compare, #menu, #faq, .foot { contain-intrinsic-height: auto 900px; }
 html:not(.cv-wake) :is(#club, #cabanas, #amenities, #sugar, #compare, #menu, #faq, .foot):not(.cv-learn) { content-visibility: auto; }
 #cabanas { overflow-clip-margin: 48px; }
+html.is-back { scroll-behavior: auto; }   /* (a reload far down the page: straight to the place, index.html) */
 
 /* ───────────── 21 · Reveal (only once JS has confirmed it can run them) ───────────── */
-html.motion [data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity 1s var(--ease-out), transform 1.1s var(--ease-out); transition-delay: var(--rd, 0s); }
+/* (short, and begun as a block reaches the window's edge: what the reader scrolls to is there when they get to it) */
+html.motion [data-reveal] { opacity: 0; transform: translateY(12px); transition: opacity .45s var(--ease-out), transform .55s var(--ease-out); transition-delay: var(--rd, 0s); }
 html.motion [data-reveal].is-in { opacity: 1; transform: none; }
 @media print { html.motion [data-reveal] { opacity: 1 !important; transform: none !important; } }   /* (what was never scrolled into view still prints) */
 html.motion .hero__copy > * { animation: rise 1.1s var(--ease-out) both; }
@@ -1558,14 +1568,6 @@ html.motion .awning--hero .awning__band { animation: drop 1.2s var(--ease-back) 
   .hero__title { margin: 14px 0 16px; }
   .hero__ctas { margin-top: 22px; }
   .proofs { margin-top: 18px; }
-}
-
-/* touch screens: lighter blurs over the live water (cheaper to composite every frame) */
-@media (pointer: coarse) {
-  .proofs { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 253, 248, .86); }
-  .caption--hero, .hero__hint { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .caption--hero { background: rgba(255, 253, 248, .94); }
-  .hero__hint { background: rgba(5, 46, 76, .7); }
 }
 
 /* ═══════════ REDUCED MOTION: everything still visible, nothing travels ═══════════ */

@@ -14,8 +14,9 @@
      a few hundredths of a second), which takes the steps out of a mouse wheel.
    · Leaving the pool is seamless: the same bob and the same water shadow as the hero's, both easing away as it
      goes; over the page it has a soft shadow down-right (the one sun, upper left) instead.
-   · While it is still wholly over the water it can be touched as in the hero (a tap for a bite, a drag to turn it,
-     the water rippling under the pointer); the pool's hint and the pop's caption fade as it leaves.
+   · It can be touched all the way (a tap for a bite, a drag to turn it): its own shape takes the pointer, not the large
+     box it is drawn in, so the words and buttons beside it stay free. Over the pool the water ripples under the
+     pointer, as in the hero. The pool's hint and the pop's caption fade as it leaves.
    · The product is the product: this file only moves it and scales it (uniformly, never above its own size).
    · No stop (a phone or tablet, another product, no 3D) or reduced motion: nothing happens, the
      pop stays in the pool and the emblem keeps its words.
@@ -46,8 +47,21 @@
   layer.className = 'rider'; layer.setAttribute('aria-hidden', 'true');
   box.className = 'rider__box';
   layer.appendChild(box); doc.body.appendChild(layer);
-  // (the box is outside .hero: hand its pointer moves and presses to the pool, so the water still ripples under the pop's box)
-  ['pointermove', 'pointerdown'].forEach(function (type) { box.addEventListener(type, function (e) { heroSec.dispatchEvent(new PointerEvent(type, { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, pointerType: e.pointerType, bubbles: false })); }, { passive: true }); });
+  // (the box is outside .hero: over the pool, hand its pointer moves and presses to it, so the water still ripples under the pop)
+  ['pointermove', 'pointerdown'].forEach(function (type) { box.addEventListener(type, function (e) { if (overPool) heroSec.dispatchEvent(new PointerEvent(type, { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, pointerType: e.pointerType, bubbles: false })); }, { passive: true }); });
+
+  // what takes the pointer: two unseen pieces that follow the drawn ball and stick (drawn(), below). A press on them is
+  // handed to the canvas, which then keeps the pointer until it is let go
+  var ball = doc.createElement('i'), stick = doc.createElement('i');
+  ball.className = 'rider__hit rider__hit--ball'; stick.className = 'rider__hit';
+  [stick, ball].forEach(function (el) {
+    box.appendChild(el);
+    el.addEventListener('mousedown', function (e) { e.preventDefault(); });   // (or Safari marks the page's words as it is dragged)
+    el.addEventListener('pointerdown', function (e) {
+      var cv = mount.querySelector('canvas');
+      if (cv) cv.dispatchEvent(new PointerEvent('pointerdown', { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, button: e.button, buttons: e.buttons }));
+    });
+  });
 
   var api = null;                  // the hero's candy, once it is ready (window.__modelpops.heroCandy)
   var on = false, wasOn = false;   // is the stop there to glide to?
@@ -56,7 +70,8 @@
   var sy = 0, vh = 0, MW = 0, MH = 0, home = null, stop = null, poolEdge = 0, s0 = 0, s1 = 1;
   var dirty = true, frames = 0, measuredAt = -99, arrive = -1, held = false, shadowCss = '', sh = null;
   var X = 0, Y = 0, K = 1, LIFT = 0;   // what shows: its footprint's centre (page px), scale, lift
-  var touchable = false;           // wholly over the water: it takes the pointer, as in the hero
+  var overPool = false;            // out of the hero, but still wholly over its water
+  var va = null, vb = null, fitAt = -1e9, hand = '';   // (drawn)
   var leaveV = -1;                 // --leave on the hero (0 in the pool, 1 once it has set off): its hint and caption fade
   var HG = 0, opV = '';            // the hero's drop-in, if it is still landing when the pop sets off (carried over)
   var printing = false;
@@ -107,7 +122,6 @@
     u = on ? clamp((sy - s0) / (s1 - s0), 0, 1) : 0;
     if (on && !wasOn) {             // (a page opened part-way down, or the stop just appeared: it is simply there, and so is the stamp)
       us = u;
-      emblem.classList.add('is-snap'); setTimeout(function () { emblem.classList.remove('is-snap'); }, 60);
     }
     wasOn = on;
   }
@@ -116,13 +130,13 @@
   function leave() {                // out of the pool, into the sheet
     away = true; HERO.state.away = true;
     box.style.width = MW + 'px'; box.style.height = MH + 'px';
-    box.appendChild(mount); box.classList.add('is-on');
+    box.insertBefore(mount, box.firstChild); box.classList.add('is-on');
     if (api) api.resume();
   }
   function goHome(keep) {           // back in the pool: the hero as it always is (keep: this frame's water shadow stays)
     away = false;
     if (mount.parentNode !== heroFloat) heroFloat.insertBefore(mount, heroFloat.firstChild);
-    box.classList.remove('is-on', 'is-wet'); touchable = false; box.style.filter = ''; shadowCss = '';
+    box.classList.remove('is-on'); overPool = false; box.style.filter = ''; shadowCss = '';
     if (opV !== '') { opV = ''; box.style.opacity = ''; }
     HERO.state.away = false; HERO.state.sil = false;
     if (api) api.resume();
@@ -134,8 +148,8 @@
   }
   // the emblem turns into a stamp around the pop as it arrives (style.css reads --arrive, 0 to 1)
   function setArrive(v) {
-    v = Math.round(v * 50) / 50; if (v === arrive) return;
-    arrive = v; emblem.style.setProperty('--arrive', v);
+    v = Math.round(v * 200) / 200; if (v === arrive) return;
+    arrive = v; emblem.style.setProperty('--arrive', v); emblem.classList.toggle('is-arriving', v > 0 && v < 1);
   }
   // while it rests in the stop the stop is marked (.is-held): the archive pill (app.js) steps aside for it as for any picture
   function hold(v) {
@@ -175,9 +189,9 @@
 
     // its shadow: the water's while it is over the pool (the hero's own way), a soft one on the page after that
     var wet = clamp((poolEdge - (Y - 0.08 * f.h * kk)) / (0.4 * f.h * kk), 0, 1);
-    // wholly over the water it takes the pointer (a bite, a drag), and a bite's ripple starts under the ball
-    var touch = wet === 1; if (touch !== touchable) { touchable = touch; box.classList.toggle('is-wet', touch); }
-    if (touch && HERO.cast.lensN) HERO.state.head = [tx + HERO.cast.lens[0] * MW * kk, ty - sy + bob + HERO.cast.lens[1] * MH * kk];
+    // wholly over the water a bite's ripple starts under the ball; past the pool's edge a bite sends none
+    overPool = wet === 1;
+    HERO.state.head = overPool && HERO.cast.lensN ? [tx + HERO.cast.lens[0] * MW * kk, ty - sy + bob + HERO.cast.lens[1] * MH * kk] : null;
     var dry = Math.round((1 - wet) * 20) / 20, l = Math.round(LIFT * 20) / 20, css = '';
     if (dry > 0) {
       var Hf = f.h, d1 = (0.026 + 0.1 * l) * Hf, d2 = (0.085 + 0.16 * l) * Hf;
@@ -187,6 +201,26 @@
     if (css !== shadowCss) { shadowCss = css; box.style.filter = css; }
     HERO.state.sil = wet > 0;
     if (MP.water) { if (wet > 0) poolShadow(X - f.cx * k0, Y - f.cy * k0 - sy, k0, bob, wet); else if (MP.water.shadow === sh) MP.water.shadow = null; }
+  }
+  // ── its shape for the pointer (app.js calls this after every frame the pop has drawn) ──
+  // It leans as it turns, so ball and stick both swing to and fro: some ten times a second their places are read from the
+  // model itself, as it was just drawn. (mount px; each piece is 100 px square about its own middle: no layout, only a transform)
+  function drawn(a) {
+    if (!away) return;
+    var c = a.renderer.domElement.style.cursor; if (c !== hand) { hand = c; box.style.cursor = c; }   // (grab, grabbing)
+    var t = performance.now(); if (t - fitAt < 90) return;
+    fitAt = t;
+    var lean = a.root.children[0], spin = lean && lean.children[0], model = spin && spin.children[0], ud = model ? model.userData : {};
+    if (!ud.candy || !ud.stick) { ball.style.transform = stick.style.transform = ''; return; }
+    if (!va) { va = new a.THREE.Vector3(); vb = new a.THREE.Vector3(); }
+    var g = ud.candy.geometry.userData, S = ud.stick.geometry, cam = a.camera;
+    if (!S.boundingBox) S.computeBoundingBox();
+    ud.candy.localToWorld(va.set(0, 0, 0)); ud.candy.getWorldScale(vb);
+    var k = vb.y * MH / (2 * Math.tan(cam.fov * Math.PI / 360) * cam.position.distanceTo(va));   // px to a unit of the model
+    va.project(cam); ud.stick.localToWorld(vb.set(0, S.boundingBox.min.y, 0)).project(cam);
+    var x = (va.x + 1) / 2 * MW, y = (1 - va.y) / 2 * MH, dx = (vb.x + 1) / 2 * MW - x, dy = (1 - vb.y) / 2 * MH - y;
+    ball.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + (((g.outerRadius || g.radius) * k + 4) / 50).toFixed(3) + ')';
+    stick.style.transform = 'translate(' + (x + dx / 2).toFixed(1) + 'px,' + (y + dy / 2).toFixed(1) + 'px) rotate(' + Math.atan2(dy, dx).toFixed(3) + 'rad) scale(' + ((Math.hypot(dx, dy) + 8) / 100).toFixed(3) + ',' + ((S.boundingBox.max.x * k + 5) / 50).toFixed(3) + ')';
   }
   // the water's shadow of the pop: the same as the hero's (app.js heroWrite), from where it floats now (window px)
   function poolShadow(vx, vy, kk, bob, wet) {
@@ -242,7 +276,7 @@
       }
     };
   }
-  MP.plugRider({ read: safe(read), write: safe(write), busy: safe(busy) });
+  MP.plugRider({ read: safe(read), write: safe(write), busy: safe(busy), drawn: safe(drawn) });
   // QA: where it is, and the stop it knows
   MP.rider = {
     state: function () {

@@ -348,7 +348,9 @@
     }
     return s;
   })();
-  function fragSource(ripN) { return [
+  // `use`: the optional parts to build in ('SHELF', 'SNOW', …; Water.build). What a season or a page never shows is left
+  // out of the program altogether: it would cost nothing to draw, but a third of the time it takes to build.
+  function fragSource(ripN, use) { return (use || ['SHELF', 'SNOW', 'SHADE', 'STEAM', 'COOL']).map(function (d) { return '#define ' + d; }).concat([
     '#ifdef GL_FRAGMENT_PRECISION_HIGH',
     'precision highp float;',
     '#else',
@@ -471,11 +473,13 @@
     '  float depth = clamp(0.14 + 0.54 * vp.x + 0.18 * vp.y + (dn - 0.5) * 0.34, 0.0, 1.0) * (1.0 - beach);',
     /* the finale's sun shelf: a pale plaster beach entry under its headline, sloping gently into the deep water */
     '  float shelf = 0.0, sd = 1e4;',
+    '#ifdef SHELF',
     '  if (uShelf.z > 0.0) {',
     '    vec2 hb = uShelf.zw * 0.5; sd = sdBox(sp + refr * 0.3 - (uShelf.xy + hb), hb, 140.0);',
     '    sd += (vnoise(fp / 240.0 + 3.7) - 0.5) * 64.0;',
     '    shelf = 1.0 - smoothstep(-90.0, 70.0, sd);',
     '  }',
+    '#endif',
     '  vec3 shallow = mix(uShallow, vec3(0.46, 0.80, 0.80), warm * 0.55);',
     '  vec3 deep = mix(uDeep, vec3(0.04, 0.34, 0.47), warm * 0.72);',
     '  vec3 col = mix(shallow, deep, smoothstep(0.0, 1.0, depth));',
@@ -492,6 +496,7 @@
        its drifts are lit from the upper left (a height field sampled again toward the sun), a fine sparkle
        twinkles in it, and it casts a soft blue shadow down-right onto the water at its edge */
     '  float snow = 0.0;',
+    '#ifdef SNOW',
     '  if (uFx.z > 0.0 && uShelf.z > 0.0) {',
     '    vec2 hb = uShelf.zw * 0.5, sq = sp + vec2(0.0, uScroll);',
     '    float ss = sdBox(sp - (uShelf.xy + hb), hb, 140.0) + (vnoise(sq / 150.0 + 1.3) - 0.5) * 80.0 + (vnoise(sq / 40.0) - 0.5) * 12.0;',
@@ -510,6 +515,7 @@
     '      col = mix(col, sc, snow);',
     '    }',
     '  }',
+    '#endif',
     /* refracted floor tiles in the deep part (none on the plaster shelf) */
     '  vec2 tl = abs(fract(fp / 92.0) - 0.5); float grout = smoothstep(0.476, 0.5, max(tl.x, tl.y)) * (1.0 - max(shelf, beach));',
     '  col = mix(col, col * 1.06 + vec3(0.03, 0.05, 0.05), grout * 0.2);',
@@ -593,6 +599,7 @@
     '  }',
     /* a striped parasol's shade: sixteen panels (the white ones let more sun through than the pink),
        a scalloped valance edge, a soft penumbra; only a faint caustic shimmer reaches under it */
+    '#ifdef SHADE',
     '  if (uShade.z > 0.0) {',
     '    vec2 dv = (sp + refr * 0.22 - uShade.xy) / uShade.zw;',
     '    float ang = atan(dv.y, dv.x);',
@@ -604,6 +611,7 @@
     '    col += vec3(0.0, 0.01, 0.025) * s * (1.0 - panel);',
     '    lit *= 1.0 - s * 0.9;',
     '  }',
+    '#endif',
     /* caustics: crisp in the shallows, softer and dimmer with depth, golden late in the day */
     /* (in a few centimetres of water the swell's lenses never come to a focus: broad, faint and even there) */
     '  float patchy = mix(0.5 + 0.95 * vnoise(fp / 310.0 + vec2(t * 0.02, -t * 0.016)), 0.95, beach * 0.6);',
@@ -626,12 +634,14 @@
     '  float rl = dot(rg, vec2(-0.55, -0.83)) * 7.0 * (1.0 - snow);',
     '  col += vec3(0.95, 0.99, 1.0) * clamp(rl, 0.0, 0.24) - vec3(0.05, 0.03, 0.02) * clamp(-rl, 0.0, 0.4);',
     /* steam (water.steam): soft mist wisps drifting off a heated pool, thinner over the shelf and the copy */
+    '#ifdef STEAM',
     '  if (uFx.y > 0.0) {',
     '    vec2 q = pp * vec2(0.0026, 0.0038) + vec2(t * 0.016, t * 0.05);',
     '    float m = vnoise(q) * 0.55 + vnoise(q * 2.3 + vec2(3.7, 1.9) + vec2(-t * 0.02, t * 0.07)) * 0.3 + vnoise(q * 5.1 + 9.2) * 0.15;',
     '    float mist = smoothstep(0.46, 0.84, m) * uFx.y * 0.5 * (1.0 - max(shelf, beach) * 0.8) * (1.0 - snow);',
     '    col = mix(col, vec3(0.94, 0.97, 1.0), mist);',
     '  }',
+    '#endif',
     /* the one sun, out of frame at the upper left: its light lies across the whole pool, strongest toward it and
        fading toward the far corner, where the shadows fall (warm gold at golden hour, crisp in the cold) */
     '  if (uBeach.w > 0.0) {',
@@ -642,7 +652,9 @@
     /* golden hour warms the deep water and the light; the clear shallows keep their aqua (never mint, never cream) */
     '  col = mix(col, col * vec3(1.07, 0.97, 0.86) + vec3(0.035, 0.015, 0.0), warm * (0.5 - max(shelf * 0.2, beach * 0.36)));',
     /* cool (water.cool): a crisp cold light, the water a cleaner blue and the highlights a little bluer */
+    '#ifdef COOL',
     '  if (uFx.x > 0.0) col = mix(col, col * vec3(0.9, 0.985, 1.045) + vec3(0.0, 0.004, 0.018), uFx.x);',
+    '#endif',
     '  return col; }',
 
     'vec3 pal3(vec3 a, vec3 b, vec3 c, float d){ float k = smoothstep(0.0, 1.0, clamp(d * 2.0, 0.0, 1.0)); float j = smoothstep(0.0, 1.0, clamp(d * 2.0 - 1.0, 0.0, 1.0)); return mix(mix(a, b, k), c, j); }',
@@ -696,7 +708,9 @@
     '  if (uSea.z > 0.0 && sp.x >= uSea.x && sp.x <= uSea.x + uSea.z && sp.y >= uSea.y && sp.y <= uSea.y + uSea.w) {',
     '    col = sea(sp, uTime);',
     /* cool (water.cool): a paler, steel-blue winter sky and a colder sea */
+    '#ifdef COOL',
     '    if (uFx.x > 0.0) { float l = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, mix(col, vec3(l) * vec3(0.93, 1.0, 1.1), 0.35) * vec3(0.95, 0.99, 1.04) + vec3(0.0, 0.0, 0.01), uFx.x); }',
+    '#endif',
     /* a soft, sun-bleached haze behind headings set on the sky */
     '    if (uHaze.z > 0.0) { vec2 hb = uHaze.zw * 0.5; float hd = sdBox(sp - (uHaze.xy + hb), hb, 60.0);',
     '      col = mix(col, pal3(vec3(1.0, 0.995, 0.975), vec3(1.0, 0.995, 0.98), vec3(1.0, 0.95, 0.88), uWarm), (1.0 - smoothstep(-40.0, 120.0, hd)) * 0.84); }',
@@ -704,7 +718,7 @@
     '  col += (hash21(gl_FragCoord.xy + fract(uTime)) - 0.5) / 255.0;',
     '  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);',
     '}'
-  ].join('\n'); }
+  ]).join('\n'); }
 
   var noGL = false;   // no WebGL at all: skip the 3D candy too (straight to its CSS fallback, no library warnings)
   /* The water starts after the first paint (boot calls Water.start()) and sets itself up in short steps, so the
@@ -742,8 +756,11 @@
         markTried();
       }
       pcx = gl.getExtension('KHR_parallel_shader_compile');   // (asked again after a restore: extensions don't survive it)
-      var vs = compile(gl.VERTEX_SHADER, VERT), fs = compile(gl.FRAGMENT_SHADER, fragSource(RIP_MAX));
-      var p = prog = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
+      var use = []; windows.forEach(function (w) { if (w.shelf && !w.beach) use.push('SHELF'); if (w.shade) use.push('SHADE'); });
+      if (WFX.snow > 0) use.push('SHELF', 'SNOW'); if (WFX.steam > 0) use.push('STEAM'); if (WFX.cool > 0) use.push('COOL');
+      use = use.filter(function (d, i) { return use.indexOf(d) === i; });
+      var vs = compile(gl.VERTEX_SHADER, VERT), fs = compile(gl.FRAGMENT_SHADER, fragSource(RIP_MAX, use));
+      var p = prog = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p); gl.flush();
       phase = 'linking';
       var tLink = performance.now();
       // step 2: poll until it has linked (with the extension a poll never blocks; without it, the one check comes
@@ -1086,7 +1103,7 @@
 
     // draw phase
     api.render = function (st) {
-      if (phase !== 'ready' || !vis.any) return;
+      if (phase !== 'ready' || !vis.any) { api.easing = false; return; }
       // ease the water tint, the candy colour and the pool's warmth
       var k = reduce ? 1 : 1 - Math.exp(-clamp(st.dt, 0, 120) / 420), moving = false;
       for (var c = 0; c < 3; c++) {
@@ -1210,7 +1227,7 @@
     // 2 · accents cross-fade (registered custom properties), copy swaps, water re-tints, candy swaps
     applyAccent(p);
     var card = $('#cabanaCard');
-    if (card && !reduce) { card.classList.add('is-swapping'); setTimeout(function () { bindCopy(p); card.classList.remove('is-swapping'); }, 300); }
+    if (card && !reduce) { card.classList.add('is-swapping'); setTimeout(function () { bindCopy(p); card.classList.remove('is-swapping'); }, 170); }
     else bindCopy(p);
     if (Water) { Water.setTint(p.water); Water.setCandy(popColor(p), popGlow(p)); }
     paintPop(p);
@@ -1415,6 +1432,7 @@
   }
   function silWake(ms) { cast.until = Math.max(cast.until, performance.now() + (ms || 1400)); }
   function heroRendered(api) {
+    if (Rider && Rider.drawn) Rider.drawn(api);   // (out on the page: site/rider.js keeps its shape for the pointer in place)
     if (!Water || cast.flat || !(heroState.visible || heroState.sil)) return;
     // a GPU copies this in ~0.05 ms; a software-GL fallback must first finish the candy frame, so the copy
     // rate adapts: never more than ~1/10 of the time (touch screens: at most ~30 copies a second anyway)
@@ -1632,7 +1650,7 @@
     if (!layers.length) return null;
     var cv = doc.createElement('canvas');
     cv.className = 'decor'; cv.setAttribute('aria-hidden', 'true');
-    var awn = $('.awning--hero', hero);
+    var awn = $('.hero__rise', hero);   // (the awning's own box)
     hero.insertBefore(cv, awn ? awn.nextSibling : hero.firstChild);
     var g = cv.getContext('2d');
     if (!g) { cv.remove(); return null; }
@@ -2040,8 +2058,8 @@
       '<radialGradient id="' + id + 'c" cx=".36" cy=".3" r=".78">' + stop(0, 'rgba(255,255,255,.95)') + stop(0.16, 'var(--still-hi)') + stop(0.62, 'var(--still)') + stop(1, 'var(--still-lo)') + '</radialGradient>' +
       '<linearGradient id="' + id + 'k" x1="0" x2="0" y1="0" y2="1">' + stop(0, 'var(--still-hi)') + stop(0.3, 'var(--still-hi)') + stop(0.62, 'var(--still)') + stop(1, 'var(--still-lo)') + '</linearGradient>' +
       '<linearGradient id="' + id + 'n" x1="0" x2="1" y1="0" y2="0">' + stop(0, '#FFFFFF') + stop(0.55, '#F4F8FB') + stop(1, '#D9E4EE') + '</linearGradient>' +
-      '<filter id="' + id + 'b" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.8"/></filter>' +
-      '<filter id="' + id + 'h" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="1.1"/></filter>' +
+      '<filter id="' + id + 'b" x="-30%" y="-80%" width="160%" height="260%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.8"/></filter>' +
+      '<filter id="' + id + 'h" x="-20%" y="-60%" width="140%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.1"/></filter>' +
     '</defs>';
     var still;
     if (p.candy.kind === 'capsule') {
@@ -2525,9 +2543,15 @@
     var els = $$('[data-reveal]');
     if (!html.classList.contains('motion') || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('is-in'); }); return; }
     var io = new IntersectionObserver(function (entries) {
-      var batch = entries.filter(function (en) { return en.isIntersecting; });
-      batch.forEach(function (en, i) { en.target.style.setProperty('--rd', (i * 0.07).toFixed(2) + 's'); en.target.classList.add('is-in'); io.unobserve(en.target); });
-    }, { rootMargin: '0px 0px -9% 0px', threshold: 0 });
+      var i = 0;
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var el = en.target;
+        if (en.boundingClientRect.top < 0) el.style.transition = 'none';   // come upon from below, or landed past: it is simply there
+        else el.style.setProperty('--rd', (Math.min(i++, 3) * 0.035).toFixed(3) + 's');
+        el.classList.add('is-in'); io.unobserve(el);
+      });
+    }, { rootMargin: '0px 0px 6% 0px', threshold: 0 });
     els.forEach(function (e) { io.observe(e); });
   }
   var parallax = $$('.parallax').map(function (img) { return { img: img, frame: img.parentElement, r: null }; });
@@ -2576,7 +2600,7 @@
     var CONTENT = 'p,h1,h2,h3,h4,li,dl,dt,dd,a,button,input,select,textarea,label,img,svg,canvas,table,figure,form,iframe,video,' +
       '.btn,.menucard,.waitlist,.amenity__card,.compare__card,.cabana-card__inner,.sugar__notes,.faq__item,' +
       '.awning,.shopbar,.postcard,.labelcard,.cabana,.proofs,.caption,.nav,.announce,.band,.pc,.day__hud,' +
-      '.rider-dock.is-held';   // (the dock the riding pop rests in: site/rider.js; the pop itself lets clicks through)
+      '.rider__hit,.rider-dock.is-held';   // (the pop that rides the page: its own shape, and the dock it rests in: site/rider.js)
     var STOP = 'section,main,footer,header,body,html,.is-window';
     var hidden = false, timer = 0, queued = false;
     // where the pill rests: its box without its hide/show slide (a hidden pill sits 12 px lower, mid-transition anywhere)
@@ -2614,7 +2638,7 @@
       if (covers()) set(true); else if (settled) set(false);
     }
     function onMove() {
-      if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; check(false); }); }
+      if (!queued) { queued = true; setTimeout(function () { queued = false; check(false); }, 90); }   // (a few times a second is plenty: each look is some twenty hit tests)
       clearTimeout(timer); timer = setTimeout(function () { check(true); }, 260);
     }
     window.addEventListener('scroll', onMove, { passive: true });
@@ -2736,7 +2760,16 @@
   }
   window.addEventListener('load', function () { (doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve()).then(cvLearn); });
   var cvTimer = 0;
-  function cvRest() { clearTimeout(cvTimer); html.classList.remove('cv-wake'); }
+  function cvRest() { clearTimeout(cvTimer); html.classList.remove('cv-wake', 'is-back'); }
+  // where the reader is, kept as the page is left or put away, for a reload (index.html, "Back to where the reader was"):
+  // how far down, which section, and where that section stands in the window
+  function keepPlace() {
+    var all = $$('main > section, .foot'), n = 0, line = window.innerHeight * .4;
+    all.forEach(function (s, i) { if (s.getBoundingClientRect().top <= line) n = i; });
+    try { sessionStorage.setItem('mp-at', [Math.round(window.scrollY), n, Math.round(all[n].getBoundingClientRect().top)].join(' ')); } catch (e) {}
+  }
+  window.addEventListener('pagehide', keepPlace);
+  doc.addEventListener('visibilitychange', function () { if (doc.hidden) keepPlace(); });
   doc.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href^="#"]');
     if (!a || a.getAttribute('href').length < 2) return;
@@ -2776,11 +2809,16 @@
     // straight to the drawn stand-ins); three.js starts loading now, so nothing waits on that.
     if (Water && window.GloCandy && GloCandy.loadThree) GloCandy.loadThree().catch(function () {});
     if (Water) Water.onTried(mountCandies); else mountCandies();
+    placeRings(); window.addEventListener('resize', placeRings, { passive: true });
+    picturesAhead();
+    if (html.classList.contains('is-back')) cameBack(); else if (location.hash.length > 1 && !window.MP_AGAIN) landAtAddress();
     stills();
     alpsScene();
     window.addEventListener('resize', function () { silWake(); }, { passive: true });
     // the water's WebGL setup waits until the page (the season's headline included) has been painted once
-    if (Water) requestAnimationFrame(function () { setTimeout(Water.start, 0); });
+    // (and with the awning closed over the landing, site/opening.css, what hangs behind it is painted only after that:
+    // the pool's program takes longest to build, so it goes first)
+    requestAnimationFrame(function () { setTimeout(function () { if (Water) Water.start(); html.classList.add('is-seen'); }, 0); });
     kick();
     if (Archive) setTimeout(function () { Archive.check(true); }, 400);
     // QA / review hook
@@ -2805,6 +2843,52 @@
       }
     };
   }
+  // while the pop is on its way: soft rings on the water, just where its ball will land (the unit u: heroWrite)
+  function placeRings() {
+    var l = $('.hero__loading'), f = l && l.parentElement; if (!f || !f.clientWidth) return;
+    var u = Math.min(f.clientHeight / 6.48, f.clientWidth / 3.67);
+    l.style.left = (f.clientWidth / 2 - 0.36 * u).toFixed(1) + 'px'; l.style.top = (f.clientHeight / 2 - 1.46 * u).toFixed(1) + 'px';
+  }
+  // the large pictures further down are fetched and unpacked as their section comes near, not as it appears (they lie in
+  // sections the browser skips until they are almost on screen, where its own lazy loading starts too late)
+  function picturesAhead() {
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (en) {
+      en.forEach(function (e) {
+        if (!e.isIntersecting) return; io.unobserve(e.target);
+        $$('.piece img, .pack__img, .glow__photo img', e.target).forEach(function (im) { im.loading = 'eager'; if (im.decode) im.decode().catch(function () {}); });
+      });
+    }, { rootMargin: '250% 0px' });
+    $$('#menu, #faq, #glow').forEach(function (s) { io.observe(s); });
+  }
+  // a page opened at a section's address (…/#faq): the browser jumps by the estimated heights and lands short. (Not on a
+  // reload or on the way back to it: the address is left from a link used earlier, and the reader has gone elsewhere since)
+  function landAtAddress() {
+    var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {}   // (…/#50%off is no address of ours, and no error)
+    var el = id && doc.getElementById(id);
+    if (el) holdPlace(function () { el.scrollIntoView({ behavior: 'instant', block: 'start' }); });
+  }
+  // a reload far down the page: the same section, where it stood
+  function cameBack() {
+    var at = []; try { at = sessionStorage.getItem('mp-at').split(' '); } catch (e) {}
+    var el = $$('main > section, .foot')[+at[1]];
+    holdPlace(function () { var d = el ? el.getBoundingClientRect().top - at[2] : 0; if (Math.abs(d) > 1) window.scrollBy({ top: d, behavior: 'instant' }); });
+  }
+  // all sections are laid out, and the place is kept until the page has loaded, the fonts are in and all has settled (or
+  // the reader does anything; at most 6 s)
+  function holdPlace(go) {
+    var own = false, mine = function () { own = true; };
+    ['wheel', 'touchmove', 'keydown', 'pointerdown', 'click'].forEach(function (k) { window.addEventListener(k, mine, { passive: true, once: true }); });
+    var from = performance.now(), end = from + 6000, settled = false;
+    html.classList.add('cv-wake'); clearTimeout(cvTimer);
+    (function stay() {
+      if (!own) go();
+      if (!settled && (own || performance.now() > end || (doc.readyState === 'complete' && (!doc.fonts || doc.fonts.status === 'loaded')))) {
+        settled = true; end = Math.min(end, performance.now() + 1500); cvTimer = setTimeout(cvRest, 400);
+      }
+      if (!own && performance.now() < end) setTimeout(stay, 100);
+    })();
+  }
   function mountCandies() {
     mountCandy(heroMount, $('#heroFallback'), {
       zoom: 1,
@@ -2816,7 +2900,11 @@
       heroApi = api; candies.push(api);
       heroCandyTo(state.product, true); // the choice may have moved on, or be a kind only the stand-in can show
       silWake(2400);
-      heroState.drop0 = performance.now(); if (heroFloat) heroFloat.classList.add('is-ready'); kick();
+      var land = function () {
+        heroState.drop0 = performance.now(); if (heroFloat) heroFloat.classList.add('is-ready'); kick();
+        setTimeout(function () { var l = $('.hero__loading'); if (l) l.hidden = true; }, 700);   // (its rings have faded)
+      };
+      if (!window.MP_OPENED && (html.classList.contains('is-shut') || html.classList.contains('is-opening'))) window.addEventListener('mp:open', land, { once: true }); else land();   // (the awning still hangs over the pool: site/opening.js)
     }, function () { cast.fallback = true; kick(); });   // no 3D: the CSS stand-in casts the shadow instead
     mountCandy(cabMount, null, { zoom: 1, pointerTilt: false, interactive: false, quality: coarse ? 'low' : 'medium' }, function (api, p) {
       var c = candyOf(p);

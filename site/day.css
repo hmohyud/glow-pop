@@ -130,6 +130,16 @@
 /* the sun crosses on an arc and is gone by night; the moon comes up as it goes */
 .is-pinned .day__sun { left: calc(10% + var(--p, 0) * 86%); top: 26%; top: calc(87% - sin(var(--p, 0) * 225deg) * 69%); opacity: clamp(0, calc((.84 - var(--p, 0)) * 25), 1); }   /* up out of the sea, and back into it by 19:10 */
 .is-pinned .day__moon { opacity: clamp(0, calc((var(--p, 0) - .78) * 6), 1); translate: 0 calc((1 - clamp(0, (var(--p, 0) - .78) * 6, 1)) * 40px); }
+/* scrolling through the day only blends finished pictures: each hour's sky and sea keeps a layer of its own while the
+   section is on screen, and the sun and its glitter are moved by transform (the places are the same as the left and top
+   above, in units of the sky's own box), so nothing is painted or laid out again */
+.day.is-pinned.is-live :is(.day__layer, .day__stars, .sea__l, .day__moon) { will-change: opacity; }
+@supports (top: calc(sin(45deg) * 1cqh)) {
+  .is-pinned .day__sky { container-type: size; }
+  .is-pinned .day__sun { left: 10%; top: 87%; transform: translate3d(calc(var(--p, 0) * 86cqw), calc(sin(var(--p, 0) * 225deg) * -69cqh), 0); }
+  .is-pinned .sea__glit--sun { left: 10%; transform: translate3d(calc(var(--p, 0) * 86cqw), 0, 0); }
+  .day.is-pinned.is-live :is(.day__sun, .sea__glit--sun) { will-change: transform, opacity; }
+}
 
 .is-pinned .day__track {
   position: absolute; left: 0; top: var(--nav-h); bottom: 74px; display: flex; align-items: center; gap: clamp(36px, 5vw, 84px);
@@ -145,15 +155,17 @@
 .is-pinned .pc__front { min-height: min(46vh, 380px); }
 
 .is-pinned .day__hud {
-  position: absolute; z-index: 2; left: 50%; bottom: 18px; display: flex; align-items: center; gap: 18px; width: min(680px, calc(100% - 2 * max(var(--gutter), 296px))); padding: 10px 22px 10px 20px;   /* (clear of the demo's two pills in the lower corners on a narrow window) */
-  translate: -50% 0; border-radius: var(--r-pill); background: rgba(255, 253, 248, .86); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2);
+  position: absolute; z-index: 2; left: 50%; bottom: 18px; display: flex; align-items: center; gap: 18px; width: min(680px, calc(100% - 2 * max(var(--gutter), 308px))); min-width: min(31rem, calc(100% - 2 * var(--gutter))); padding: 10px 22px 10px 20px;   /* (clear of the demo's two pills in the lower corners where there is room for that, yet never narrower than its four labels need: on a window under about 1100 px the pop switch steps aside instead, as it does for anything it would cover) */
+  translate: -50% 0; border-radius: var(--r-pill); background: rgba(255, 253, 248, .94);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .7) inset, 0 12px 26px -16px rgba(74, 13, 46, .5); color: var(--ink);
 }
 .day__clock { flex: none; min-width: 5ch; font: 600 1rem/1 var(--sans); letter-spacing: .12em; font-variant-numeric: tabular-nums; color: var(--accent-deep); }
 .day__rail { position: relative; flex: 1; }
 .day__rail::before { content: ''; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: var(--line-2); }
-.day__dot { position: absolute; left: calc(var(--p, 0) * 100%); top: 0; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--accent-btn); box-shadow: 0 0 0 3px rgba(255, 253, 248, .9); }
-.day__ticks { display: flex; justify-content: space-between; margin: 0; padding: 14px 0 0; list-style: none; font: 500 .66rem/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
+/* (as wide as the rail, so its own width is what it slides by; the dot sits at its left end) */
+.day__dot { position: absolute; left: 0; top: 0; width: 100%; height: 9px; transform: translateX(calc(var(--p, 0) * 100%)); }
+.day__dot::before { content: ''; position: absolute; left: -4.5px; top: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-btn); box-shadow: 0 0 0 3px rgba(255, 253, 248, .9); }
+.day__ticks { display: flex; justify-content: space-between; gap: 14px; margin: 0; padding: 14px 0 0; list-style: none; font: 500 .66rem/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
 
 @media (forced-colors: active) { .pc { border: 1px solid CanvasText; } .pc__time { border: 1px solid CanvasText; } }
 @media print { .day__sky, .day__hud, .day__cue { display: none !important; } }
@@ -169,4 +181,4 @@
   .is-pinned .pc:nth-of-type(n) { rotate: none; translate: none; }
   .is-pinned .pc__front { min-height: 320px; }
 }
-@media (forced-colors: active) { .is-pinned .day__hud { border: 1px solid CanvasText; } .day__dot { forced-color-adjust: none; background: Highlight; box-shadow: none; } .day__rail::before { background: CanvasText; } }
+@media (forced-colors: active) { .is-pinned .day__hud { border: 1px solid CanvasText; } .day__dot::before { forced-color-adjust: none; background: Highlight; box-shadow: none; } .day__rail::before { background: CanvasText; } }

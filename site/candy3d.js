@@ -3303,7 +3303,7 @@
     function onDown(e) {
       if (ptr || (e.pointerType === 'mouse' && e.button !== 0)) return;
       var t = performance.now();
-      ptr = { id: e.pointerId, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, t0: t, lt: t, drag: false };
+      ptr = { id: e.pointerId, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, t0: t, lt: t, drag: false, r: canvas.getBoundingClientRect() };
       omega = 0;
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     }
@@ -3329,22 +3329,22 @@
       ptr = null;
       if (dragOn) canvas.style.cursor = cursorIdle;
       if (p.drag) { var idle = t - p.lt; if (idle > 60) omega *= Math.exp(-(idle - 60) / 90); return; }
-      if (t - p.t0 < TAP_MS && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < TAP_SLOP) tap(p.x0, p.y0);
+      if (t - p.t0 < TAP_MS && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < TAP_SLOP) tap(p.x0, p.y0, p.r);
     }
     function onCancel(e) {
       if (!ptr || e.pointerId !== ptr.id) return;
       ptr = null;
       if (dragOn) canvas.style.cursor = cursorIdle;
     }
-    function setRay(cx, cy) {
-      var r = canvas.getBoundingClientRect();
+    function setRay(cx, cy, r) {                 // r: where the canvas was when it was pressed (the page may be scrolling)
+      r = r || canvas.getBoundingClientRect();
       if (!r.width || !r.height) return false;
       ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
       return true;
     }
-    function tap(cx, cy) {
-      if (isBusy() || !setRay(cx, cy)) return;
+    function tap(cx, cy, r) {
+      if (isBusy() || !setRay(cx, cy, r)) return;
       var model = ctx.getModel();
       if (!model) return;
       if (gum) { var i = pickPiece(); if (i >= 0) jiggle(i, true); return; }
@@ -3805,7 +3805,7 @@
     var warmed = false;
     function warmOther() {
       if (!alive || warmed) return;
-      if (swapping || paused || !onScreen || document.hidden) { ric(warmOther, 4000); return; }
+      if (swapping || document.hidden) { setTimeout(function () { ric(warmOther, 4000); }, 1000); return; }   // (on screen or not: made ready before its section scrolls in)
       warmed = true;
       var todo = kinds.filter(function (k) { return k !== product.kind; });
       // the pop's other look, when the page may switch to it (opts.looks): its two materials, and its geometry + bake
@@ -3814,7 +3814,7 @@
       });
       (function next() {
         if (!alive || !todo.length) return;
-        if (swapping || paused || !onScreen || document.hidden) { ric(next, 2000); return; }
+        if (swapping || document.hidden) { setTimeout(function () { ric(next, 2000); }, 1000); return; }
         var k = todo.shift(), list;
         if (k.indexOf('look:') === 0) { var lk = k.slice(5), sl = mats.lolly[lk] || lollyMats(DEFAULT_COLOR.lollipop, lk, null); list = [sl.candy, sl.stick]; lollipopArrays(T, lk); }
         else if (k === 'lollipop') { var s = mats.lolly[product.look] || mats.lolly.classic || lollyMats(DEFAULT_COLOR.lollipop, 'classic', null); list = [s.candy, s.stick]; }

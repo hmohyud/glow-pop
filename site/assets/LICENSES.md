@@ -38,6 +38,10 @@ Sent by the client on 2026-12-19 as phone screenshots (kept in `_qa/client-2026-
 
 `collagen-boost.webp` is the client's own picture of the Collagen Boost wrapper beside an unwrapped pop (sent on 2026-12-19, and chosen by them that day as the packaging the site shows). Cut from a phone screenshot, so it is small (473 x 683): the original file should replace it. Shown beside the menu card.
 
+## The one-off pieces (site/assets/pieces)
+
+Made for this site on 2026-12-26 and 27; nothing in them comes from anyone else, so no licence or credit is needed. The sun hat (`hat-*.webp`), the parasol (`parasol-*.webp`), the deck chair (`chair-*.webp`) and the cabana curtain on its pole (`curtain-*.webp`) are renders of our own 3D scenes: simulated canvas, plaited straw, beech wood, daylight, the packs' heart stitched on. The pool (`pool-*.webp`) is drawn by our own calculation of light through ripples, cut into three flat blues. Each has its own cut for the phone. Where they stand: `site/pieces.css`.
+
 ## Photographs on the day postcards (site/assets/day)
 
 The 08:00, 19:00 and 22:00 pictures were found through Openverse (api.openverse.org), filtered to CC0 and public-domain-mark works, on 2026-11-21. CC0 needs no credit; the sources are listed so the choice can be checked. Each page was read on 2026-11-21 and states "free for both personal and commercial use. CC0 license. No attribution required." If a picture is kept, a larger original can be downloaded from its page.
