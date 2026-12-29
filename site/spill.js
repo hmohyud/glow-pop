@@ -7,7 +7,9 @@
    cork works loose, pops, and water runs out through the spout and falls down the page. The hero's pop, riding down the page
    (site/rider.js), comes by under it: the water breaks on its ball, runs down its front and round it, and pushes it about.
    It all runs on a clock, not with the scroll, and the pop's path is free: nothing holds it under the tap. So the cork works
-   loose as soon as the pop sets off, and the tap runs for as long as it is on its way, and again whenever it comes back through.
+   loose as soon as the pop sets off, and about five seconds later the tap has run dry, whatever the reader does. If the pop
+   has not been through the water by then (somebody lingered at the pool), it gets one short splash as it comes by. After that
+   the tap stays dry.
    Until then the pool is full, from edge to edge. As it runs out the water draws back from its far end: its line comes out
    from under the awning and uncovers a small beach, with little waves running up it, a few shells on it and, once there is
    sand to walk on, a crab (the water engine in app.js draws it: Water.drain; site/beach.js). It does not fill again that visit.
@@ -44,8 +46,8 @@
   var TUNE = window.MP_SPILL_TUNE || {};
   var T_LOOSE = 0.42;                 // s: the cork works loose before it goes
   var T_DRAIN = TUNE.T || 3.8;        // s: the pool runs out (fast at first, slower as its level falls)
-  var T_MIN = 3, STEADY = 0.62;       // s: the tap runs at least this long; and how hard, once the first gush is over, for as long as the pop is on its way
-  var DRIPS = [0.35, 0.8, 1.45, 2.3, 3.5];   // s after that: the spout's last drops
+  var T_RUN = 3.6, T_SPLASH = 0.9, STEADY = 0.62;   // s: the tap begins to close (a second and a half later it is dry): after the cork, and when it runs once more, for a pop that comes by later; and how hard it runs, once the first gush is over
+  var DRIPS = [0.3, 0.8, 1.6];        // s after that: the spout's last drops
   var G = TUNE.G || 1300, DRAG = TUNE.DRAG || 1.2;   // px/s², 1/s: falling water (it settles near 1080 px/s)
   var HR = TUNE.HR || 26, REST = TUNE.REST || 4.6, K = TUNE.K || 0.45, KN = TUNE.KN || 0.65;   // a particle's reach; rest density; pressure and near pressure (px of push a step)
   var STEP = 1 / 90, PR = 7;          // s: the fluid's own step; px: a particle's body against the cork
@@ -619,7 +621,7 @@
       tPour += dt;
       var u = first ? clamp(tPour / T_DRAIN, 0, 1) : 1;
       amt = 1 - (1 - u) * (1 - u);                   // (the level falls as the square of the time left: the head drives the flow)
-      var want = (first && tPour < T_MIN) || coming(), full = !want ? 0 : first ? lerp(1, STEADY, clamp((tPour - 1) / 1.4, 0, 1)) : STEADY;
+      var lim = first ? T_RUN : T_SPLASH, want = tPour < lim || (tPour < lim + 2 && coming()), full = !want ? 0 : first ? lerp(1, STEADY, clamp((tPour - 1) / 1.4, 0, 1)) : STEADY;
       flow += (full - flow) * (1 - Math.exp(-dt / (full > flow ? 0.1 : 0.55)));
       emitJet(dt, flow);
       ripT -= dt;                                    // the pool is drawn in at its outlet
@@ -639,7 +641,7 @@
       acc += dt; var steps = 0;
       hitX = hitY = hitA = 0;
       while (acc >= STEP && steps < 4) { step(STEP, sy); acc -= STEP; steps++; }
-      if (hitY || hitX) { wetT += dt; if (MP.rider && MP.rider.push) MP.rider.push(hitX * 0.004, hitY * 0.0062, clamp(hitA * 0.000022, -0.12, 0.12)); }
+      if (hitY || hitX) { wetT += dt; if (wetT > 0.08) met = true; if (MP.rider && MP.rider.push) MP.rider.push(hitX * 0.004, hitY * 0.0062, clamp(hitA * 0.000022, -0.12, 0.12)); }
       if (steps === 4) acc = 0;
       part = steps === 4 ? 1 : acc / STEP;           // the screen refreshes more often (or at another beat) than the water steps: it is drawn where it is now, between two steps
       placeCork();
@@ -649,13 +651,15 @@
     // a machine that cannot keep up gets less water and no spray
     if (dt > 0.04 && n > 150) { if (++slow > 20) quality = 0.6; } else if (slow > 0) slow--;   // (under 25 frames a second: a 30 fps cap, as in a phone's low-power mode, is keeping up)
   }
-  // the pop is on its way (it is out of the pool, and not long past the tap): the tap runs for it, and starts again when it
-  // comes back through. Left standing there, it runs dry after a while; the next scroll starts it again
-  var first = true, flow = 0, stirred = 0;
+  // the pop is just coming to the water, and has not been in it yet: the tap waits for it a moment, or runs once more, shortly.
+  // Only while the page is moving: a pop left standing there keeps nothing open
+  var first = true, flow = 0, stirred = 0, met = false;
   function rides() { return MP.rider && MP.rider.state ? MP.rider.state() : null; }
   function coming() {
-    var s = rides(); if (!s || !s.shown || s.at !== 'between' || s.tap == null || performance.now() - stirred > 16000) return false;
-    return s.ps > s.tap - 0.3 && s.ps < s.till + 0.2;
+    if (met || performance.now() - stirred > 400 || speed > 2400) return false;
+    var s = rides(); if (!s || !s.shown || s.tap == null) return false;
+    var L = s.span - s.from, a = (s.p - s.tap) * L, b = (s.p - s.till) * L, lead = 40 + speed * 0.45;   // (px of scroll: past the tap, past where it leaves the water; and how far ahead the tap must open)
+    return down ? a > -lead && b < 0 : b < lead && a > 0;
   }
   // the reader scrolls briskly and the pop is nearly there: the cork goes at once, so there is water for it
   function due() {
@@ -735,7 +739,7 @@
     pop: function () { if (state !== 'full') return false; if (!spout) ready(); return begin(); },
     reset: function () {                             // QA and demos: the pool full again, the cork back in
       state = 'full'; amt = 0; n = 0; ns = 0; ck.on = false; quality = 1; slow = 0;
-      first = true; flow = 0; wetT = 0;
+      first = true; flow = 0; wetT = 0; met = false;
       if (spout && cork) { cork.classList.remove('is-free', 'is-loose'); cork.style.transform = ''; spout.insertBefore(cork, spout.querySelector('.spout__body')); spout.classList.remove('is-open'); }
       applyDrain(); draw(window.scrollY || 0, clock); if (MP.kick) MP.kick();
     },

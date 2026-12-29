@@ -2862,7 +2862,7 @@
     initFaq();
     initReveal();
     fitHero();
-    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { fitHero(); kick(); });
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { fitHero(); kick(); if (Archive) Archive.settle(); });
     var fitQ = false, refit = function () { if (fitQ) return; fitQ = true; requestAnimationFrame(function () { fitQ = false; fitHero(); }); };
     window.addEventListener('resize', refit, { passive: true });
     // and whenever the lines themselves change size (a reader's own text spacing, a late font): refit in the next
@@ -2884,7 +2884,10 @@
     // the pool's program takes longest to build, so it goes first)
     requestAnimationFrame(function () { setTimeout(function () { if (Water) Water.start(); html.classList.add('is-seen'); }, 0); });
     kick();
-    if (Archive) setTimeout(function () { Archive.check(true); }, 400);
+    if (Archive) {
+      setTimeout(function () { Archive.check(true); }, 400);
+      window.addEventListener('mp:open', function () { Archive.check(true); }, { once: true });   // (behind the closed awning there was nothing to step aside for)
+    }
     // QA / review hook
     window.__modelpops = {
       setProduct: setProduct, products: PRODUCTS, water: Water, kick: kick, decor: Decor, archive: Archive, get loopRunning() { return running; },
