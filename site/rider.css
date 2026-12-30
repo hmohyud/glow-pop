@@ -24,8 +24,8 @@
   pointer-events: auto; cursor: inherit; touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .rider__hit--ball { border-radius: 50%; }
-/* the pool's hint ("tap the pop for a bite") and the pop's caption fade as it leaves (rider.js sets --leave on both) */
-.hero__hint, .caption--hero { opacity: calc(1 - var(--leave, 0)); }
+/* the pool's hint ("tap the pop for a bite") fades as it leaves (rider.js sets --leave on it) */
+.hero__hint { opacity: calc(1 - var(--leave, 0)); }
 
 /* ── the stop ── */
 .rider-dock { display: none; pointer-events: none; }

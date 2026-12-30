@@ -17,7 +17,7 @@
      goes; over the page it has a soft shadow down-right (the one sun, upper left) instead.
    · It can be touched all the way (a tap for a bite, a drag to turn it): its own shape takes the pointer, not the large
      box it is drawn in, so the words and buttons beside it stay free. Over the pool the water ripples under the
-     pointer, as in the hero. The pool's hint and the pop's caption fade as it leaves.
+     pointer, as in the hero. The pool's hint fades as it leaves.
    · The water comes on a clock (site/spill.js), the pop with the scroll: it is never held up on its way. The falling water
      pushes it (MP.rider.push): it dips and sways on a small spring.
    · On one column (phones, tablets) the hero's words lie between the pool and the stop: there the pop sets off as it leaves
@@ -79,7 +79,7 @@
   var X = 0, Y = 0, K = 1, LIFT = 0;   // what shows: its footprint's centre (page px), scale, lift
   var overPool = false;            // out of the hero, but still wholly over its water
   var va = null, vb = null, fitAt = -1e9, hand = '';   // (drawn)
-  var leaveV = -1;                 // --leave on the hero (0 in the pool, 1 once it has set off): its hint and caption fade
+  var leaveV = -1;                 // --leave on the hero (0 in the pool, 1 once it has set off): its hint fades
   var HG = 0, opV = '';            // the hero's drop-in, if it is still landing when the pop sets off (carried over)
   var printing = false;
   var marginV = '';                // the section's scroll margin, as last set
@@ -210,10 +210,10 @@
     if (api) api.resume();
     if (!keep && MP.water && MP.water.shadow === sh) MP.water.shadow = null;
   }
-  var leavers = heroSec.querySelectorAll('.hero__hint, .caption--hero');   // the pool's hint and the pop's caption (rider.css)
+  var poolHint = heroSec.querySelector('.hero__hint');   // the pool's hint (rider.css)
   function setLeave(v) {
     v = Math.round(v * 50) / 50; if (v === leaveV) return;
-    leaveV = v; for (var i = 0; i < leavers.length; i++) leavers[i].style.setProperty('--leave', v);   // (on these two alone: set on the hero, all of it would be styled anew each time)
+    leaveV = v; if (poolHint) poolHint.style.setProperty('--leave', v);   // (on it alone: set on the hero, all of it would be styled anew each time)
   }
   // the emblem turns into a stamp around the pop as it arrives (style.css reads --arrive, 0 to 1)
   function setArrive(v) {

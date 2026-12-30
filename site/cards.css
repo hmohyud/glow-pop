@@ -34,6 +34,8 @@ html[data-season="summer"] .postcard--club .postmark { display: none; }
 html[data-season="summer"] .postcard--club .postcard__card { padding: var(--c-b) var(--c-b) 0; }
 html[data-season="summer"] .postcard--club .postcard__photo { aspect-ratio: auto; height: var(--c-ca); }
 html[data-season="summer"] .postcard--club .postcard__caption { padding: 11px 2px 13px; }
+.postcard--club .postcard__caption em { font-size: min(1.18rem, var(--c-cw, 100vw) * .083); }   /* (its two lines keep to the card, however large the reader's text is) */
+.postcard--club .postcard__caption > span { font-size: min(var(--fs-cap), var(--c-cw, 100vw) * .05); }
 html[data-season="summer"] .emblem { width: var(--c-rd); height: auto; font-size: calc(var(--c-rd) * .046); }
 
 @media (min-width: 700px) {

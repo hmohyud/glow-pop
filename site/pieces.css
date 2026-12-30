@@ -1,13 +1,13 @@
 /* ═══════════ One-off pieces ═══════════
-   Large things from the beach club, each made for one place and used only there: sunglasses for "A beauty routine", a
-   parasol by the beach club's menu, a deck chair for "Questions from the deck chairs", and a cabana curtain drawn back
-   for the closing, with the pool behind it. Each comes in from the page's own side, and only that side may cut it off,
+   Large things from the beach club, each made for one place and used only there: sunglasses for "A beauty routine", the
+   pouch on its towel under a parasol for the menu, a deck chair for "Questions from the deck chairs", and a packed
+   beach bag for "See you poolside". Each comes in from the page's own side, and only that side may cut it off,
    never the section above or below it (that read as chopped). It stands in room that was empty anyway (it takes none of
-   its own) and keeps clear of the words; the phone has its own cut of each.
+   its own; only on a phone the bag, which stands under the words) and keeps clear of the words; the phone has its own cut of each.
+   Each is there in the colours of all three pops (pink; -green and -mango in the files' names), and the page shows the chosen one's.
    Decoration only: hidden from screen readers, not printed. They are summer's things: the seasons on the shelf
    (?season=) go without.
-   The pictures (site/assets/pieces): rendered for this site (canvas, straw, wood and light worked out in 3D; the water drawn
-   by the light that ripples bend, cut into three flat blues); WebP with a clear ground.
+   The pictures (site/assets/pieces): rendered for this site (canvas, rope, wood and light worked out in 3D); WebP with a clear ground.
    Written from the phone up, so that no window width falls between two rules (a zoomed window can be 699.5px wide). */
 .piece { position: absolute; z-index: 0; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .piece img { width: 100%; height: auto; -webkit-user-drag: none; }
@@ -15,7 +15,7 @@ html:not([data-season="summer"]) .piece { display: none; }
 @media print { .piece { display: none; } }
 /* a reader who has set another text size needs that room for the words, so the pieces step out. (1rem is the browser's own
    text size, 16px as a rule. Between 15 and 16.5px this comes to more than any piece asks for; beyond, to no width at all) */
-.piece { max-width: clamp(0px, min(16.5px - 1rem, 1rem - 15px) * 99999, 9999px); }
+.piece { --fits: clamp(0px, min(16.5px - 1rem, 1rem - 15px) * 99999, 9999px); max-width: var(--fits); }
 /* they arrive from their edge, as quickly as the words (only where the page moves at all: html.motion). The picture moves
    inside its own box: with the box itself waiting 20px beside the page, a phone zoomed out to fit it */
 html.motion .piece[data-reveal] { transform: none; transition-duration: .5s; transition-delay: 0s; }
@@ -26,49 +26,93 @@ html.motion .piece[data-reveal].is-in img { transform: none; }
 /* Laid down on the page, the hero's own pool and awning in their lenses.
    Phone and tablet: in from the right, over the end of the title, across the line to the sand above. --sw: the picture's
    width; the box ends at the page's edge, so nothing lies beside the page (a narrow phone sees a little less of them) */
-.piece--shades { --sw: 236px; top: -30px; right: 0; width: calc(var(--sw) + min(0px, (100vw - 390px) * .8)); }
+.piece--shades { --sw: 236px; top: -42px; right: 0; width: calc(var(--sw) + min(0px, (100vw - 390px) * .8)); }
+@media (min-width: 700px) and (max-width: 1023.98px) { .piece--shades { top: -44px; width: calc(var(--sw) - 14px); } }
 .piece--shades img { width: var(--sw); max-width: none; }
-/* (the water moves in their lenses: a loop laid over the picture by app.js, lensWater, and cut to the glass) */
+/* (the water moves in their lenses: a loop laid over the picture by app.js, inMotion, and cut to the glass) */
+/* another pop is chosen while one of them is in sight: its picture goes over into the new colours (app.js, module 4: dress). The two
+   are added up, the one leaving and the one coming, so it stays whole all the way */
+.is-changing { isolation: isolate; }
+.is-next { position: absolute; left: 0; top: 0; width: 100%; opacity: 0; mix-blend-mode: plus-lighter; }
+.is-next img { display: block; }
+/* every recording lies on its own picture and fades in once it runs */
+.piece video, .still__base video { position: absolute; max-width: none; object-fit: fill; pointer-events: none; opacity: 0; transition: opacity .5s ease, transform .65s var(--ease-out); }
+.piece video.is-on, .still__base video.is-on { opacity: 1; }
+/* (cut to the shape of what moves in it, soft-edged: --shape, a small picture written into this file, as a mask from a file of its own fails when the page is
+   opened from a folder. Should a screen show the colours of films a little differently, no square stands round it) */
+.still__base video, .piece--chair video, .piece--bag video { -webkit-mask: var(--shape) 0 0 / 100% 100% no-repeat; mask: var(--shape) 0 0 / 100% 100% no-repeat; }
+html.motion .piece[data-reveal]:not(.is-in) video { transform: translateX(var(--from, 20px)); }   /* (it comes in with its picture) */
 .piece--shades video {
   --glass: url("assets/pieces/shades-phone-glass.webp") 0 0 / 100% 100% no-repeat;
-  position: absolute; left: calc(var(--sw) * .13418); top: calc(var(--sw) * .13277); width: calc(var(--sw) * .83835); height: calc(var(--sw) * .51486); max-width: none; object-fit: fill;
-  -webkit-mask: var(--glass); mask: var(--glass); opacity: 0; transition: opacity .5s ease, transform .65s var(--ease-out);
+  left: calc(var(--sw) * .13418); top: calc(var(--sw) * .13277); width: calc(var(--sw) * .83835); height: calc(var(--sw) * .51486);
+  -webkit-mask: var(--glass); mask: var(--glass);
 }
-.piece--shades video.is-on { opacity: 1; }
-html.motion .piece--shades[data-reveal]:not(.is-in) video { transform: translateX(var(--from, 20px)); }
 html[data-season="summer"] #compare { box-shadow: 0 -1px 0 var(--sand); }   /* (no hairline of the page's water between the sand above and this section) */
-@media (max-width: 1023.98px) { html[data-season="summer"] #compare { content-visibility: visible !important; } }   /* (a section at rest is cut off at its own edges: style.css, 20½) */
+html[data-season="summer"] #compare { content-visibility: visible !important; }   /* (they lie across the line to the section above, and a section at rest is cut off at its own edges: style.css, 20½) */
 @media (min-width: 560px) and (max-width: 739.98px) { html[data-season="summer"] #compare-title { max-width: 8em; } }   /* two lines, as on a phone: they lie beside them */
-/* desktop: in from the left, in the room over the title: the words move down to stand level with the foot of the table */
+/* desktop: in from the left, in the room over the title, their brow across the line, on the sand of the section above. The words stand about level with
+   the foot of the table; in a narrower window, where they themselves are smaller, a little higher, so that they still reach the line */
 @media (min-width: 1024px) {
   html[data-season="summer"] .compare__head { position: relative; align-self: end; }
-  .piece--shades { --sw: min(41vw, 530px); --from: -20px; inset: auto auto calc(100% + 22px) calc(max(var(--gutter), (100vw - var(--maxw)) / 2) * -1); width: var(--sw); }
+  @media (min-width: 56em) { html[data-season="summer"] .compare__head { margin-bottom: clamp(0px, (1440px - 100vw) * .22 + 4px, 92px); } }   /* (while they stand beside each other: style.css, .compare__grid) */
+  .piece--shades { --sw: min(41vw, 620px); --from: -20px; inset: auto auto calc(100% + 26px) calc(max(var(--gutter), (100vw - var(--maxw)) / 2) * -1); width: var(--sw); }
   .piece--shades video { --glass: url("assets/pieces/shades-wide-glass.webp") 0 0 / 100% 100% no-repeat; left: calc(var(--sw) * .22069); top: calc(var(--sw) * .09914); width: calc(var(--sw) * .55581); height: calc(var(--sw) * .34029); }
 }
 @media (min-width: 1024px) and (max-width: 1119.98px) { html[data-season="summer"] #compare-title { font-size: 3rem; } }   /* (a hair smaller: "A beauty routine." fits on its own line) */
-@media (min-width: 1600px) { .piece--shades { --sw: 600px; } }
+@media (min-width: 1700px) { .piece--shades { --sw: 660px; } }
 
-/* ───────────── the parasol (#menu) ───────────── */
-/* It stands behind the menu card (its pole goes down behind it) or, on a wide window, beyond the page's right edge.
-   Phone: in from the left, beside the picture of the wrapper, which moves over to the right for it */
-.piece--parasol { z-index: -1; --from: -20px; top: 36px; left: calc(var(--gutter) * -1); width: calc((100vw - var(--gutter) - min(54vw, 230px) - 16px) * 1.04); }
-@media (max-width: 1279.98px) {
-  html[data-season="summer"] .menu__layout { position: relative; }
-  .menu:not([data-on-card="strawberry-pop"]) .piece--parasol { display: none; }   /* the wrapper steps out for the other pops (style.css), and the card moves up into this room */
+/* ───────────── the pouch on its towel (#menu) ───────────── */
+/* One scene, seen through one eye and lit by one sun (from the upper left): the ground (.still__base: parasol, towel, their
+   shade), and over it, each with the shade it throws itself, the three pouches and the card that keeps Green Superfood's
+   place. So the towel can show what the order has: the second and third pouch are set down as they are chosen.
+   Not decoration: it stands in the layout (style.css, 16), in every season and at every text size. Phone: from edge to edge;
+   the parasol comes in from the page's left side. */
+.still { grid-area: still; position: relative; width: 100vw; margin-top: 8px; -webkit-user-select: none; user-select: none; }
+.still__set { position: relative; width: 100%; aspect-ratio: 430 / 520; margin-inline: auto; }
+.still picture { position: absolute; display: block; }
+.still img { width: 100%; height: auto; -webkit-user-drag: none; }
+.still__base { left: 0; top: 0; width: 100%; }
+@media (max-width: 699.98px) {
+  .still__pouch--a { left: 24.186%; top: 41.154%; width: 70.791%; }
+  .still__pouch--b { left: 22.977%; top: 39.769%; width: 68.651%; }
+  .still__pouch--c { left: 10.326%; top: 39.231%; width: 79.442%; }
+  .still__card { left: 24.093%; top: 61.538%; width: 68.186%; }
 }
-@media screen and (max-width: 559.98px) {
-  html[data-season="summer"] .pack { position: relative; left: clamp(0px, min(16.5px - 1rem, 1rem - 15px) * 99999, (100vw - 2 * var(--gutter) - min(54vw, 230px)) / 2); }   /* (stays in the middle where the pieces step out) */
+@media (min-width: 700px) {
+  .still__set { aspect-ratio: 1040 / 885; width: min(100%, 860px); }
+  .still__pouch--a { left: 3.750%; top: 43.842%; width: 93.462%; }
+  .still__pouch--b { left: 7.981%; top: 42.655%; width: 83.894%; }
+  .still__pouch--c { left: 4.327%; top: 42.090%; width: 87.404%; }
+  .still__card { left: 7.788%; top: 61.469%; width: 85.481%; }
 }
-/* tablet and small desktop: from the right edge, level with the wrapper's picture */
-@media (min-width: 560px) { .piece--parasol { --from: 20px; --pw: min(372px, 50vw - 140px); top: calc(152px - var(--pw) * .535); left: auto; right: calc(var(--gutter) * -1); width: var(--pw); } }
-/* from 1280px beside the title (.menu__layout is no longer what it is placed by): its canvas goes behind the card's awning,
-   and clear of it once the window is wide enough */
-@media (min-width: 1280px) { .piece--parasol { --pw: 29vw; top: 88px; right: 0; } }
-@media (min-width: 1600px) { .piece--parasol { --pw: min(600px, 50vw - 406px); } }
+/* from 900px: beside the title and the order, on their floor, reaching out to the page's left side (a wide window sees all of the towel) */
+@media (min-width: 900px) {
+  .still { width: auto; margin: 0; align-self: stretch; }
+  .still__set { position: absolute; right: 0; bottom: -26px; width: min(62vw - 14px, 1000px); }
+}
+/* what the order has not is hidden (not only clear: a screen reader hears what stands there); chosen, it is set down */
+.still__pouch, .still__card { transition: opacity .3s, transform .5s cubic-bezier(.3, 1.35, .5, 1), visibility 0s; }
+.still__pouch--b, .still__pouch--c, .still__card, .menu:not([data-on-card="strawberry-pop"]) .still__pouch {
+  opacity: 0; visibility: hidden; transform: translateY(-16px); transition: opacity .2s, transform 0s .2s, visibility 0s .2s;
+}
+.menu[data-on-card="green-pop"] .still__card { opacity: 1; visibility: visible; transform: none; transition: opacity .3s .08s, transform .5s cubic-bezier(.3, 1.35, .5, 1) .08s, visibility 0s; }
+.menu[data-on-card="strawberry-pop"]:has(input[value="duo"]:checked) .still__pouch--b,
+.menu[data-on-card="strawberry-pop"]:has(input[value="trio"]:checked) .still__pouch--b,
+.menu[data-on-card="strawberry-pop"]:has(input[value="trio"]:checked) .still__pouch--c {
+  opacity: 1; visibility: visible; transform: none; transition: opacity .3s, transform .5s cubic-bezier(.3, 1.35, .5, 1), visibility 0s;
+}
+.menu[data-on-card="strawberry-pop"]:has(input[value="trio"]:checked) .still__pouch--c { transition-delay: .09s, .09s, 0s; }
+/* (light air in the parasol: a recording laid over the picture by app.js, inMotion. Its ground is the sand's own colour) */
+.still__base video {
+  left: 0.000%; top: 0.769%; width: 67.442%; height: 55.000%;
+  --shape: url("data:image/webp;base64,UklGRiQCAABXRUJQVlA4WAoAAAAQAAAAQQAAQAAAQUxQSMwBAAARf6AgbQMWz0H3IiLEanN7TQmk0Nq2NtJf8tzaYXAzy+sYFaNbxWoY/DIzOmZmkgxueCZ2+PeFPCZpvm/Vyoj+K0zbhnFw5yfmfyAVK8JaWt6vCemIv3JvRJT7AH9zOpomsQ06lhSwjTrWF/5BwdGe8/zNKpngS0xHxThPojrifTyJ6DAv1WdzzrXrQjpuutzQrRVfwVGt8dYi0KBh6SBAo6afL6ko021Ogbf/zchpGgDgRFhOSxHAWSs3/grA9qYU+wTA9Vojz64i4CwKKTjnAo/TUv0f2xtWUDEAPKozimwogN2h+VdecOFLRm582cEp4GRYfm27NwJwQLw3Xxx2AexiqcsuTgMoPkvv+uSE8BO/UPJp1wn7xkl8+ZyV0fzG9eHsk+3x876b/X00I7wNeR17uLsmJKLitvf2qXt+0sjSMuXx85pkyMhS8dWjsy8smhLGJFqLHm6kBb9E5eat85Z3fPf4Z03wd1nH7kvvfz14P+ICfN6bCvbOyOgM/th9wZq7M5TN44wJToB2Z0gA5fMouAfyZ01wD+JPTypYP3Zsdnb203aJXmZHr3UdvtK1KmlkwT48vHt+sqoqGTLC3O+en0wYVeYmQ0YZVlA4IDIAAAAQBACdASpCAEEAP83m8HK/uDMsIUgD8DmJaQAACfGjRo0aNGjRo0Z+AAD+6d0AAAAAAA==");
+}
+@media (min-width: 700px) { .still__base video { left: 18.846%; top: 3.390%; width: 52.885%; height: 48.588%; --shape: url("data:image/webp;base64,UklGRmoDAABXRUJQVlA4WAoAAAAQAAAAcwAAWgAAQUxQSAUDAAARf6CgbRsWj8B1IyJq/+SdYBtStW1b3Cgz7QFk0qwPx5bBMUkGyegYHaNjdEyyW67jpmvD0Tg5gWS+60r+fzrzf25VRP8duG0bScpkjnT2bu3sFzT/B0LL4WV9HtpWcrJsxWLQ89PKI12vJ+DgDw6GG4B/dhwy3wEChUi4khThUBxM7bBIlfEuXmxIOAGusZ7oDeAwHYlXgLU0pLl7JME0j7RehuJ4lLjwMNxIB3qs5b2eeC7gkJhJxKYy8ITh2YZD6buEtdSyNiOAhHbYDViU3kpYGDYigEXtB2ChnY2jUfIuUSAcw0BiZ69gfyWSaz1z2unjFM9ehhIEsct8hLvJfGrhsa6fezMwljXBqgVFvojH1HAITuYiXwJDTdqIkdhUGobuxYm7qzkUUyEmnx7HApPs53MonpI6ojRSwlAYcLoEIbvzVgIMr9dmd27dE8J3kM46y+bvvYQiMHdPY+e2RwLAmPHG4bsIUPFiZ51RoGFr2IbOu4RMxgZYjmg7ZBP+VTN1zJMoyMC2nzbMhukkpzzL2ockR2zfynJx3creJF628EytVq7q2GthKbV1MjXRcTFRyTKzNunaz954k5lj24nQt61UmgW22nNL166qONYeHaFrfcqeU9BoBbVtAQQmLcq+/MbyhkYLp3A8TNcUqmzd+c7ZRZ+FU/C31lh/Sx/70xTaRdQvik99uXKbMbs8VyeUjZxGQKW7zyQIB5/Qk2M55rKuxbPlpq7tryiVjy28GgCeCI/KGtlZ3P70iv6L+4jMa/XqNcqR8cWs+U+fg5DWmCgjIcnXUgHtxYY5twS/R3I9qybQau78UJI/rbx6YH/sNqEgY6tqJGSQJvAdhV9Qb+61YVATgUlVqp5563NEFePfy+fUrf3txVOvwrPH5UrlckdP1/otzy8/h+PBK4mOvZ5cHQMBKN2My1RE/+NE99b9xUSFjmOiHXUuet48POz2WkylXY1mjm07CP7lpsaK1DQXGKrdjMeXDMdyniAw75WyRhaT0WzBaLG0ppxk6JimBgBWUDggPgAAAHAFAJ0BKnQAWwA/zebwcz+4MyygqAPwOYlpChagAO6LywDXU3uIvLANdTe4i8sA11N7hcAA/v2WIAAAAAAA"); } }
+html:not([data-season="summer"]) .still__base video { display: none; }   /* (the other seasons' sand has another colour) */
 
 /* ───────────── the deck chair (#faq) ───────────── */
 .faq > .wrap { position: relative; z-index: 1; }
-html[data-season="summer"] .faq { box-shadow: 0 1px 0 var(--white); }   /* (at some window heights the page's water showed as a blue hairline between this section and the closing, right where the curtain hangs) */
+html[data-season="summer"] .faq { box-shadow: 0 1px 0 var(--white); }   /* (at some window heights the page's water showed as a blue hairline between this section and the closing) */
 html[data-season="summer"] .menu { box-shadow: 0 1px 0 var(--sand); }   /* (and the same between the menu and this section) */
 /* Phone and tablet: its back, from the right edge, beside the title; the top of it stands over the line, in front of the
    sand above. --dw: the picture's width; the box ends at the page's edge, so nothing lies beside the page */
@@ -79,36 +123,61 @@ html[data-season="summer"] .menu { box-shadow: 0 1px 0 var(--sand); }   /* (and 
   .piece--chair { --dw: 252px; }
   html[data-season="summer"] #faq-title { max-width: 8em; }   /* two lines, as on a phone: the chair stands beside them */
 }
+/* (light air in its canvas: a recording laid over the picture by app.js, inMotion. Its ground is the page's own white. On a
+   phone it begins under the line: the sand above has another colour) */
+.piece--chair video {
+  left: calc(var(--dw) * .53333); top: calc(var(--dw) * .225); width: calc(var(--dw) * .46667); height: calc(var(--dw) * .93333);
+  --shape: url("data:image/webp;base64,UklGRnABAABXRUJQVlA4WAoAAAAQAAAAGwAANwAAQUxQSCIBAAARf6CgbRs2VQLt/omIgGd4V5n4ni5A1bZ9ffLM+vD6Hwnan+ranOpwAH4A3p3q7u6aoNL40xZxyJPff/r7dnEGEf2fABJ91dXV1Rkk963f3NzcNDuSVK6rSCQSmXclVFz+RBKfPUDBuR1J6s8GY11Fkv/lQNd3RJcPIxFhIfTbghpoVIJWMIOCbvC+CAYdsCIYd0CX0h04oTyke3CB19I9e4BTnT8bmLY1f3lAl9JEioDykK4VMAK6cSd433QPbuBU95cH9CtNpAUoD+nmAK+l8wOs2JpIQlNYZrzKWE2hS8nMDxlnKQwomfkp8z7JGLVl5SGZ15Lx+B/eN5kRTOFD5n2SMW3LGkMyw5KxYsuawjLDkjGmZOaHjFklMze2RfhyAVZQOCAoAAAAEAMAnQEqHAA4AD/N5u5xP7gyK6QIA/A5iWkAAB9gPLRgAP7p3QAAAA==");
+}
 /* desktop: the whole chair, in from the left, in the room under the title. It stands on its own feet, about level with the
    list's last line, with clear floor below it. (The title no longer travels down with the list: it would pass over the chair) */
 @media (min-width: 1024px) {
   .piece--chair { --dw: min(880px, max(min(246px + 24vw, 625px), 215px + 24vw)); --from: -20px; inset: auto auto calc(var(--section-y) - 16px) calc(var(--dw) * -.085); width: var(--dw); }
+  .piece--chair video {
+    left: calc(var(--dw) * .04186); top: calc(var(--dw) * .03023); width: calc(var(--dw) * .91163); height: calc(var(--dw) * .66744);
+    --shape: url("data:image/webp;base64,UklGRgIEAABXRUJQVlA4WAoAAAAQAAAAhgAAYgAAQUxQSJYDAAARf6CgbRumBN4ef7AjEREJXn2PqjoFqda2J5JU1bMXkCY/PWgZLJNjVMyKUTE7RsUzuyuZHJMdHs19AbtV/znVVfmT/Isuov8Q3LaRJKlqOpty353UsU/Q/ncK038BAiXJ9DW+e3/AR07np/tvqeQ7bZsQrKJ2w98DwFwYMXFHFo/9xKRfWXynFmp/ANALHYYFDLloGbax6fsFNvA9lpifIYL5tMKIAXaBOj3ohbj3APRC4TUAucBGrD3JhfAnpoPHftpMdwhphBs79lQldOzQ9l1sy3TyhlCY53CZRpkeHKHNRdb8Djhlw0d/IoC3MZQpxhHyddJeizjN2LzBZdNHNjA6IRyZ4o75BFs9NAPjNR94lKITHYmYwTAKan4gwJsYusEECU2yTEdCkxSVPTFzo85PlO9p8q67ONuFHXYMgB7slW1NqN9bi8HyYxt33+S6uDea5EEpmnh+d5GG5zpuZnly+sQUGuzhO2f3ECzQ8RkcLufpzhsdO71Ag73oBCCEQLLjJ3bIrO4E71MDC4bQ6MVGbwGXUx3z9qeGxQP+g9bbP32bjmb7MxOXW207s84bdHxgdc8NG+0orO4TXh/F6DZrAjxK1XnEP70DwY0WGDtB62WrN3SMZb+18KO08wbsVAvEf/zYqYCss9qPJgRnorGpCQ+BumjgSRKVsWtAcD1X51/iGgB1+HeFZ9q3/okbgO8VHr5dMFCkM+3rmcmJSW6UCjj8r2TPNKk+jBU9s1t7fgh2xYJ4eb+M3VvgkC86JIjxOCUiwqPbf0u3ALKbuA9iXE73NjUmezQWKF46Ay7VuuhQLVYvvn55NZ2TmNW9hyVzCPGTCkpry/ufHbnFP5HYSQ3xen93D6AGrfZaGOFgEzRPVSA/+2XzJg34oEDkoCOcjFGwC2/wUEi1MFrCoqEa0fhWR7sN4fhW3EwU32pWWHFPTQnUTX1Z560UytYk6R/kfFVrI7YgtrPohERm5xM1vl92yr9jqPLJjMLlZvjOnQjqp/C1z0xpf9anyZuuE2lrHS1fAjuYEZw3K2i6kbSpuhLid89Mcqux4vETOsud2S/cijPr1ZSVDPFLXVbpClfbXR9F6yOlS8RA1yehGvzW4tKU1rFPd5h2cf7qsD9aU1viu/f5Fw2+mppsKo0K6Wr/LB5/fnZvb7j/ulaelOhxU/wbI6GkZ3n/pVUOppqyPRpVYYGIxCyrJDpmlHQNbqtItmhWUDggRgAAAHAGAJ0BKocAYwA/zebwcz+4MyygiAPwOYlpbuF0kABPbYi8QVHPbEXiCo57Yi8QVHPbEXiCo57Yi8QCAAD+/e9AAAAAAAA=");
+  }
   html[data-season="summer"] .faq__head { position: static; }
 }
 
-/* ───────────── the cabana curtain (#glow) ───────────── */
-/* (the pale scatter of hearts makes room for it: the heart is on its band now) */
-html[data-season="summer"] .glow--spread { background: linear-gradient(98deg, #FBD5DF 0%, #FDEBEE 52%, #FFF8F4 100%) #FDEBEE; }   /* (the plain colour: a high contrast mode drops the gradient, and the page's water would show) */
-.glow { overflow: hidden; overflow: clip; }   /* (the picture is longer than the band: cut off at the floor in older browsers too) */
-/* It hangs by its loops from a pole of the chair's wood, just under the band's top edge, and always reaches the floor: the
-   picture is longer than the band, and should the band ever outgrow it, the picture stretches (min-height). The fall is
-   slimmer than the swag above it, so it is hung a little past the page's edge (a share of its own width, --cw) and nothing
-   shows beside it. --gh: the band's height (style.css) */
-.piece--curtain { --cw: clamp(126px, 72vw - 100px, 203px); top: 0; right: calc(var(--cw) * -.05 + min(0px, (100vw - 375px) * .2)); bottom: 0; width: var(--cw); }
-.piece--curtain img { min-height: 100%; }
-html[data-season="summer"] .glow__copy .lede { padding-right: 40px; text-wrap: balance; }
-@media (min-width: 440px) and (max-width: 639.98px) { html[data-season="summer"] #glow-title { max-width: 8em; } }
-@media (max-width: 899.98px) { html[data-season="summer"] .glow__note > span:first-of-type { display: block; height: 0; overflow: hidden; } }   /* the small print in two lines, and no dot at the start of the second */
-@media (min-width: 700px) { .piece--curtain { --cw: min(38vw, 420px, (var(--gh) - 150px) * .95); right: calc(var(--cw) * -.03); } }
-@media (min-width: 900px) { html[data-season="summer"] #glow-title { max-width: 8em; } }   /* (always two lines: on one, its last word would touch the fall) */
-@media (min-width: 1280px) { html[data-season="summer"] .glow__copy .lede { padding-right: 0; } }
-/* a wide window: the full cloth. (Between 1360 and 1440px only where the window is low: the title is smaller there) */
-@media (min-width: 1440px), (min-width: 1360px) and (max-height: 780px) { .piece--curtain { --cw: min(38vw, 800px, var(--gh) * .95); } }
-
-/* the pool, seen past the drawn curtain ("See you poolside"): cut from flat colour, thinning out towards the words. It
-   lies on the floor of the band, behind the curtain, and runs out before it reaches the words. On a phone the words come
-   first and it fills the floor under them */
-.piece--pool { --from: 0px; right: 0; bottom: 0; width: min(100vw, 460px); }
-@media (max-width: 699.98px) { html[data-season="summer"] .glow--spread .glow__copy { padding-bottom: calc(min(100vw, 460px) * .56); } }
-@media (min-width: 700px) { .piece--pool { width: min(72vw, (var(--gh) - 250px) * 2.8); } }
-@media (min-width: 1280px) { .piece--pool { width: min(1240px, 66vw, (var(--gh) - 260px) * 2.39); } }
+/* ───────────── the packed beach bag (#glow) ───────────── */
+/* (the pale scatter of hearts makes room for it) */
+@property --g0 { syntax: '<color>'; inherits: false; initial-value: #FBD5DF; }
+@property --g1 { syntax: '<color>'; inherits: false; initial-value: #FDE5EA; }
+@property --g2 { syntax: '<color>'; inherits: false; initial-value: #FDEEF0; }
+@property --g3 { syntax: '<color>'; inherits: false; initial-value: #FEF2F1; }
+@property --g4 { syntax: '<color>'; inherits: false; initial-value: #FEF4F3; }
+html[data-season="summer"] .glow--spread {
+  --g0: #FBD5DF; --g1: #FDE5EA; --g2: #FDEEF0; --g3: #FEF2F1; --g4: #FEF4F3;
+  background: linear-gradient(98deg, var(--g0) 0%, var(--g1) 35%, var(--g2) 50%, var(--g3) 56%, var(--g4) 62%) var(--g4);   /* (one colour behind the towel at every width: its recording has that ground. The plain colour: a high contrast mode drops the gradient, and the page's water would show) */
+  transition: --g0 var(--d-theme) var(--ease-io), --g1 var(--d-theme) var(--ease-io), --g2 var(--d-theme) var(--ease-io), --g3 var(--d-theme) var(--ease-io), --g4 var(--d-theme) var(--ease-io);
+}
+html[data-product="green-pop"] .glow--spread { --g0: #D5ECCB; --g1: #E4F3DE; --g2: #ECF7E8; --g3: #EFF8EC; --g4: #F1F9EE; }
+html[data-product="vitamin-c"] .glow--spread { --g0: #FCDDC2; --g1: #FEEAD9; --g2: #FEF2E5; --g3: #FFF4EA; --g4: #FFF6ED; }
+.glow { overflow: hidden; overflow: clip; }
+html[data-season="summer"] #glow-title { max-width: 8em; }   /* (always two lines) */
+@media (max-width: 1179.98px) { html[data-season="summer"] .glow__note > span:first-of-type { display: block; height: 0; overflow: hidden; } }   /* the small print in two lines, and no dot at the start of the second */
+/* Phone: under the words, on the same floor, its ring running off the page's right side. (It is in nobody's way there, so it stays at every text size) */
+.piece--bag { position: relative; width: 100%; max-width: 460px; margin: -14px 0 0 auto; }
+@media not print { .piece--bag { display: block; } }
+/* (wind in the towel that hangs out of it: a cloth simulation, recorded, laid over the picture by app.js, inMotion. Its ground is this section's own colour) */
+.piece--bag video {
+  left: 46.1538%; top: 29.7297%; width: 51.2821%; height: 54.0541%;
+  --shape: url("data:image/webp;base64,UklGRu4BAABXRUJQVlA4WAoAAAAQAAAAMQAAMQAAQUxQSJoBAAARf6CgbRQ4hYF7gYiIUW3uXvFJBLm2bZuWdfatunm5UiszI9tWZNvMbBuRnVlZ1fMLjbR8PuBit1bn7LVWe18Q0X8Gbhsp8jHDwCOk/zCYmzMas9SS1kjamHL6+8++DcmMgXM5lrT9jXPOuxmBx4NizYSwbNQrbrS4kHdc8c8WN21Qkd3x7VuuHuJQdveCKob+VZ2gW4Nt9xjekG6V8oMLbrSUq2m3WjeK5EBEg17E87AAfQd0M/LmmAZRbxAdorfSA7cyRSTrRF+1dDZk/9wkMxj0AzvDi60g+ZAvux9zGXwjcBjVoEj/MB9xo0VPgWKO3ogUc49HGM9jQHaeGMkXFvxQe319fXMERdBsRrW4GhxYeFYChf5zOcfBwetYCRQkWDn5xkadeHIQxO6bKs2FCs1DS7ySCTVdxeDKfP3nJgkOrcG6KdzeU46YhTxw/q+CgaNXsbNkH1a8ZVACi+SiZ0lG39nHF05gd3Lx26gOX5cGayVivJf9JBL5y5Avwwr6+OXv5e7uUpkT3phCSzLDHR0cLGitUgIGCVZQOCAuAAAAkAMAnQEqMgAyAD/N5vByP7gzLCIIA/A5iWkAABA3U1AFeIW5AAD+6d0AAAAAAA==");
+}
+/* From 700px: beside the words, as tall as the band (--gh, style.css). In its picture (960 x 700) the bag with its towel lies between .10 and .60 of
+   the width and the ring reaches .92. Where the room is short the ring runs off the page's own side, never the bag; where there is plenty the whole
+   group stands by the words. --words: where they end; --bw: the picture's width; --x: where it begins. (The box ends at the page's edge, so nothing lies beside the page) */
+@media (min-width: 700px) {
+  .piece--bag {
+    --words: calc(max(4.2vw, 50vw - 720px) + 547px); --bw: calc(var(--gh) * 1.371429);
+    --x: max(var(--words) + 44px - var(--bw) * .108, min(100% - var(--bw) * .8333, var(--words) + 100px));
+    position: absolute; left: var(--x); bottom: 0; width: min(var(--bw), 100% - var(--x)); max-width: var(--fits); margin: 0;
+  }
+  .piece--bag img { width: var(--bw); max-width: none; }
+  .piece--bag video { left: calc(var(--bw) * .416667); top: calc(var(--bw) * .25625); width: calc(var(--bw) * .316667); height: calc(var(--bw) * .360417); --shape: url("data:image/webp;base64,UklGRkoDAABXRUJQVlA4WAoAAAAQAAAASwAAVQAAQUxQSO8CAAARf0AgQJnyoBAREeZn+dpWyLFtW20kfbsGYKqKTQUhU8aYMUbMUTUzc3dWTFEzZcUUMqRcFRs1gC7pr2V9/feeewIR/XfgSG7bLGWnkim8o/wGRRp2j9frdSjEsGXW99y+c7fRSaT2+95FLNYrGe32S4QboX60kkjf5mJsJJEoDJi4yidREzShVjMKHdcm+CAFz4hm5pMVT0bXDjfz14WvfHMlImETn1i0rXMJR6loboS5DLUK329dTis2Mf2Yy+OhhdZJWSks/wzopdoF6KWGr2PQS9lGNICrAmwvuQhRjTdCJmhqtH3WQT5ZUMzDzCWgdRGPUiMSaJZ7oYGoVQxpNUQiWhigztCAOkOCSEQTB53VhHhcShUFBMjGdG8hqGYoXevwamO4pmPaiXYSaPL48AgJRhr/lbi45LmGkJmB3QEVwpCoKLauRieVzRhFS7/zIHCSfRGOTVAiR6mCpR9aiG+5ShO0N2sFQEk2/dhwFJVWVhQwHEWEf/R3hgxHUdno+6YZjqKirp2LmwkOjL5xKqNpsuhER/M3UYb71V4EB5iYcWtZF6Ba3XMzCHKwr2PsmbEl4fLi4iJycO91yGA2QY5twczhu7dv30zc82cuCl1NxI7+j9lerzfLx8RJc5SK3GyuqphE7Zh5NqLD/3nHtWnDR/hELtKaUx6LIYucjhDcZfdXDVGq8AShmM5TBG4x8aqVKbIbHXEhciMkPE6BvspRHjjVv0U4Vx9YFblGBTECnapbCkf/AF85fYvPuRR4TUz1OYGfdcw3cu0MXCWlwOG+GeJX9xuz4XnMgKPLEPvh6lSuQgi7t2tZEwxwOcjQz2SWdL9ZjkguMnB4irvf/Fg9j9K2E09J98TKeVTmv8MWhiDj1sReRJf68uB9MmbHfAXc4+ravRzMbdEOYPXL6SY/KrsmKH/2cLpcuovAQ0i9PFhd3V/7da9MOFBPr5wfrE297W1o6Gks84l9xNVqaCjL8tqNYAohbLF6ChQKAFZQOCA0AAAAUAQAnQEqTABWAD/N5vByv7gzLCEoA/A5iWkAAAi1ErVq1atWrVq1atWmgAD+6d0AAAAAAA=="); }
+}
+@media (min-width: 700px) and (max-width: 1179.98px) {
+  html[data-season="summer"] .glow__copy .lede { max-width: 17.5em; }
+  .piece--bag { --words: calc(4.2vw + 345px); --bw: min(var(--gh) * 1.371429, (100vw - var(--words) - 60px) / .50); }
+}

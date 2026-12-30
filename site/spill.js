@@ -11,7 +11,9 @@
    time: it works loose for about a second, in three pushes, and the water squeezes out past it, harder with each one, so a pop
    that is quicker than the cork goes through water too. About five seconds after it has popped the tap has run dry, whatever
    the reader does. If the pop has not been through the water by then (somebody lingered at the pool), it gets one short splash
-   as it comes by. After that the tap stays dry.
+   as it comes by.
+   After that the tap is the reader's: it is a button. A press turns its wheel and lets the water run again for as long, as often as
+   they like (turn); before the first press it stirs now and then, with a drop, so one sees that it can be turned (ask).
    Until then the pool is full, from edge to edge. As it runs out the water draws back from its far end: its line comes out
    from under the awning and uncovers a small beach, with little waves running up it, a few shells on it and, once there is
    sand to walk on, a crab (the water engine in app.js draws it: Water.drain; site/beach.js). It does not fill again that visit.
@@ -159,6 +161,12 @@
   // the spout, in a box 72 x 52: a wall plate, a neck, a collar, a length of pipe, the bead of its mouth; the mouth
   // itself is an ellipse (its bore left clear: the cork, or the dark of the pipe, shows through from behind)
   function spoutPx(x, y, o) {
+    bodyPx(x, y, o);
+    if (!o[3]) return;                                 // (the wheel's shade on the brass behind it: right and down)
+    var d = Math.abs(Math.sqrt((x - 38.4) * (x - 38.4) + (y - 21.4) * (y - 21.4)) - WR), c = Math.sqrt((x - 38) * (x - 38) + (y - 21) * (y - 21));
+    var s = 1 - Math.max(0.5 * clamp(1 - (d - 1.2) / 3, 0, 1), 0.42 * clamp(1 - (c - 3) / 3.4, 0, 1)); o[0] *= s; o[1] *= s; o[2] *= s;
+  }
+  function bodyPx(x, y, o) {
     var dx = x - 36, ax = Math.abs(dx), my = 44, ex = dx / 16, ey = (y - my) / 3.7, ee = ex * ex + ey * ey, v, hw;
     if (ee <= 1 && y > 39.5) {                         // the mouth: only the NEAR half of its rim is painted here (the far half
       var bx = dx / 12.6, by = (y - my) / 2.75;        // and the bore are behind the cork: borePx)
@@ -220,13 +228,38 @@
     if (y > arc - 1) sh *= 1.09;                                                      // the worn edge of its end
     corkTone(x, y, sh * (0.9 + 0.1 * (y - 1) / (cy - 1)), o);
   }
+  // the wheel one turns it by, in front of the neck: pink enamel on five spokes, a brass nut. (nx, ny: the slope; the page's one
+  // sun, upper left.) Its rim keeps still, being the same all round, with the sun always on its upper left; only the spokes turn
+  var WR = 11.9;
+  function lit(nx, ny, o, brassy) {
+    var nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), d = Math.max(0, -0.46 * nx - 0.62 * ny + 0.64 * nz), h = Math.pow(Math.max(0, -0.254 * nx - 0.342 * ny + 0.905 * nz), brassy ? 26 : 46);
+    var e = 0.36 + 0.78 * d + 0.12 * Math.max(0, 0.6 * nx + 0.6 * ny);
+    if (brassy) { o[0] = 0.86 * e + 0.5 * h; o[1] = 0.64 * e + 0.5 * h; o[2] = 0.26 * e + 0.4 * h; } else { o[0] = 0.99 * e + 0.75 * h; o[1] = 0.03 * e + 0.8 * h; o[2] = 0.54 * e + 0.78 * h; }
+    o[3] = 1;
+  }
+  function rimPx(x, y, o) {
+    var dx = x - 18, dy = y - 18, r = Math.sqrt(dx * dx + dy * dy) + 1e-4, q = (r - WR) / 2.6;
+    if (q > -1 && q < 1) lit(dx / r * q, dy / r * q, o);
+  }
+  function handPx(x, y, o) {
+    var dx = x - 18, dy = y - 18, r = Math.sqrt(dx * dx + dy * dy);
+    if (r < 4.1) { lit(dx / 4.1 * 0.86, dy / 4.1 * 0.86, o, true); return; }
+    if (r > WR) return;
+    for (var k = 0; k < 5; k++) {
+      var a = (k * 0.4 - 0.5) * Math.PI, c = Math.cos(a), s = Math.sin(a), u = dx * c + dy * s, q = (dy * c - dx * s) / lerp(1.9, 1.45, (u - 4) / 8);
+      if (u > 0 && q > -1 && q < 1) { lit(-s * q * 0.9, c * q * 0.9, o); return; }
+    }
+  }
   function makeSpout() {
     if (spout) return;
-    spout = doc.createElement('div'); spout.className = 'spout'; spout.setAttribute('aria-hidden', 'true');
+    spout = doc.createElement('button'); spout.type = 'button'; spout.className = 'spout is-turned'; spout.setAttribute('aria-label', 'Turn the tap: the water runs');
     var bore = paint(72, 52, borePx); bore.className = 'spout__bore';
     cork = doc.createElement('span'); cork.className = 'cork'; cork.setAttribute('aria-hidden', 'true'); cork.appendChild(paint(32, 40, corkPx));
     var body = paint(72, 52, spoutPx); body.className = 'spout__body';
+    var hand = paint(36, 36, handPx); hand.className = 'spout__hand'; var rim = paint(36, 36, rimPx); rim.className = 'spout__rim';
     spout.appendChild(bore); spout.appendChild(cork); spout.appendChild(body);       // (the cork stands in the mouth: before the far rim and the bore, behind the near rim)
+    spout.appendChild(hand); spout.appendChild(rim);
+    spout.addEventListener('click', turn);
     club.appendChild(spout);
     measure();
   }
@@ -288,7 +321,7 @@
   var ns = 0;
   var seed = 9137;
   var FILM = 1.5, SPILL = TUNE.SPILL || 0.62, SPREAD = TUNE.SPREAD || 0.8, SLIP = 0.55;   // px: how far off the pop's skin its water lies; how much of what runs out to the sides spills over them; how much of its fall goes into running out where it lands; how much of a jolt it slides with
-  var stemN = 0, stemG = 1.5, endK = 0, endGo = false, beat = 0;      // the stick: how much water is on it, its drag (thin water runs slower), and the beat of the thread that leaves its end
+  var ballN = 0, ballG = 1.1, stemN = 0, stemG = 1.5, endK = 0, endGo = false, beat = 0;      // the ball and the stick: how much water is on each, its drag (thin water runs slower), and the beat of the thread that leaves its end
   var lumpT = 0.3, lumpM = 5, lumpS = 1, lumpY = 0, jetC = 0, jetB = false;   // now and then a bigger lump lets go at a side of the ball: in how long, how much of it, on which side, how far down; and the stretches of the fall that hold together
   function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
   function gauss() { return (rnd() + rnd() + rnd() + rnd() - 2) / 0.58; }
@@ -484,7 +517,7 @@
   function step(h, sy) {
     var i, j, k, f;
     var big = clamp(was.r * was.r / 5184, 0.42, 1.15);   // (a small pop has smaller globs)
-    stemG = lerp(9, 1.5, clamp(stemN / 16, 0, 1)); stemN = 0; endGo = false;
+    stemG = lerp(9, 1.5, clamp(stemN / 16, 0, 1)); ballG = lerp(6, 1.1, clamp(ballN / (was.r * 1.4), 0, 1)); stemN = ballN = 0; endGo = false;
     beat += h * (60 + 60 * rnd());
     lumpT -= h; if (lumpT < -0.1 || lumpM < 1) { lumpT = 0.02 + 0.2 * rnd(); lumpM = (5 + 11 * rnd() * rnd()) * big; lumpS = rnd() < 0.5 ? -1 : 1; lumpY = -0.35 + 0.65 * rnd(); }
     leapT -= h; if (leapT < -0.08 || leapM < 1) { leapT = 0.05 + 0.26 * rnd(); leapM = Math.max(3, (3.5 + 9 * rnd() * rnd()) * big); leapS = rnd() < 0.5 ? -1 : 1; leapV = (230 + 240 * rnd()) * Math.sqrt(was.r / 72); leapU = 110 + 220 * rnd(); leapZ = gauss() * 80; }
@@ -493,7 +526,8 @@
       lx[i] = px[i]; ly[i] = py[i]; ox[i] = px[i]; oy[i] = py[i]; oz[i] = pz[i]; age[i] += h;
       if (on[i]) {                                    // along the pop: gravity, the drag of its skin, and the pull that holds it there (against the speed that would throw it off)
         skin(px[i], py[i], pz[i]);
-        var grip = 420000 / was.r, lump = lumpT < 0 && lumpM >= 1 && sX * lumpS > 0.42 && sY > lumpY && sY < lumpY + 0.42; la[i] += h; if (sA > was.r) stemN++;
+        var grip = 420000 / was.r, lump = lumpT < 0 && lumpM >= 1 && sX * lumpS > 0.42 && sY > lumpY && sY < lumpY + 0.42; la[i] += h; if (sA > was.r) stemN++; else ballN++;
+        var low = sA < was.r ? clamp((sY + 0.05) / 0.6, 0, 1) : 0, kk = low * clamp((was.ay - 0.5) / 0.3, 0, 1);   // (how far round the underside it is, and how much the stick draws it there)
         // the jolt: outwards, with what its own run round the ball takes, it is more than some of the water holds on to (each a little differently): that flies off, on the way it was going
         var out = fx[i] * sX + fy[i] * sY + fz[i] * sZ, wx = vx[i] + fx[i], wy = vy[i] + fy[i], wz = vz[i] + fz[i], round = sA < was.r, jolt = (out / h + (round ? (wx * wx + wy * wy + wz * wz) / was.r : 0)) * Math.sqrt(was.r / 72), flies = jolt > (round ? 8500 : 2400);
         if (flies) { patch(px[i] - was.x, py[i] - was.y, pz[i] - was.z, round); flies = jolt > (round ? 8500 + 27000 * (0.7 * gA + 0.3 * rnd()) : 2400 + 10500 * (0.7 * gA + 0.3 * rnd())); }
@@ -507,9 +541,21 @@
           }
           if (sA > was.len - 1) leave(i);             // off the end of the stick
           else if (round && (lump || sY > hold[i])) { off(i); age[i] = 0.12; if (lump) { lumpM--; whole(i, 0.74 + 0.25 * rnd()); vx[i] += gauss() * 22; vy[i] += gauss() * 22; } else loose(i); }   // it spills over the side
+          else if (low > 0.95 && rnd() < (0.7 + 7 * (1 - kk)) * h) { off(i); age[i] = 0.12; if (rnd() < 0.4) whole(i, 0.6 + 0.3 * rnd()); else loose(i); }   // (and a little of it drips from the candy's own lowest place)
         }
         if (on[i]) {
-          f = 1 - (sA > was.r ? stemG : 1.1) * h;
+          // The underside: here the film is slow. It creeps down to the lowest place, which is where the stick begins (water draws to it; with
+          // the pop lying over, it is the lowest place itself, and it drips from there), and what still has speed does not swing up the far
+          // side: there is nothing to it but skin, and that holds it
+          var gx = 0, gy = 1, gz = 0;
+          if (low > 0) {
+            gx = was.ax * kk; gy = lerp(1, was.ay, kk); gz = was.az * kk; var gk = 1 / Math.sqrt(gx * gx + gy * gy + gz * gz); gx *= gk; gy *= gk; gz *= gk;
+            var gn = gx * sX + gy * sY + gz * sZ, tx = gx - gn * sX, ty = gy - gn * sY, tz = gz - gn * sZ, tl = Math.sqrt(tx * tx + ty * ty + tz * tz) + 1e-3, up;
+            tx /= tl; ty /= tl; tz /= tl; up = vx[i] * tx + vy[i] * ty + vz[i] * tz;                       // (its speed towards there; less than nothing: it climbs)
+            if (up < 0) { up *= 1 - Math.exp(-45 * low * h); vx[i] -= up * tx; vy[i] -= up * ty; vz[i] -= up * tz; }
+            up = TUNE.WICK == null ? 1100 * kk * h : TUNE.WICK * kk * h; vx[i] += up * tx; vy[i] += up * ty; vz[i] += up * tz;       // (the stick draws it in: it does not stand and wait round its foot)
+          }
+          f = 1 - (sA > was.r ? stemG : ballG + 7 * low) * h;
           // lower down the ball the film draws together into streams, that wander a little
           var bx = (px[i] - was.x) / was.r, by = (py[i] - was.y) / was.r, bz = (pz[i] - was.z) / was.r, ramp = clamp((by + 0.55) / 0.8, 0, 1);
           if (ramp > 0 && sA < was.r) {
@@ -517,7 +563,7 @@
             vx[i] -= bz * pull; vz[i] += bx * pull;
           }
           else if (sA >= was.r) { var al = vx[i] * was.ax + vy[i] * was.ay + vz[i] * was.az, ca = 13 * h; vx[i] -= (vx[i] - al * was.ax) * ca; vy[i] -= (vy[i] - al * was.ay) * ca; vz[i] -= (vz[i] - al * was.az) * ca; }   // (down the stick it runs straight)
-          vx[i] = vx[i] * f - sX * grip * h; vy[i] = vy[i] * f + (G - sY * grip) * h; vz[i] = vz[i] * f - sZ * grip * h;
+          vx[i] = vx[i] * f + (gx * G - sX * grip) * h; vy[i] = vy[i] * f + (gy * G - sY * grip) * h; vz[i] = vz[i] * f + (gz * G - sZ * grip) * h;
           px[i] += vx[i] * h; py[i] += vy[i] * h; pz[i] += vz[i] * h;
           continue;
         }
@@ -928,12 +974,13 @@
       }
       if (tLoose >= T_LOOSE && !corkNear()) {        // it goes only where it can be seen: a little late, or another time
         if (performance.now() - lastT > 800) { state = 'full'; flow = 0; cork.classList.remove('is-loose'); }
-      } else if (tLoose >= T_LOOSE) { state = 'pour'; first = true; flow = 1; wetT = 0; tPour = 0; emitAcc = 0; freeCork(); pop(); spout.classList.add('is-open'); }
+      } else if (tLoose >= T_LOOSE) { state = 'pour'; first = true; lim = T_RUN; flow = 1; wetT = 0; tPour = 0; emitAcc = 0; freeCork(); pop(); spout.classList.add('is-open'); }
     } else if (state === 'pour') {
       tPour += dt; body += (1 - body) * (1 - Math.exp(-dt / 0.07));
       var u = first ? clamp(tPour / T_DRAIN, 0, 1) : 1;
       amt = 1 - (1 - u) * (1 - u);                   // (the level falls as the square of the time left: the head drives the flow)
-      var lim = first ? T_RUN : T_SPLASH, want = tPour < lim || (tPour < lim + 2 && coming()), full = !want ? 0 : first ? lerp(1, STEADY, clamp((tPour - 1) / 1.4, 0, 1)) : STEADY;
+      var want = tPour < lim || (tPour < lim + 2 && coming()), full = !want ? 0 : first ? lerp(1, STEADY, clamp((tPour - 1) / 1.4, 0, 1)) : STEADY;
+      if (want !== turned) { turned = want; spout.classList.toggle('is-turned', want); }   // (the wheel closes as the water does)
       flow += (full - flow) * (1 - Math.exp(-dt / (full > flow ? 0.1 : 0.55)));
       emitJet(dt, flow);
       ripT -= dt;                                    // the pool is drawn in at its outlet
@@ -946,7 +993,7 @@
         dripN++;
         for (var q = 0; q < 3; q++) add(spoutX + gauss() * 2.5, mouthY - 3 + q * 5, gauss() * 4, 70 + rnd() * 30, 0);
       }
-      if (dripN >= DRIPS.length) state = 'empty';
+      if (dripN >= DRIPS.length) { state = 'empty'; ask(1600); }
     }
     if (n || ns || ck.on) {
       readBoxes(dt);
@@ -965,7 +1012,7 @@
   }
   // the pop is just coming to the water, and has not been in it yet: the tap waits for it a moment, or runs once more, shortly.
   // Only while the page is moving: a pop left standing there keeps nothing open
-  var first = true, flow = 0, stirred = 0, met = false;
+  var first = true, flow = 0, stirred = 0, met = false, lim = T_RUN, turned = true;   // (lim: when the tap begins to close; turned: its wheel stands open)
   function rides() { return MP.rider && MP.rider.state ? MP.rider.state() : null; }
   function coming() { return !met && near(); }
   function near() {
@@ -977,7 +1024,32 @@
   function again() {
     if ((state !== 'empty' && state !== 'drip') || !coming() || !spout || dead) return;
     var y = mouthY - (window.scrollY || 0); if (y < -40 || y > VH + 40) return;
-    state = 'pour'; first = false; tPour = 0; flow = 0.2; emitAcc = 0; wetT = 0; wake();
+    state = 'pour'; first = false; lim = T_SPLASH; tPour = 0; flow = 0.2; emitAcc = 0; wetT = 0; wake();
+  }
+  // a press on the tap (its wheel, the brass, the cork, or a little beside them: spill.css) lets the water run for as long as it did
+  // after the cork; pressed while it runs, it goes on for as long from then. As often as one likes
+  function turn() {
+    asked = 9; if (dead || !spout) return;
+    if (state === 'full') { begin(); return; }       // (the cork is still in: it works loose at once)
+    if (state === 'loose') return;
+    if (state === 'pour') lim = Math.max(lim, tPour + T_RUN);
+    else { state = 'pour'; first = false; lim = T_RUN; tPour = 0; flow = 0.2; emitAcc = 0; wetT = 0; }
+    wake();
+  }
+  // dry, and not yet turned by hand: now and then a drop falls and the wheel stirs, so one sees that it turns. A few times, only while
+  // it can be seen, and never again once it has been turned
+  var asked = 0, askT = 0;
+  function ask(ms) {
+    clearTimeout(askT); if (asked > 5 || TUNE.manual) return;
+    askT = setTimeout(function () {
+      var y = mouthY - (window.scrollY || 0);
+      if (state !== 'empty' || dead) return;         // (it asks again when it is next dry)
+      if (!doc.hidden && y > 96 && y < VH - 40) {
+        asked++; for (var q = 0; q < 3; q++) add(spoutX + gauss() * 2, mouthY - 3 + q * 5, gauss() * 4, 60 + rnd() * 30, 0);
+        spout.classList.remove('is-asking'); void spout.offsetWidth; spout.classList.add('is-asking'); wake();
+      }
+      ask(6500);
+    }, ms);
   }
   function busy() { return state === 'loose' || state === 'pour' || state === 'drip' || n > 0 || ns > 0 || ck.on; }
   // Each frame of the page's own loop calls here once the pop has been moved (follow: site/rider.js), so what clings to it is drawn
@@ -997,6 +1069,7 @@
     n = 0; ns = 0; ck.on = false; last = 0; dead = true;
     if (cork && cork.parentNode && cork.classList.contains('is-free')) cork.parentNode.removeChild(cork);
     if (cv) cv.style.display = 'none';
+    if (spout) spout.disabled = true;
     shown = false;
     if (state !== 'full') { state = 'empty'; amt = 1; try { applyDrain(); if (MP.kick) MP.kick(); } catch (e) {} }
   }
@@ -1050,10 +1123,11 @@
     follow: follow, busy: busy,                      // (site/rider.js)
     state: function () { return { state: state, amt: +amt.toFixed(3), flow: +flow.toFixed(2), wet: +wetT.toFixed(2), met: met, particles: n, spray: ns, thrown: thrown, cork: ck.on, quality: quality, canvas: !!cv, dead: dead, spout: !!spout, x: spoutX, mouthY: mouthY, boxes: boxes.length }; },
     shore: function () { return { out: amt === 1, y: shoreY, reach: B.reach, hem: B.hem, w: W, two: wide.matches, pop: B.pop }; },   // (site/beach.js)
+    turn: turn,
     pop: function () { if (state !== 'full') return false; if (!spout) ready(); return begin(); },
     reset: function () {                             // QA and demos: the pool full again, the cork back in
       state = 'full'; amt = 0; n = 0; ns = 0; ck.on = false; quality = 1; slow = 0;
-      first = true; flow = 0; wetT = 0; met = false; body = 1;
+      first = true; flow = 0; wetT = 0; met = false; body = 1; lim = T_RUN; turned = true; asked = 0; clearTimeout(askT); if (spout) { spout.classList.add('is-turned'); spout.classList.remove('is-asking'); }
       if (spout && cork) { cork.classList.remove('is-free', 'is-loose'); cork.style.transform = ''; spout.insertBefore(cork, spout.querySelector('.spout__body')); spout.classList.remove('is-open'); }
       applyDrain(); draw(window.scrollY || 0, clock); if (MP.kick) MP.kick();
     },

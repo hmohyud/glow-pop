@@ -38,13 +38,15 @@ Sent by the client on 2026-12-19 as phone screenshots (kept in `_qa/client-2026-
 
 ## The pack (site/assets/pack)
 
-`collagen-pouch.webp`, beside the menu card, is the pink pouch of ten: a computer picture made for this site on 2026-12-29 after the client's own artwork for its front, with the net weight of the new recipe.
+`collagen-pouch.webp`, beside the menu card until 2026-12-30 (the same pouch now stands on the towel, `site/assets/pieces/towel-*`), is the pink pouch of ten: a computer picture made for this site on 2026-12-29 after the client's own artwork for its front, with the net weight of the new recipe.
 
 `collagen-boost.webp` is the client's own picture of the single wrapper beside an unwrapped pop (sent on 2026-12-19). No longer on the page: it shows the earlier recipe.
 
 ## The one-off pieces (site/assets/pieces)
 
-Made for this site on 2026-12-26 and 27; nothing in them comes from anyone else, so no licence or credit is needed. The sunglasses (`shades-*`, since 2026-12-29 in place of the sun hat, `hat-*.webp`; the water moving in their lenses is a recording of the page's own pool), the parasol (`parasol-*.webp`), the deck chair (`chair-*.webp`) and the cabana curtain on its pole (`curtain-*.webp`) are renders of our own 3D scenes: simulated canvas, plaited straw, beech wood, daylight, the packs' heart stitched on. The pool (`pool-*.webp`) is drawn by our own calculation of light through ripples, cut into three flat blues. Each has its own cut for the phone. Where they stand: `site/pieces.css`.
+Made for this site between 2026-12-26 and 30; nothing in them comes from anyone else, so no licence or credit is needed. The sunglasses (`shades-*`; the water moving in their lenses is a recording of the page's own pool), the parasol over its towel with the pink pouch (`towel-*`), the deck chair (`chair-*`) and the packed beach bag with its swim ring (`bag-*`) are renders of our own 3D scenes: simulated canvas, beech wood, rope, daylight, the packs' heart stitched on. The `.mp4` files are the same scenes in a light breeze (`parasol-*.mp4` belongs to `towel-*`). Files ending in `-green` and `-mango` are the same pictures in the colours of the other two pops; the pouch in them is always the real pink one. Each has its own cut for the phone. Where they stand: `site/pieces.css`.
+
+No longer on the page: the sun hat (`hat-*`), the cabana curtain (`curtain-*`), the drawn pool behind it (`pool-*`) and the parasol on its own (`parasol-*.webp`).
 
 ## The beach and the recordings (site/assets/beach, site/assets/film)
 
