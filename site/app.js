@@ -3072,13 +3072,14 @@
     ['.shades__pic', 'shades', 1024], ['.still__base', 'parasol', 700], ['.piece--chair', 'chair', 1024], ['.piece--bag', 'bag', 700],
     ['.beach__ground', 'shore', 700, 0, 1],   // (1: in its own colours, whichever pop is chosen)
     // [the card's water, one small file for every width and pop, 0, where in its round this card begins]: the same water, never the same moment of it
-    ['.amenity:nth-child(1) .amenity__water', 'cards-water', 0, 0], ['.amenity:nth-child(2) .amenity__water', 'cards-water', 0, 1 / 3], ['.amenity:nth-child(3) .amenity__water', 'cards-water', 0, 2 / 3]
+    ['.amenity:nth-child(1) .amenity__water', 'cards-water', 0, 0, 0, '(min-width: 560px) and (max-width: 1023px)'],   // (there it spans the row: a wider cut)
+    ['.amenity:nth-child(2) .amenity__water', 'cards-water', 0, 1 / 3], ['.amenity:nth-child(3) .amenity__water', 'cards-water', 0, 2 / 3]
   ];
   function inMotion() {
     var net = navigator.connection;
     if (reduce || !('IntersectionObserver' in window) || (net && net.saveData)) return;
     MOVING.forEach(function (M) {
-      var pic = $(M[0]), sec = pic && pic.closest('section'), wide = window.matchMedia('(min-width: ' + M[2] + 'px)'), v = null, near = false, seen = false, again = 0;
+      var pic = $(M[0]), sec = pic && pic.closest('section'), wide = window.matchMedia(M[5] || '(min-width: ' + M[2] + 'px)'), v = null, near = false, seen = false, again = 0;
       if (!sec || ((M[4] || !M[2]) && html.getAttribute('data-season') !== 'summer')) return;   // (the lagoon and the cards' water are summer's)
       function go() { if (!v) return; if (seen && !doc.hidden) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }
       function lay(off) {                           // ('off': only away with the one that runs; its picture is changing colour)
@@ -3090,7 +3091,7 @@
         v.addEventListener('playing', function () { this.classList.add('is-on'); }, { once: true });
         v.addEventListener('pause', function () { if (this === v && this.currentTime < .3 && performance.now() - again > 900) { again = performance.now(); go(); } });   // (should a browser stop at the end of a round instead of starting over)
         if (M[3]) v.addEventListener('loadedmetadata', function () { this.currentTime = this.duration * M[3]; }, { once: true });
-        var file = 'site/assets/pieces/' + M[1] + (M[2] ? '-' + (wide.matches ? 'wide' : 'phone') : '') + '.mp4';
+        var file = 'site/assets/pieces/' + M[1] + (M[2] ? '-' + (wide.matches ? 'wide' : 'phone') : M[5] && wide.matches ? '-wide' : '') + '.mp4';
         v.src = M[2] && !M[4] ? dyed(file, state.product) : file;
         pic.appendChild(v); go();
       }

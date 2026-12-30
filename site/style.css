@@ -672,18 +672,19 @@ html.has-water .lolly-fallback.is-cast .lolly-fallback__cap { box-shadow: inset 
 /* Summer's beach is a picture of our own, in the cabanas' own perspective: pale sand a little trodden, a damp edge, a shallow turquoise
    lagoon (site/assets/pieces/shore-*; worked out in _qa/pophd/film/shore) under a warm sky. The page's live water rests here (app.js,
    Water). A few clouds slide by, which is the graphics chip's work alone and only while the beach can be seen (.is-seen, app.js).
-   --gw: the picture's width; its horizon lies --gs above the edge of the sand, which stays where .beach__sand begins (54% down).
+   --sea: where the sand's edge lies; --gw: the picture's width; its horizon lies --gs above that edge: clear of the line of the tents' roofs,
+   under it on a phone and over it from there on.
    --cw, --ch: the round and the height of the clouds' strip. It stands on the horizon, or behind it where the sky is lower than the strip,
    and its places are counted from the middle of the page, so that the clouds begin beside the words. */
 .beach__view { display: none; }
 html[data-season="summer"] .beach__view {
   display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none;
-  --gw: max(100vw, 480px); --gs: calc(var(--gw) * .1875); --cw: 1200px; --ch: calc(var(--cw) * .2875); --words: 250px 118px at 50% 142px;
+  --sea: 57%; --gw: max(100vw, 480px); --gs: calc(var(--gw) * .1875); --cw: 1200px; --ch: calc(var(--cw) * .2875); --words: 250px 118px at 50% 142px;
   background:
     radial-gradient(760px 420px at 10% -60px, rgba(255, 255, 255, .92), rgba(255, 255, 255, 0)),
-    linear-gradient(to bottom, #A2E3F2 0%, #C8EFF7 calc((54% - var(--gs)) * .42), #EAF8FA calc((54% - var(--gs)) * .74), #FFF3EB calc(54% - var(--gs)), #6CC3DF calc(54% - var(--gs)), #74D9DA calc(54% - var(--gs) * .6), #BFF0E6 54%, #F3E3CC 54%, #F8E9D5 100%);
+    linear-gradient(to bottom, #A2E3F2 0%, #C8EFF7 calc((var(--sea) - var(--gs)) * .42), #EAF8FA calc((var(--sea) - var(--gs)) * .74), #FFF3EB calc(var(--sea) - var(--gs)), #6CC3DF calc(var(--sea) - var(--gs)), #74D9DA calc(var(--sea) - var(--gs) * .6), #BFF0E6 var(--sea), #F3E3CC var(--sea), #F8E9D5 100%);
 }
-.beach__ground { position: absolute; left: 50%; top: 54%; width: var(--gw); transform: translate(-50%, calc(var(--gs) * -1)); }
+.beach__ground { position: absolute; left: 50%; top: var(--sea); width: var(--gw); transform: translate(-50%, calc(var(--gs) * -1)); }
 .beach__ground img { display: block; width: 100%; height: auto; }
 /* (its water: a strip from the horizon to just past where the waves ever reach, app.js, inMotion) */
 .beach__ground video { position: absolute; left: 0; top: 0; width: 100%; height: 16.25%; max-width: none; object-fit: fill; opacity: 0; transition: opacity .6s ease; -webkit-mask: linear-gradient(#000 93%, transparent); mask: linear-gradient(#000 93%, transparent); }
@@ -692,10 +693,12 @@ html[data-season="summer"] .beach__view {
   -webkit-mask: radial-gradient(var(--words), rgba(0, 0, 0, .22) 52%, #000); mask: radial-gradient(var(--words), rgba(0, 0, 0, .22) 52%, #000); }   /* (they thin out where the words stand) */
 .beach__clouds i { position: absolute; left: 0; top: 0; width: calc(100% + var(--cw)); height: 100%; background: url("assets/pieces/shore-clouds-phone.webp") 50vw 0 / var(--cw) 100% repeat-x; transform: translateX(calc(var(--cw) * -1)); }
 @media (min-width: 700px) {
-  html[data-season="summer"] .beach__view { --gw: max(100vw, clamp(1500px, 134vw, 1920px)); --gs: calc(var(--gw) * .05); --cw: max(clamp(1700px, 200vw, 2400px), 100vw); --ch: calc(var(--cw) * .15); --words: 430px 175px at 50% 45%; }
+  html[data-season="summer"] .beach__view { --sea: 54%; --gw: max(100vw, clamp(1500px, 134vw, 1920px)); --gs: calc(var(--gw) * .05); --cw: max(clamp(1700px, 200vw, 2400px), 100vw); --ch: calc(var(--cw) * .15); --words: 430px 175px at 50% 45%; }
   .beach__ground video { height: 20%; }
   .beach__clouds i { background-image: url("assets/pieces/shore-clouds.webp"); }
 }
+@media (min-width: 1024px) { html[data-season="summer"] .beach__view { --sea: 52%; } }
+@media (max-width: 339px) { html[data-season="summer"] .beach__view { --words: 250px 140px at 50% 156px; } }   /* (the words run a line longer) */
 html.js .beach__view:not(.is-near) .beach__clouds i { background-image: none; }   /* (fetched when the beach comes near: app.js, picturesAhead) */
 @media (prefers-reduced-motion: no-preference) {
   .beach__clouds i { animation: beach-clouds 900s linear infinite; }
@@ -981,6 +984,7 @@ html.js .amenity__front { transform: perspective(1200px) rotateY(0); }
    further on: app.js, inMotion) over the very picture it begins with, which stays where no film may run. (The seasons on the shelf have a still
    of their own water instead: --caustic, baked at boot) */
 .amenity { --water: url("assets/pieces/cards-water-1.webp"); --at: 50% 50%; }
+@media (min-width: 560px) and (max-width: 1023px) { .amenity:first-child { --water: url("assets/pieces/cards-water-wide.webp"); } }   /* (it spans the row there) */
 .amenity:nth-child(2) { --water: url("assets/pieces/cards-water-2.webp"); --at: 20% 30%; }
 .amenity:nth-child(3) { --water: url("assets/pieces/cards-water-3.webp"); --at: 80% 70%; }
 .amenity__water {
@@ -1078,7 +1082,7 @@ html:not(.js) .amenity__turn { display: none; }
   --fits: clamp(0px, min(16.5px - 1rem, 1rem - 15px) * 99999, 9999px); --pic: min(var(--fits), clamp(132px, 43vw, 176px));
   position: relative; margin: -2px calc(8px - var(--pad)) 0; padding: 20px 18px 24px; background: var(--accent-tint);
 }
-.teeth__pic { position: absolute; z-index: 1; right: 2px; top: -46px; width: var(--pic); overflow: hidden; }   /* (over the card's inner line) */
+.teeth__pic { position: absolute; z-index: 1; right: 2px; top: -34px; width: var(--pic); overflow: hidden; }   /* (over the card's inner line) */
 .teeth__tooth { display: block; position: relative; }
 .teeth__pic img { display: block; width: 100%; height: auto; }
 /* its sunglasses are see-through, and a summer sky drifts by behind them: one long, small picture of clouds that slides (nothing is
