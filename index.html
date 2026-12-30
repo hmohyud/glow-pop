@@ -110,7 +110,7 @@
     <symbol id="o-postmark" viewBox="0 0 260 160">
       <circle cx="180" cy="80" r="66" fill="none" stroke="currentColor" stroke-width="2"/>
       <circle cx="180" cy="80" r="40" fill="none" stroke="currentColor" stroke-width="1.2"/>
-      <text fill="currentColor" font-family="Jost, Futura, sans-serif" font-size="11" font-weight="500" letter-spacing="2"><textPath href="#pm-ring" textLength="324" lengthAdjust="spacing" data-season-copy="postmark">MODEL POPS BEACH CLUB · CABANA NO. 1 · RIVIERA ·</textPath></text>
+      <text fill="currentColor" font-family="Jost, Futura, sans-serif" font-size="11" font-weight="500" letter-spacing="2" textLength="324" lengthAdjust="spacing"><textPath href="#pm-ring" textLength="324" lengthAdjust="spacing" data-season-copy="postmark">MODEL POPS BEACH CLUB · CABANA NO. 1 · RIVIERA ·</textPath></text>
       <use href="#o-sun" x="160" y="60" width="40" height="40"/>
       <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
         <path d="M4 58c10-7 20-7 30 0s20 7 30 0 20-7 30 0 20 7 30 0"/>
@@ -233,20 +233,20 @@
       <div class="club__copy">
         <p class="eyebrow" data-reveal>Welcome to the club</p>
         <h2 class="display" id="club-title" data-reveal>Your supermodel <em>routine.</em></h2>
-        <p class="lede" data-reveal>Three actives in every Collagen Boost pop, and not a powder or a shaker in sight: just a really, really good strawberry lollipop.</p>
+        <p class="lede" data-reveal data-words="clubLede">Three actives in every Collagen Boost pop, and not a powder or a shaker in sight: just a really, really good strawberry lollipop.</p>
         <p class="pin-note when-other"><i data-lucide="info" aria-hidden="true"></i><span data-bind-html="pinNote">Shown for Collagen Boost strawberry pops.</span></p>
         <ol class="perks">
           <li data-reveal>
             <span class="perks__n" aria-hidden="true">i</span>
-            <div><h3>Collagen &amp; hyaluronic acid</h3><p>7,000&nbsp;mg of collagen peptides and 500&nbsp;mg of hyaluronic acid in every&nbsp;pop.</p></div>
+            <div data-words="perk1"><h3>Collagen &amp; hyaluronic acid</h3><p>7,000&nbsp;mg of collagen peptides and 500&nbsp;mg of hyaluronic acid in every&nbsp;pop.</p></div>
           </li>
           <li data-reveal>
             <span class="perks__n" aria-hidden="true">ii</span>
-            <div><h3>Sugar free</h3><p>0&nbsp;g sugar and 30 calories a pop, and no allulose either. Still sweet, still strawberry: sweetened with isomalt, a sugar alcohol made from beet&nbsp;sugar.</p></div>
+            <div data-words="perk2"><h3>Sugar free</h3><p>0&nbsp;g sugar and 30 calories a pop, and no allulose either. Still sweet, still strawberry: sweetened with isomalt, a sugar alcohol made from beet&nbsp;sugar.</p></div>
           </li>
           <li data-reveal>
             <span class="perks__n" aria-hidden="true">iii</span>
-            <div><h3>Vitamin C</h3><p>500&nbsp;mg of vitamin C in every pop, to support healthy-looking skin.<a class="fn" href="#fda" aria-label="See the FDA statement">*</a></p></div>
+            <div data-words="perk3"><h3>Vitamin C</h3><p>500&nbsp;mg of vitamin C in every pop, to support healthy-looking skin.<a class="fn" href="#fda" aria-label="See the FDA statement">*</a></p></div>
           </li>
         </ol>
       </div>
@@ -311,64 +311,64 @@
     <header class="section-head">
       <p class="eyebrow" data-reveal>What's inside</p>
       <h2 class="display" id="amenities-title" data-reveal>Three amenities, <em>all inclusive.</em></h2>
-      <p class="lede" data-reveal>Three actives in every pop, each with its amount. Turn a&nbsp;card for the&nbsp;details.</p>
+      <p class="lede" data-reveal data-words="cardsLede">Three actives in every pop, each with its amount. Turn a&nbsp;card for the&nbsp;details.</p>
       <p class="pin-note when-other"><i data-lucide="info" aria-hidden="true"></i><span data-bind-html="pinNote">Shown for Collagen Boost strawberry pops.</span></p>
     </header>
 
     <ul class="amenity-grid wrap" id="amenityGrid">
       <li class="amenity" data-reveal>
         <article class="amenity__card" aria-labelledby="amn-1">
-          <div class="amenity__face amenity__front">
+          <div class="amenity__face amenity__front" data-words="card1 front">
             <span class="amenity__no" aria-hidden="true">N<span class="ord">o</span> 01</span>
             <span class="amenity__icon" aria-hidden="true"><i data-lucide="gem"></i></span>
             <h3 class="amenity__name" id="amn-1">Collagen peptides</h3>
             <p class="amenity__dose"><b>7,000</b> mg <span class="amenity__per">a pop</span></p>
             <span class="amenity__for">Hydrolyzed</span>
           </div>
-          <div class="amenity__face amenity__back" id="am-1">
+          <div class="amenity__face amenity__back" id="am-1" data-words="card1 back">
             <span class="amenity__back-name" aria-hidden="true">Collagen peptides</span>
             <p>Collagen, broken down into small peptides: 7&nbsp;g of a 16&nbsp;g&nbsp;pop.</p>
             <ul class="chips" aria-label="At a glance"><li><i data-lucide="waves" aria-hidden="true"></i>Hydrolyzed</li></ul>
           </div>
-          <button class="amenity__turn" type="button" aria-expanded="false" aria-controls="am-1"><span class="sr-only">Collagen peptides: </span><span class="amenity__turn-label">See details</span><i data-lucide="rotate-cw" aria-hidden="true"></i></button>
+          <button class="amenity__turn" type="button" aria-expanded="false" aria-controls="am-1"><span class="sr-only"><span data-words="card1 name">Collagen peptides</span>: </span><span class="amenity__turn-label">See details</span><i data-lucide="rotate-cw" aria-hidden="true"></i></button>
         </article>
       </li>
       <li class="amenity" data-reveal>
         <article class="amenity__card" aria-labelledby="amn-2">
-          <div class="amenity__face amenity__front">
+          <div class="amenity__face amenity__front" data-words="card2 front">
             <span class="amenity__no" aria-hidden="true">N<span class="ord">o</span> 02</span>
             <span class="amenity__icon" aria-hidden="true"><i data-lucide="droplets"></i></span>
             <h3 class="amenity__name" id="amn-2">Hyaluronic acid</h3>
             <p class="amenity__dose"><b>500</b> mg <span class="amenity__per">a pop</span></p>
             <span class="amenity__for">Moisture-holding</span>
           </div>
-          <div class="amenity__face amenity__back" id="am-2">
+          <div class="amenity__face amenity__back" id="am-2" data-words="card2 back">
             <span class="amenity__back-name" aria-hidden="true">Hyaluronic acid</span>
             <p>Hyaluronic acid, a moisture-holding molecule your skin makes too.</p>
             <ul class="chips" aria-label="At a glance"><li><i data-lucide="droplet" aria-hidden="true"></i>Found in skin</li></ul>
           </div>
-          <button class="amenity__turn" type="button" aria-expanded="false" aria-controls="am-2"><span class="sr-only">Hyaluronic acid: </span><span class="amenity__turn-label">See details</span><i data-lucide="rotate-cw" aria-hidden="true"></i></button>
+          <button class="amenity__turn" type="button" aria-expanded="false" aria-controls="am-2"><span class="sr-only"><span data-words="card2 name">Hyaluronic acid</span>: </span><span class="amenity__turn-label">See details</span><i data-lucide="rotate-cw" aria-hidden="true"></i></button>
         </article>
       </li>
       <li class="amenity" data-reveal>
         <article class="amenity__card" aria-labelledby="amn-3">
-          <div class="amenity__face amenity__front">
+          <div class="amenity__face amenity__front" data-words="card3 front">
             <span class="amenity__no" aria-hidden="true">N<span class="ord">o</span> 03</span>
             <span class="amenity__icon" aria-hidden="true"><i data-lucide="citrus"></i></span>
             <h3 class="amenity__name" id="amn-3">Vitamin C</h3>
             <p class="amenity__dose"><b>500</b> mg <span class="amenity__per">556% DV</span></p>
             <span class="amenity__for">As ascorbic acid</span>
           </div>
-          <div class="amenity__face amenity__back" id="am-3">
+          <div class="amenity__face amenity__back" id="am-3" data-words="card3 back">
             <span class="amenity__back-name" aria-hidden="true">Vitamin C</span>
             <p>An antioxidant vitamin, and one your body can’t make on its own.</p>
             <ul class="chips" aria-label="At a glance"><li><i data-lucide="shield-check" aria-hidden="true"></i>Antioxidant</li><li><i data-lucide="sun-medium" aria-hidden="true"></i>Essential vitamin</li></ul>
           </div>
-          <button class="amenity__turn" type="button" aria-expanded="false" aria-controls="am-3"><span class="sr-only">Vitamin C: </span><span class="amenity__turn-label">See details</span><i data-lucide="rotate-cw" aria-hidden="true"></i></button>
+          <button class="amenity__turn" type="button" aria-expanded="false" aria-controls="am-3"><span class="sr-only"><span data-words="card3 name">Vitamin C</span>: </span><span class="amenity__turn-label">See details</span><i data-lucide="rotate-cw" aria-hidden="true"></i></button>
         </article>
       </li>
     </ul>
-    <p class="amenities__foot caption"><svg aria-hidden="true"><use href="#o-wave"/></svg><span>One pop a day · <span class="nw">amounts per pop</span></span></p>
+    <p class="amenities__foot caption"><svg aria-hidden="true"><use href="#o-wave"/></svg><span data-words="cardsFoot">One pop a day · <span class="nw">amounts per pop</span></span></p>
   </section>
 
   <!-- ═══════════ 7 · SUGAR FREE: what is in a pop, as a print on the sand ═══════════
@@ -431,20 +431,20 @@
           <img src="site/assets/pieces/shades-phone.webp" width="708" height="504" loading="lazy" decoding="async" alt="">
         </picture>
         <p class="eyebrow" data-reveal>Why Model Pops</p>
-        <h2 class="display" id="compare-title" data-reveal>Not just candy. <em>A beauty routine.</em></h2>
-        <p class="lede" data-reveal>Most supplements are a chore. We took a sweeter approach: three actives in a strawberry lollipop you’ll look forward&nbsp;to.</p>
+        <h2 class="display" id="compare-title" data-reveal>Not just candy. <em data-words="compareTitle">A beauty routine.</em></h2>
+        <p class="lede" data-reveal data-words="compareLede">Most supplements are a chore. We took a sweeter approach: three actives in a strawberry lollipop you’ll look forward&nbsp;to.</p>
       </header>
       <div class="compare__card" data-reveal>
         <table class="compare__table">
-          <caption class="sr-only">Model Pops Collagen Boost compared with a typical supplement</caption>
+          <caption class="sr-only">Model Pops <span data-words="compareName">Collagen Boost</span> compared with a typical supplement</caption>
           <thead>
             <tr>
               <th scope="col"><span class="sr-only">Feature</span></th>
-              <th scope="col" class="is-us"><span class="compare__us"><span class="brand__mark" aria-hidden="true"></span>Collagen Boost</span></th>
+              <th scope="col" class="is-us"><span class="compare__us"><span class="brand__mark" aria-hidden="true"></span><span data-words="compareName">Collagen Boost</span></span></th>
               <th scope="col">Typical supplement</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody data-words="compareRows">
             <tr><th scope="row">Tastes amazing</th><td class="is-us"><span class="mark mark--yes"><i data-lucide="check" aria-hidden="true"></i><span class="sr-only">Yes</span></span></td><td><span class="mark mark--no"><i data-lucide="x" aria-hidden="true"></i><span class="sr-only">No</span></span></td></tr>
             <tr><th scope="row">Collagen peptides</th><td class="is-us"><span class="mark mark--yes"><i data-lucide="check" aria-hidden="true"></i><span class="sr-only">Yes</span></span></td><td><span class="mark mark--na"><i data-lucide="minus" aria-hidden="true"></i><span class="sr-only">Varies</span></span></td></tr>
             <tr><th scope="row">Hyaluronic acid</th><td class="is-us"><span class="mark mark--yes"><i data-lucide="check" aria-hidden="true"></i><span class="sr-only">Yes</span></span></td><td><span class="mark mark--na"><i data-lucide="minus" aria-hidden="true"></i><span class="sr-only">Varies</span></span></td></tr>
@@ -539,28 +539,28 @@
       </header>
       <div class="faq__list" id="faqList">
         <div class="faq__item" data-reveal>
-          <h3><button class="faq__q" type="button" id="fq1" aria-expanded="false" aria-controls="fa1"><span class="faq__n" aria-hidden="true">i.</span><span class="faq__text">What is Model Pops Collagen Boost?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa1" role="region" aria-labelledby="fq1"><p>Collagen Boost is Model Pops’ strawberry beauty lollipop. It’s sugar free, sweetened with isomalt, with three actives in every 16&nbsp;g pop: 7,000&nbsp;mg of collagen peptides, 500&nbsp;mg of hyaluronic acid and 500&nbsp;mg of vitamin C. Ten pops come in a pouch.</p></div>
+          <h3><button class="faq__q" type="button" id="fq1" aria-expanded="false" aria-controls="fa1"><span class="faq__n" aria-hidden="true">i.</span><span class="faq__text" data-words="q1">What is Model Pops Collagen Boost?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="faq__a" id="fa1" role="region" aria-labelledby="fq1"><p data-words="a1">Collagen Boost is Model Pops’ strawberry beauty lollipop. It’s sugar free, sweetened with isomalt, with three actives in every 16&nbsp;g pop: 7,000&nbsp;mg of collagen peptides, 500&nbsp;mg of hyaluronic acid and 500&nbsp;mg of vitamin C. Ten pops come in a pouch.</p></div>
         </div>
         <div class="faq__item" data-reveal>
           <h3><button class="faq__q" type="button" id="fq2" aria-expanded="false" aria-controls="fa2"><span class="faq__n" aria-hidden="true">ii.</span><span class="faq__text">How many should I have per day?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa2" role="region" aria-labelledby="fq2"><p>One. The label’s suggested use: as a dietary supplement, take 1 lollipop daily. Please read the label’s warning before your first one (it’s just below).</p></div>
+          <div class="faq__a" id="fa2" role="region" aria-labelledby="fq2"><p data-words="a2">One. The label’s suggested use: as a dietary supplement, take 1 lollipop daily. Please read the label’s warning before your first one (it’s just below).</p></div>
         </div>
         <div class="faq__item" data-reveal>
           <h3><button class="faq__q" type="button" id="fq3" aria-expanded="false" aria-controls="fa3"><span class="faq__n" aria-hidden="true">iii.</span><span class="faq__text">Is there anything I should know first?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa3" role="region" aria-labelledby="fq3"><p>Yes. The label says: <span class="faq__quote">WARNING: If you are pregnant, nursing, taking medication, have a medical condition, or are scheduled for lab tests, consult your healthcare practitioner before use. CHOKING HAZARD: Small parts. Not for children under 3 years of age. KEEP OUT OF REACH OF CHILDREN.</span></p></div>
+          <div class="faq__a" id="fa3" role="region" aria-labelledby="fq3"><p data-words="a3">Yes. The label says: <span class="faq__quote">WARNING: If you are pregnant, nursing, taking medication, have a medical condition, or are scheduled for lab tests, consult your healthcare practitioner before use. CHOKING HAZARD: Small parts. Not for children under 3 years of age. KEEP OUT OF REACH OF CHILDREN.</span></p></div>
         </div>
         <div class="faq__item" data-reveal>
-          <h3><button class="faq__q" type="button" id="fq4" aria-expanded="false" aria-controls="fa4"><span class="faq__n" aria-hidden="true">iv.</span><span class="faq__text">Is Collagen Boost sugar free?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa4" role="region" aria-labelledby="fq4"><p>Yes: 0&nbsp;g of sugar and 0&nbsp;g of added sugars in every pop, and no allulose either. It’s sweetened with isomalt (1&nbsp;g a pop), a sugar alcohol made from beet sugar. Isomalt is itself 100% sugar free, and has a lower glycemic impact than sugar. Each pop has 30 calories.</p></div>
+          <h3><button class="faq__q" type="button" id="fq4" aria-expanded="false" aria-controls="fa4"><span class="faq__n" aria-hidden="true">iv.</span><span class="faq__text" data-words="q4">Is Collagen Boost sugar free?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="faq__a" id="fa4" role="region" aria-labelledby="fq4"><p data-words="a4">Yes: 0&nbsp;g of sugar and 0&nbsp;g of added sugars in every pop, and no allulose either. It’s sweetened with isomalt (1&nbsp;g a pop), a sugar alcohol made from beet sugar. Isomalt is itself 100% sugar free, and has a lower glycemic impact than sugar. Each pop has 30 calories.</p></div>
         </div>
         <div class="faq__item" data-reveal>
-          <h3><button class="faq__q" type="button" id="fq5" aria-expanded="false" aria-controls="fa5"><span class="faq__n" aria-hidden="true">v.</span><span class="faq__text">What does Collagen Boost taste like, and what’s in it?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa5" role="region" aria-labelledby="fq5"><p>Like a really, really good strawberry lollipop. The full list: Collagen Peptides, Vitamin C (Ascorbic Acid), Hyaluronic Acid, Cocoa Butter, Natural Flavor, Citric Acid, Corn Starch, Black Carrot Juice Concentrate, Agar Agar, Organic Strawberry, Isomalt. The label also says GMO free, zinc free and gluten free.</p></div>
+          <h3><button class="faq__q" type="button" id="fq5" aria-expanded="false" aria-controls="fa5"><span class="faq__n" aria-hidden="true">v.</span><span class="faq__text" data-words="q5">What does Collagen Boost taste like, and what’s in it?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="faq__a" id="fa5" role="region" aria-labelledby="fq5"><p data-words="a5">Like a really, really good strawberry lollipop. The full list: Collagen Peptides, Vitamin C (Ascorbic Acid), Hyaluronic Acid, Cocoa Butter, Natural Flavor, Citric Acid, Corn Starch, Black Carrot Juice Concentrate, Agar Agar, Organic Strawberry, Isomalt. The label also says GMO free, zinc free and gluten free.</p></div>
         </div>
         <div class="faq__item" data-reveal>
-          <h3><button class="faq__q" type="button" id="fq6" aria-expanded="false" aria-controls="fa6"><span class="faq__n" aria-hidden="true">vi.</span><span class="faq__text">What’s in the <span data-name="green-pop">Green Superfood</span> pop?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa6" role="region" aria-labelledby="fq6"><p>A whole veggies blend in a green lollipop, with no sugar added. A serving is 2 lollipops (15&nbsp;g): 30 calories, 0&nbsp;g of sugars, 8&nbsp;g of dietary fiber, 5&nbsp;g of sugar alcohol (xylitol and erythritol) and a 2010&nbsp;mg whole veggies blend: spirulina, broccoli, spinach, green cabbage, wheatgrass, kale, cauliflower, celery, white onion, zucchini, garlic, red cabbage, red onion, carrot, cayenne pepper, shiitake mushroom, sweet potato and green onion. Ten lollipops come in a pouch (5 servings). Its label carries its own caution: small candies may become lodged in the throat, and it is not safe for pets. <a href="#menu" data-shop="green-pop">Shop it by the pouch</a><span class="js-only">, or <a href="#label" data-pick="green-pop">see its label</a></span>.</p></div>
+          <h3><button class="faq__q" type="button" id="fq6" aria-expanded="false" aria-controls="fa6"><span class="faq__n" aria-hidden="true">vi.</span><span class="faq__text" data-words="q6">What’s in the <span data-name="green-pop">Green Superfood</span> pop?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
+          <div class="faq__a" id="fa6" role="region" aria-labelledby="fq6"><p data-words="a6">A whole veggies blend in a green lollipop, with no sugar added. A serving is 2 lollipops (15&nbsp;g): 30 calories, 0&nbsp;g of sugars, 8&nbsp;g of dietary fiber, 5&nbsp;g of sugar alcohol (xylitol and erythritol) and a 2010&nbsp;mg whole veggies blend: spirulina, broccoli, spinach, green cabbage, wheatgrass, kale, cauliflower, celery, white onion, zucchini, garlic, red cabbage, red onion, carrot, cayenne pepper, shiitake mushroom, sweet potato and green onion. Ten lollipops come in a pouch (5 servings). Its label carries its own caution: small candies may become lodged in the throat, and it is not safe for pets. <a href="#menu" data-shop="green-pop">Shop it by the pouch</a><span class="js-only">, or <a href="#label" data-pick="green-pop">see its label</a></span>.</p></div>
         </div>
         <div class="faq__item" data-reveal>
           <h3><button class="faq__q" type="button" id="fq7" aria-expanded="false" aria-controls="fa7"><span class="faq__n" aria-hidden="true">vii.</span><span class="faq__text">And the Vitamin C pop?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
@@ -568,7 +568,7 @@
         </div>
         <div class="faq__item" data-reveal>
           <h3><button class="faq__q" type="button" id="fq8" aria-expanded="false" aria-controls="fa8"><span class="faq__n" aria-hidden="true">viii.</span><span class="faq__text">How much is a pouch?</span><span class="faq__icon" aria-hidden="true"></span></button></h3>
-          <div class="faq__a" id="fa8" role="region" aria-labelledby="fq8"><p>$19.95 for a pouch of ten pops, Collagen Boost and <span data-name="green-pop">Green Superfood</span> alike. You can order one, two or three pouches at a time; three pouches of Collagen Boost make a month at one pop a day.</p></div>
+          <div class="faq__a" id="fa8" role="region" aria-labelledby="fq8"><p data-words="a8">$19.95 for a pouch of ten pops, Collagen Boost and <span data-name="green-pop">Green Superfood</span> alike. You can order one, two or three pouches at a time; three pouches of Collagen Boost make a month at one pop a day.</p></div>
         </div>
       </div>
     </div>

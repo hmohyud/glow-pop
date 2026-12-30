@@ -53,7 +53,10 @@
      · label and recipe: the label print in #sugar and the words beside it, shown while that pop is chosen (module 7:
        renderRecipe). Collagen Boost has none here: its own stand in index.html. rows are [name, amount, %DV, class] in the
        printed order; class 'top' (calories), 'in' / 'in2' (indented), 'bar' (a heavy rule above); claims: the first in
-       bold, then line by line. site/_qa/check-facts.mjs checks them against the client's figures.              */
+       bold, then line by line. site/_qa/check-facts.mjs checks them against the client's figures.
+     · words: the pop's own words for the club, the three cards, the comparison and the questions, by the names of their
+       places in index.html ([data-words]; module 7: renderWords). Collagen Boost's stand in index.html; a pop with none
+       (Vitamin C, until its label is known) leaves them there, and a small note says whose they are (.when-other).  */
   var NO = 'N<span class="ord">o</span>';   // a proper numero: N and a raised, underlined o
   var PRESET = (window.GloCandy && window.GloCandy.PRODUCTS) || {};
   var HEX = /^#[0-9a-f]{6}$/i;
@@ -80,6 +83,7 @@
   // The Collagen Boost label's warning
   var GREEN_WARNING = 'CAUTION: Small objects such as hard or soft candies may inadvertently become lodged in the throat. NOT SAFE FOR PETS.';
   var VEGGIES = 'Spirulina, broccoli, spinach, green cabbage, wheatgrass, kale, cauliflower, celery, white onion, zucchini, garlic, red cabbage, red onion, carrot, cayenne pepper, shiitake mushroom, sweet potato, green onion.';
+  var VEGGIES_SAID = VEGGIES.toLowerCase().replace(/, ([^,]+)\.$/, ' and $1');   // (the same list inside a sentence)
   var PRODUCTS = [
     {
       // Available now. The client's facts of 2026-12-29: 1 lollipop is 16 g (0.56 oz) and 30 calories, 10 to a pouch (160 g, 5.64 oz);
@@ -105,8 +109,7 @@
         facts: [['Free from', 'Sugar &amp; allulose'], ['Collagen', '7,000&nbsp;mg a pop'], ['Each pop', '16&nbsp;g · 30&nbsp;calories'], ['In the pouch', '10 lollipops']],
         cardCta: 'Shop Collagen Boost', cardHref: '#menu', note: usd(PRICE) + ' a pouch of ten',
         barName: 'Collagen Boost', barNote: 'Sugar free · 10 per pouch', barCta: 'Shop', barHref: '#menu',
-        pinNote: 'Shown for Collagen Boost strawberry pops.',
-        ritualNote: 'Shown for Collagen Boost strawberry pops.'
+        pinNote: 'Shown for Collagen Boost strawberry pops.'
       }   // (its label and the words beside it: index.html, #sugar)
     },
     {
@@ -133,9 +136,7 @@
         facts: [['Made with', 'Whole veggies blend'], ['Sweetened with', 'Xylitol &amp; erythritol'], ['A serving', '2&nbsp;pops · 30&nbsp;calories'], ['In the pouch', '10 lollipops']],
         cardCta: 'Shop ' + GREEN, cardHref: '#menu', note: usd(PRICE) + ' a pouch of ten',
         barName: GREEN, barNote: 'No sugar added · 10 per pouch', barCta: 'Shop', barHref: '#menu',
-        pinNote: 'Shown for Collagen Boost strawberry pops. <a href="#label">See what’s in ' + GREEN + '</a>.',
-        clubCaption: 'Greens, by the water', glowNote: '10 lollipops per pouch <span aria-hidden="true">·</span> 5&nbsp;servings <span aria-hidden="true">·</span> No sugar added',
-        ritualNote: 'Shown for Collagen Boost strawberry pops.'
+        clubCaption: 'Greens, by the water', glowNote: '10 lollipops per pouch <span aria-hidden="true">·</span> 5&nbsp;servings <span aria-hidden="true">·</span> No sugar added'
       },
       label: {
         size: '2 lollipops (15&nbsp;g) a serving',
@@ -158,6 +159,36 @@
           ['wheat', '8&nbsp;g of fiber', 'Dietary fiber in every two-pop serving: 30% of the Daily&nbsp;Value.'],
           ['leafy-green', 'Whole veggies blend', '2010&nbsp;mg a serving, from spirulina, broccoli and spinach to sweet potato and green&nbsp;onion.'],
           ['leaf', 'Non-GMO', 'No artificial colors and no artificial flavors, as the label&nbsp;says.']]
+      },
+      // Only what its label says: no flavor, no daily amount (it states none), no promise about the body.
+      words: {
+        clubLede: 'A whole veggies blend in every ' + GREEN + ' pop, and not a powder or a blender in sight: just a sweet, green&nbsp;lollipop.',
+        perk1: ['Whole veggies blend', '2010&nbsp;mg in every two-pop serving, from spirulina, broccoli and spinach to carrot, kale and sweet&nbsp;potato.'],
+        perk2: ['Sugar free', '0&nbsp;g of sugars and 30 calories a serving. Still sweet: sweetened with xylitol and erythritol, two sugar&nbsp;alcohols.'],
+        perk3: ['High in fiber', '8&nbsp;g of dietary fiber in two pops: 30% of the Daily&nbsp;Value.'],
+        cardsLede: 'What two pops bring, each with its amount. Turn a&nbsp;card for the&nbsp;details.',
+        card1: { icon: 'leafy-green', name: 'Whole veggies blend', dose: '2010', unit: 'mg', per: 'a serving', kind: 'Spirulina, kale &amp; more',
+          text: 'Spirulina, broccoli, spinach, wheatgrass, kale, carrot, sweet potato and more. The label lists them&nbsp;all.', chips: [['leaf', 'Non-GMO']] },
+        card2: { icon: 'wheat', name: 'Dietary fiber', dose: '8', unit: 'g', per: '30% DV', kind: 'In two pops',
+          text: 'The part of plant foods your body doesn’t break down: 30% of the Daily Value in two&nbsp;pops.', chips: [['wheat', 'High source of fiber']] },
+        card3: { icon: 'lollipop', name: 'Sugar free', dose: '0', unit: 'g', per: 'a serving', kind: 'No sugar added',
+          text: 'Xylitol and erythritol make it sweet instead: two sugar alcohols, 5&nbsp;g a&nbsp;serving.', chips: [['flame', '30 calories']] },
+        cardsFoot: 'Amounts per two-pop serving',
+        compareName: GREEN,
+        compareTitle: 'A greens routine.',
+        compareLede: 'Most supplements are a chore. We took a sweeter approach: a whole veggies blend in a lollipop you’ll look forward&nbsp;to.',
+        compareRows: [['Delicious taste', 'no'], ['Whole veggies', 'na'], ['High in fiber', 'na'], ['Non-GMO', 'na'], ['Sugar free', 'na'], ['Fun to use', 'no']],   // [what, a typical supplement]
+        q1: 'What is Model Pops ' + GREEN + '?',
+        a1: GREEN + ' is Model Pops’ green lollipop: a whole veggies blend with no sugar added, sweetened with xylitol and erythritol. A serving is 2 lollipops (15&nbsp;g), with 2010&nbsp;mg of the blend, 8&nbsp;g of dietary fiber and 30 calories. Ten pops come in a pouch: five servings.',
+        a2: 'A serving is 2 lollipops (15&nbsp;g), and a pouch holds five servings. The label names no daily amount, so if you’re not sure what suits you, ask your healthcare practitioner. Please read the label’s caution before your first one (it’s just below).',
+        a3: 'Yes. The label says: <span class="faq__quote">' + GREEN_WARNING + '</span>',
+        q4: 'Is ' + GREEN + ' sugar free?',
+        a4: 'Yes: 0&nbsp;g of sugars and 0&nbsp;g of added sugars in every serving. It’s sweetened with xylitol and erythritol, two sugar alcohols (5&nbsp;g a serving). Each two-pop serving has 30 calories.',
+        q5: 'What’s in ' + GREEN + '?',
+        a5: 'A 2010&nbsp;mg whole veggies blend: ' + VEGGIES_SAID + '. Xylitol and erythritol make it sweet. The label also says non-GMO, with no artificial colors and no artificial flavors. <a href="#label">See its label</a>.',
+        q6: 'What’s in the Collagen Boost pop?',
+        a6: '{{a1}} <a href="#menu" data-shop="strawberry-pop">Shop it by the pouch</a>, or <a href="#label" data-pick="strawberry-pop">see its label</a>.',   // ({{a1}}: the page's own first answer)
+        a8: usd(PRICE) + ' for a pouch of ten pops, ' + GREEN + ' and Collagen Boost alike. You can order one, two or three pouches at a time; a pouch of ' + GREEN + ' holds five servings of&nbsp;two.'
       }
     },
     {
@@ -183,8 +214,7 @@
         cardCta: 'Join the list', cardHref: '#waitlist', note: 'A stand-in: the final pop may differ',
         barName: 'Vitamin C', barNote: 'Mango · coming soon', barCta: 'Join list', barHref: '#waitlist',
         clubCaption: 'Mango, by the water', glowNote: 'Vitamin C <span aria-hidden="true">·</span> Mango <span aria-hidden="true">·</span> Coming soon',
-        pinNote: 'Shown for Collagen Boost strawberry pops.',
-        ritualNote: 'Shown for Collagen Boost strawberry pops.'
+        pinNote: 'Shown for Collagen Boost strawberry pops.'
       },
       label: {
         size: 'Label to come',
@@ -1305,7 +1335,7 @@
       else if (c[k] != null) { if (el.mpOwn == null) el.mpOwn = el.innerHTML; el.innerHTML = fill(c[k]); }
       else if (el.mpOwn != null) el.innerHTML = el.mpOwn;   // (no words of its own: the page's)
     });
-    var arc = $('.emblem__round textPath'); if (arc) arc.textContent = arc.textContent.replace(/(NO\. )\d/, '$1' + p.no);   // (the round of the club's emblem: "CABANA NO. 2")
+    Array.prototype.forEach.call(doc.querySelectorAll('.emblem__round textPath, #o-postmark textPath'), function (arc) { arc.textContent = arc.textContent.replace(/(NO\. )\d/, '$1' + p.no); });   // (the round of the club's emblem, and the postmark: "CABANA NO. 2")
     icons();
   }
   function setProduct(id) {
@@ -1329,6 +1359,7 @@
       // 2 · the words: all at once, but for the cabana card's when it is in sight: those change while it is faded out (a link
       //     that also chooses a pop is about to set off down the page: then every word is in place first)
       renderRecipe(p);                             // the label, and the words beside it
+      renderWords(p);                              // the club, the cards, the comparison, the questions
       bindCopy(p, fade && function (el) { return !card.contains(el); });
       if (fade) card.classList.add('is-swapping');
       if (p.status === 'available') setMenuProduct(p.id);   // the menu card serves it (module 10)
@@ -1336,7 +1367,7 @@
     });
     if (fade) setTimeout(function () { bindCopy(p, function (el) { return card.contains(el); }); card.classList.remove('is-swapping'); }, 170);
     rollTimer = setTimeout(function () { html.style.setProperty('--stripe', tok(p, 'stripe')); html.classList.remove('is-rolling'); }, reduce ? 0 : 580);
-    clearTimeout(learnTimer); learnTimer = setTimeout(function () { cvLearn('#club, #amenities, #sugar', steady); }, 1200);   // (once all has settled, the sections at rest get to know their new heights)
+    clearTimeout(learnTimer); learnTimer = setTimeout(function () { cvLearn('#club, #amenities, #sugar, #compare, #faq', steady); }, 1200);   // (once all has settled, the sections at rest get to know their new heights)
 
     // 3 · the water re-tints, the candy swaps, the beach things come in its colours
     if (Water) { Water.setTint(p.water); Water.setCandy(popColor(p), popGlow(p)); }
@@ -2412,6 +2443,31 @@
         k === 'notes' ? R.notes.map(function (n) { return '<li class="note"><span class="note__icon" aria-hidden="true"><i data-lucide="' + n[0] + '"></i></span><h3>' + n[1] + '</h3><p>' + n[2] + '</p></li>'; }).join('') : R[k];
     });
     kick();                                        // the page below may have moved: let the water windows re-measure
+  }
+  /* The club, the three cards, the comparison and the questions speak of Collagen Boost in index.html, each place with its
+     name ([data-words]). A pop with words of its own (PRODUCTS[].words) has them put there; with any other the page's own
+     come back. A place it has no words for keeps the page's. {{a1}} in a pop's words: the page's own at that place.       */
+  var wordsOf = null, PAGE = {}, SAYS = { yes: ['check', 'Yes'], no: ['x', 'No'], na: ['minus', 'Varies'] };
+  function wordsHTML(W, place) {
+    var k = place.split(' '), v = W[k[0]], n = k[0].slice(-1), says = function (s) {
+      return '<span class="mark mark--' + s + '"><i data-lucide="' + SAYS[s][0] + '" aria-hidden="true"></i><span class="sr-only">' + SAYS[s][1] + '</span></span>';
+    };
+    if (v == null) return PAGE[place];
+    if (k[1] === 'name') return v.name;
+    if (k[1] === 'front') return '<span class="amenity__no" aria-hidden="true">' + NO + ' 0' + n + '</span><span class="amenity__icon" aria-hidden="true"><i data-lucide="' + v.icon + '"></i></span>' +
+      '<h3 class="amenity__name" id="amn-' + n + '">' + v.name + '</h3><p class="amenity__dose"><b>' + v.dose + '</b> ' + v.unit + ' <span class="amenity__per">' + v.per + '</span></p><span class="amenity__for">' + v.kind + '</span>';
+    if (k[1] === 'back') return '<span class="amenity__back-name" aria-hidden="true">' + v.name + '</span><p>' + v.text + '</p><ul class="chips" aria-label="At a glance">' +
+      v.chips.map(function (c) { return '<li><i data-lucide="' + c[0] + '" aria-hidden="true"></i>' + c[1] + '</li>'; }).join('') + '</ul>';
+    if (place === 'compareRows') return v.map(function (r) { return '<tr><th scope="row">' + r[0] + '</th><td class="is-us">' + says('yes') + '</td><td>' + says(r[1]) + '</td></tr>'; }).join('');
+    if (/^perk/.test(place)) return '<h3>' + v[0] + '</h3><p>' + v[1] + '</p>';
+    return v.replace(/\{\{(\w+)\}\}/g, function (m, at) { return PAGE[at]; });
+  }
+  function renderWords(p) {
+    var W = p.words || null, all = $$('[data-words]');
+    if (W === wordsOf) return;
+    if (!wordsOf) all.forEach(function (el) { PAGE[el.getAttribute('data-words')] = el.innerHTML; });   // (what is there now is the page's own)
+    wordsOf = W;
+    all.forEach(function (el) { var k = el.getAttribute('data-words'); el.innerHTML = W ? wordsHTML(W, k) : PAGE[k]; });
   }
   /* ───────────────────────── 8 · Amenities: flip cards (a disclosure: the hidden face is hidden from AT) ───────────────────────── */
   function initAmenities() {

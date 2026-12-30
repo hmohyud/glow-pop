@@ -28,7 +28,7 @@
      product's, as var(--<id>-<token>, <its hex>), so a season can restyle a
      product in CSS alone; the colour tokens are @property-registered so they
      cross-fade. The whole page goes over (2026-12-30); words that describe
-     Collagen Boost say so when another pop is chosen (.when-other).
+     Collagen Boost say so when a pop with none of its own is chosen (.when-other).
 
    TYPE      Bodoni Moda (variable opsz; roman headlines, italic accents)
              Jost (geometric 60s sans: UI, body, tracked small-caps labels)
@@ -149,7 +149,7 @@ html {
               --accent-soft var(--d-theme) var(--ease-io), --mark var(--d-theme) var(--ease-io);
 }
 html[data-product="green-pop"], html[data-product="vitamin-c"] { --em: var(--accent-display); }
-html[data-product="strawberry-pop"] .when-other { display: none; }
+html[data-product="strawberry-pop"] .when-other, html[data-product="green-pop"] .when-other { display: none; }
 /* the page's own words are summer's; another season's arrive with app.js (the first thing it does): until then
    they wait unseen (8 s at most, see the <head> script) */
 html.season-pending [data-season-copy] { visibility: hidden; }
