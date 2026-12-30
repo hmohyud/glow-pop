@@ -88,7 +88,7 @@
     {
       // Available now. The client's facts of 2026-12-29: 1 lollipop is 16 g (0.56 oz) and 30 calories, 10 to a pouch (160 g, 5.64 oz);
       // three actives per pop (collagen peptides 7,000 mg, vitamin C 500 mg, hyaluronic acid 500 mg), 1 g of isomalt,
-      // 0 g sugar. Carbohydrate and protein are to come with the new label. From the printed label of 2026-12-19:
+      // 0 g sugar; 6 g of carbohydrate and 7 g of protein (2026-12-30). From the printed label of 2026-12-19:
       // suggested use, 1 lollipop daily. The old wrapper's front (not the pouch's, so not said here): "Skin · Hair · Nails ·
       // No sugar added · Delicious taste"; its claims: GMO Free, Sugar Free, Zinc Free, Gluten Free.
       id: 'strawberry-pop', name: 'Collagen Boost', flavor: 'Strawberry', status: 'available', no: 1,
@@ -106,7 +106,7 @@
         title: 'Collagen Boost, <em>Strawberry</em>',
         blurb: 'A sugar free strawberry beauty lollipop, sweetened with isomalt, with 7,000&nbsp;mg of collagen peptides, hyaluronic acid and vitamin&nbsp;C in every pop.',
         // the client's own message, beside the label's "Sugar free": no allulose (never on the other products)
-        facts: [['Free from', 'Sugar &amp; allulose'], ['Collagen', '7,000&nbsp;mg a pop'], ['Each pop', '16&nbsp;g · 30&nbsp;calories'], ['In the pouch', '10 lollipops']],
+        facts: [['Free from', 'Sugar &amp; allulose'], ['Collagen', '7,000&nbsp;mg a pop'], ['Each pop', '16&nbsp;g · 30&nbsp;calories'], ['Each day', 'One pop']],
         cardCta: 'Shop Collagen Boost', cardHref: '#menu', note: usd(PRICE) + ' a pouch of ten',
         barName: 'Collagen Boost', barNote: 'Sugar free · 10 per pouch', barCta: 'Shop', barHref: '#menu',
         pinNote: 'Shown for Collagen Boost strawberry pops.'
@@ -117,26 +117,27 @@
       // "confirm before production"): Green Superfood Lollipops · no sugar added · delicious taste · dietary
       // supplement · 10 lollipops; a serving is 2 lollipops (15 g), 5 servings per container; a 2010 mg whole veggies
       // blend; six badges and a caution, all as printed. The client adds that its sugar alcohols are xylitol and
-      // erythritol. No flavour and no suggested use are stated: never a flavour, never a daily count for it. No
-      // photo of it exists either: the 3D pop is a stand-in in the green of its pack art.
+      // erythritol. No flavour is stated: never a flavour. One pop a day, as for every Model Pop (the client, 2026-12-30);
+      // its label still counts two as a serving, so amounts say "in two pops" here, never "a serving". No photo of it
+      // exists either: the 3D pop is a stand-in in the green of its pack art.
       id: 'green-pop', name: GREEN, flavor: null, status: 'available', no: 2,
-      short: GREEN, statusLabel: 'Available now', still: 'green|veggie', bag: '10 pops per pouch', servings: '5 servings of two',
+      short: GREEN, statusLabel: 'Available now', still: 'green|veggie', bag: '10 pops per pouch',
       candy: { kind: 'lollipop', color: GREEN_POP, frost: frost('green-pop', '#4FA83A', '#F4F1EA'), real: real('green-pop', '#45A52A', '#F6F2EE', '#5ABF41') },
       theme: { accent: '#3DBE45', deep: '#0E4D35', btn: '#17803D', text: '#13723A', display: '#1B8A3E', tint: '#E9F8E3', soft: '#B5E7A4', stripe: '#4FC24A', trim: '#17773A' },
       cabana: { room: '#E9F7E2', room2: '#B9E2A9', still: ['#B8EC69', GREEN_POP, '#1A7201'], frostStill: ['#BFE6A8', '#4FA83A', '#2C7A22'], realStill: ['#B9F0A2', '#58C73D', '#26871A'] },   // still: lit and shade = the pack art's rim and shadow
       water: { deep: [0.06, 0.52, 0.56], shallow: [0.55, 0.90, 0.82], lagoon: 1 },
       copy: {
         heroEyebrow: GREEN + ' · In a lollipop', heroCta: 'Shop ' + GREEN, heroHref: '#menu',
-        heroLede: 'A whole veggies blend, from spirulina and broccoli to spinach and kale, in a green lollipop with no sugar added, sweetened with xylitol and erythritol. Two pops a serving: 30 calories and 8&nbsp;g of fiber.',
-        heroProofs: '<li><i data-lucide="leafy-green"></i><span><b>Whole veggies</b> blend</span></li><li><i data-lucide="wheat"></i><span><b>8&nbsp;g</b> fiber a serving</span></li><li><i data-lucide="flame"></i><span><b>30</b> calories a serving</span></li>',
+        heroLede: 'A whole veggies blend, from spirulina and broccoli to spinach and kale, in a green lollipop with no sugar added, sweetened with xylitol and erythritol. One&nbsp;pop&nbsp;a&nbsp;day.',
+        heroProofs: '<li><i data-lucide="leafy-green"></i><span><b>Whole veggies</b> blend</span></li><li><i data-lucide="wheat"></i><span><b>8&nbsp;g</b> fiber in two pops</span></li><li><i data-lucide="flame"></i><span><b>30</b> calories in two pops</span></li>',
         heroHint: '{{hintWater}} · tap the pop for a bite',
         heroLabel: 'A green Model Pops ' + GREEN + ' lollipop floating above the {{pool}}.',
         title: GREEN + ', <em>in a lollipop</em>',
-        blurb: 'A green lollipop with a 2010&nbsp;mg whole veggies blend, 8&nbsp;g of fiber and 30 calories in every two-pop serving. No sugar added: it is sweetened with xylitol and erythritol, two sugar alcohols.',
-        facts: [['Made with', 'Whole veggies blend'], ['Sweetened with', 'Xylitol &amp; erythritol'], ['A serving', '2&nbsp;pops · 30&nbsp;calories'], ['In the pouch', '10 lollipops']],
+        blurb: 'A whole veggies blend in a green lollipop, with no sugar added: it is sweetened with xylitol and erythritol, two sugar alcohols. In two pops: 2010&nbsp;mg of the blend and 8&nbsp;g of&nbsp;fiber.',
+        facts: [['Made with', 'Whole veggies blend'], ['Sweetened with', 'Xylitol &amp; erythritol'], ['Two pops', '15&nbsp;g · 30&nbsp;calories'], ['Each day', 'One pop']],
         cardCta: 'Shop ' + GREEN, cardHref: '#menu', note: usd(PRICE) + ' a pouch of ten',
         barName: GREEN, barNote: 'No sugar added · 10 per pouch', barCta: 'Shop', barHref: '#menu',
-        clubCaption: 'Greens, by the water', glowNote: '10 lollipops per pouch <span aria-hidden="true">·</span> 5&nbsp;servings <span aria-hidden="true">·</span> No sugar added'
+        clubCaption: 'Greens, by the water', glowNote: '10 per pouch <span aria-hidden="true">·</span> One a day <span aria-hidden="true">·</span> No sugar added'
       },
       label: {
         size: '2 lollipops (15&nbsp;g) a serving',
@@ -148,53 +149,55 @@
           ['Total Sugars', '0 g', '', 'in'], ['Includes 0 g Added Sugars', '', '0%', 'in2'], ['Sugar Alcohol', '5 g', '', 'in'], ['Protein', '0 g', '0%'],
           ['Whole Veggies Blend<span class="sf-src">' + VEGGIES + '</span>', '2010 mg', '', 'bar']],
         foot: ['* The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.'],
-        more: [['Sweetened with', 'Xylitol and erythritol, two sugar alcohols.']],
+        more: [['Sweetened with', 'Xylitol and erythritol, two sugar alcohols.'], ['Suggested use', 'As a dietary supplement, take 1 lollipop daily.']],
         claims: ['Sugar Free', ['No Artificial Colors'], ['No Artificial Flavors'], ['Non-GMO', 'Tooth Friendly'], ['High Source of Fiber']],   // (its six badges, line by line)
         warning: GREEN_WARNING
       },
       recipe: {
         eyebrow: 'Sugar free · No sugar added', title: 'Sugar free. <em>Whole veggies.</em>',
-        lede: 'Every two-pop serving carries a 2010&nbsp;mg whole veggies blend, from spirulina and broccoli to spinach and kale. ' + GREEN + ' is sweetened with xylitol and erythritol, two sugar alcohols, for 0&nbsp;g sugars and 30 calories a&nbsp;serving.',
-        notes: [['lollipop', '0&nbsp;g sugars', 'No sugar and no added sugars. The sweetness comes from xylitol and erythritol, two sugar alcohols (5&nbsp;g a&nbsp;serving).'],
-          ['wheat', '8&nbsp;g of fiber', 'Dietary fiber in every two-pop serving: 30% of the Daily&nbsp;Value.'],
-          ['leafy-green', 'Whole veggies blend', '2010&nbsp;mg a serving, from spirulina, broccoli and spinach to sweet potato and green&nbsp;onion.'],
+        lede: 'Two pops carry a 2010&nbsp;mg whole veggies blend, from spirulina and broccoli to spinach and kale. ' + GREEN + ' is sweetened with xylitol and erythritol, two sugar alcohols, for 0&nbsp;g sugars and 30 calories in two&nbsp;pops.',
+        teeth: '<h3>Something to smile about</h3><p><b>Xylitol and erythritol, the sugar alcohols in ' + GREEN + ', may reduce the risk of tooth&nbsp;decay.</b> Frequent snacks between meals that are high in sugars and starches can promote tooth decay, and a lollipop stays close to your teeth, so what makes it sweet&nbsp;matters.</p>',
+        notes: [['lollipop', '0&nbsp;g sugars', 'No sugar and no added sugars. The sweetness comes from xylitol and erythritol, two sugar alcohols (5&nbsp;g in two&nbsp;pops).'],
+          ['wheat', '8&nbsp;g of fiber', 'Dietary fiber in every two pops: 30% of the Daily&nbsp;Value.'],
+          ['leafy-green', 'Whole veggies blend', '2010&nbsp;mg in two pops, from spirulina, broccoli and spinach to sweet potato and green&nbsp;onion.'],
           ['leaf', 'Non-GMO', 'No artificial colors and no artificial flavors, as the label&nbsp;says.']]
       },
-      // Only what its label says: no flavor, no daily amount (it states none), no promise about the body.
+      // Only what its label says, and one pop a day (the client, 2026-12-30): no flavor, no promise about the body.
       words: {
         clubLede: 'A whole veggies blend in every ' + GREEN + ' pop, and not a powder or a blender in sight: just a sweet, green&nbsp;lollipop.',
-        perk1: ['Whole veggies blend', '2010&nbsp;mg in every two-pop serving, from spirulina, broccoli and spinach to carrot, kale and sweet&nbsp;potato.'],
-        perk2: ['Sugar free', '0&nbsp;g of sugars and 30 calories a serving. Still sweet: sweetened with xylitol and erythritol, two sugar&nbsp;alcohols.'],
+        perk1: ['Whole veggies blend', '2010&nbsp;mg in every two pops, from spirulina, broccoli and spinach to carrot, kale and sweet&nbsp;potato.'],
+        perk2: ['Sugar free', '0&nbsp;g of sugars, and 30 calories in two pops. Still sweet: sweetened with xylitol and erythritol, two sugar&nbsp;alcohols.'],
         perk3: ['High in fiber', '8&nbsp;g of dietary fiber in two pops: 30% of the Daily&nbsp;Value.'],
         cardsLede: 'What two pops bring, each with its amount. Turn a&nbsp;card for the&nbsp;details.',
-        card1: { icon: 'leafy-green', name: 'Whole veggies blend', dose: '2010', unit: 'mg', per: 'a serving', kind: 'Spirulina, kale &amp; more',
+        card1: { icon: 'leafy-green', name: 'Whole veggies blend', dose: '2010', unit: 'mg', per: 'in 2 pops', kind: 'Spirulina, kale &amp; more',
           text: 'Spirulina, broccoli, spinach, wheatgrass, kale, carrot, sweet potato and more. The label lists them&nbsp;all.', chips: [['leaf', 'Non-GMO']] },
         card2: { icon: 'wheat', name: 'Dietary fiber', dose: '8', unit: 'g', per: '30% DV', kind: 'In two pops',
           text: 'The part of plant foods your body doesn’t break down: 30% of the Daily Value in two&nbsp;pops.', chips: [['wheat', 'High source of fiber']] },
-        card3: { icon: 'lollipop', name: 'Sugar free', dose: '0', unit: 'g', per: 'a serving', kind: 'No sugar added',
-          text: 'Xylitol and erythritol make it sweet instead: two sugar alcohols, 5&nbsp;g a&nbsp;serving.', chips: [['flame', '30 calories']] },
-        cardsFoot: 'Amounts per two-pop serving',
+        card3: { icon: 'lollipop', name: 'Sugar free', dose: '0', unit: 'g', per: 'in 2 pops', kind: 'No sugar added',
+          text: 'Xylitol and erythritol make it sweet instead: two sugar alcohols, 5&nbsp;g in two&nbsp;pops.', chips: [['flame', '30 calories']] },
+        cardsFoot: 'One pop a day · <span class="nw">amounts for two pops</span>',
         compareName: GREEN,
         compareTitle: 'A greens routine.',
         compareLede: 'Most supplements are a chore. We took a sweeter approach: a whole veggies blend in a lollipop you’ll look forward&nbsp;to.',
         compareRows: [['Delicious taste', 'no'], ['Whole veggies', 'na'], ['High in fiber', 'na'], ['Non-GMO', 'na'], ['Sugar free', 'na'], ['Fun to use', 'no']],   // [what, a typical supplement]
         q1: 'What is Model Pops ' + GREEN + '?',
-        a1: GREEN + ' is Model Pops’ green lollipop: a whole veggies blend with no sugar added, sweetened with xylitol and erythritol. A serving is 2 lollipops (15&nbsp;g), with 2010&nbsp;mg of the blend, 8&nbsp;g of dietary fiber and 30 calories. Ten pops come in a pouch: five servings.',
-        a2: 'A serving is 2 lollipops (15&nbsp;g), and a pouch holds five servings. The label names no daily amount, so if you’re not sure what suits you, ask your healthcare practitioner. Please read the label’s caution before your first one (it’s just below).',
+        a1: GREEN + ' is Model Pops’ green lollipop: a whole veggies blend with no sugar added, sweetened with xylitol and erythritol. Two pops (15&nbsp;g) hold 2010&nbsp;mg of the blend, 8&nbsp;g of dietary fiber and 30 calories. Ten pops come in a pouch, for one a&nbsp;day.',
+        a2: 'One a day, and it’s the same for every Model Pop. The amounts on its label are for two pops, so one pop gives you half of them. Please read the label’s caution before your first one (it’s just below).',
         a3: 'Yes. The label says: <span class="faq__quote">' + GREEN_WARNING + '</span>',
         q4: 'Is ' + GREEN + ' sugar free?',
-        a4: 'Yes: 0&nbsp;g of sugars and 0&nbsp;g of added sugars in every serving. It’s sweetened with xylitol and erythritol, two sugar alcohols (5&nbsp;g a serving). Each two-pop serving has 30 calories.',
+        a4: 'Yes: 0&nbsp;g of sugars and 0&nbsp;g of added sugars. It’s sweetened with xylitol and erythritol, two sugar alcohols (5&nbsp;g in two pops). Two pops have 30 calories.',
         q5: 'What’s in ' + GREEN + '?',
         a5: 'A 2010&nbsp;mg whole veggies blend: ' + VEGGIES_SAID + '. Xylitol and erythritol make it sweet. The label also says non-GMO, with no artificial colors and no artificial flavors. <a href="#label">See its label</a>.',
         q6: 'What’s in the Collagen Boost pop?',
         a6: '{{a1}} <a href="#menu" data-shop="strawberry-pop">Shop it by the pouch</a>, or <a href="#label" data-pick="strawberry-pop">see its label</a>.',   // ({{a1}}: the page's own first answer)
-        a8: usd(PRICE) + ' for a pouch of ten pops, ' + GREEN + ' and Collagen Boost alike. You can order one, two or three pouches at a time; a pouch of ' + GREEN + ' holds five servings of&nbsp;two.'
+        a8: usd(PRICE) + ' for a pouch of ten pops, ' + GREEN + ' and Collagen Boost alike. You can order one, two or three pouches at a time; at one pop a day, three pouches make a month.'
       }
     },
     {
       // Coming soon: the Vitamin C pop (the client, 2026-12-19: "there will be vitamin c lollipops ... mango flavor
-      // and look a little peach-colored"). It opens after the two main pops. Nothing else is known: no label, no
-      // amounts, no price, no date, so none is stated; the 3D pop is a stand-in in that colour. (It takes the place of
+      // and look a little peach-colored"). It opens after the two main pops. One pop a day, as for every Model Pop
+      // (2026-12-30). Nothing else is known: no label, no amounts, no price, no date, nor what makes it sweet (so nothing
+      // about teeth either), so none is stated; the 3D pop is a stand-in in that colour. (It takes the place of
       // the Swiss capsules, shelved the same day: site/shelf/.)
       id: 'vitamin-c', name: 'Vitamin C', flavor: 'Mango', status: 'coming-soon', no: 3,
       short: 'Vitamin C', statusLabel: 'Coming soon', tag: 'Opening soon', tagNote: 'Mango', waitlist: 'pops · mango', bag: 'label to come',
@@ -210,7 +213,7 @@
         heroLabel: 'A peach-colored Model Pops Vitamin C mango lollipop floating above the {{pool}}: a stand-in, the final pop may differ.',
         title: 'Vitamin C, <em>Mango</em>',
         blurb: 'A vitamin C lollipop in mango, peach in color. It joins the lineup after the first two pops: its label facts, price and date are still to come.',
-        facts: [['Flavor', 'Mango'], ['Made with', 'Vitamin C'], ['Format', 'Lollipop'], ['Opens', 'Soon']],
+        facts: [['Flavor', 'Mango'], ['Made with', 'Vitamin C'], ['Each day', 'One pop'], ['Opens', 'Soon']],
         cardCta: 'Join the list', cardHref: '#waitlist', note: 'A stand-in: the final pop may differ',
         barName: 'Vitamin C', barNote: 'Mango · coming soon', barCta: 'Join list', barHref: '#waitlist',
         clubCaption: 'Mango, by the water', glowNote: 'Vitamin C <span aria-hidden="true">·</span> Mango <span aria-hidden="true">·</span> Coming soon',
@@ -221,7 +224,8 @@
         title: 'Vitamin C, Mango', lines: ['Lollipops · label to come'],
         head: ['On the label', ''],
         rows: [['Vitamin C', 'Amount to come']],
-        foot: ['Its supplement facts, ingredients and suggested use will be listed here once its label is final.']
+        foot: ['Its supplement facts and ingredients will be listed here once its label is final.'],
+        more: [['Suggested use', 'As a dietary supplement, take 1 lollipop daily.']]
       },
       recipe: {
         eyebrow: 'Coming soon', title: 'Vitamin C, <em>in mango.</em>',
@@ -233,22 +237,15 @@
       }
     }
   ];
-  // The Beach Club Menu: each available product's signatures, served by the pouch at PRICE. Only what the labels
-  // say: Collagen Boost, 10 pops a pouch, one a day (its suggested use), so three pouches make a month; Green
-  // Superfood, 10 pops a pouch, 5 servings of two (no daily count is stated for it, so no month).
+  // The Beach Club Menu: the signatures, served by the pouch at PRICE, for each product on sale. Every pouch holds 10 pops
+  // and every pop is one a day (the client, 2026-12-30), so three pouches make a month, whichever pop is chosen.
   // n: pouches. A signature keeps its id across products, so switching keeps the choice.
-  var BUNDLES = {
-    'strawberry-pop': [
-      { id: 'single', name: 'The Single', n: 1, desc: 'One pouch, ten pops.' },
-      { id: 'duo', name: 'The Duo', n: 2, desc: 'Two pouches, twenty pops.' },
-      { id: 'trio', name: 'The Month', n: 3, desc: 'Three pouches, one pop a day.' }
-    ],
-    'green-pop': [
-      { id: 'single', name: 'The Single', n: 1, desc: 'One pouch, ten pops: two a serving.' },
-      { id: 'duo', name: 'The Duo', n: 2, desc: 'Two pouches, twenty pops.' },
-      { id: 'trio', name: 'The Trio', n: 3, desc: 'Three pouches, thirty pops.' }
-    ]
-  };
+  var POUCHES = [
+    { id: 'single', name: 'The Single', n: 1, desc: 'One pouch, ten pops.' },
+    { id: 'duo', name: 'The Duo', n: 2, desc: 'Two pouches, twenty pops.' },
+    { id: 'trio', name: 'The Month', n: 3, desc: 'Three pouches, one pop a day.' }
+  ];
+  var BUNDLES = { 'strawberry-pop': POUCHES, 'green-pop': POUCHES };
   var byId = function (id) { for (var i = 0; i < PRODUCTS.length; i++) if (PRODUCTS[i].id === id) return PRODUCTS[i]; return null; };
   var state = { product: PRODUCTS[0] };
   /* POP LOOK. The pop is drawn in one of three looks: 'real', the lifelike pop on its white stick (since 2026-12-29: its
@@ -384,7 +381,7 @@
   })();
   // `use`: the optional parts to build in ('SHELF', 'SNOW', …; Water.build). What a season or a page never shows is left
   // out of the program altogether: it would cost nothing to draw, but a third of the time it takes to build.
-  function fragSource(ripN, use) { return (use || ['SHELF', 'SNOW', 'SHADE', 'STEAM', 'COOL']).map(function (d) { return '#define ' + d; }).concat([
+  function fragSource(ripN, use) { return (use || ['SEA', 'SHELF', 'SNOW', 'SHADE', 'STEAM', 'COOL']).map(function (d) { return '#define ' + d; }).concat([
     '#ifdef GL_FRAGMENT_PRECISION_HIGH',
     'precision highp float;',
     '#else',
@@ -707,6 +704,8 @@
     '#endif',
     '  return col; }',
 
+    /* the sea behind the cabanas (every season but summer, whose beach is a picture) */
+    '#ifdef SEA',
     'vec3 pal3(vec3 a, vec3 b, vec3 c, float d){ float k = smoothstep(0.0, 1.0, clamp(d * 2.0, 0.0, 1.0)); float j = smoothstep(0.0, 1.0, clamp(d * 2.0 - 1.0, 0.0, 1.0)); return mix(mix(a, b, k), c, j); }',
     /* noon → golden hour passes through a pale champagne haze, never the grey midpoint of blue and peach */
     'vec3 skyCol(float v){',
@@ -751,10 +750,12 @@
     '  c += sunC * (sheen * (0.24 + 0.24 * smoothstep(0.6, 1.0, uWarm)) + spark * uGlit.z) * vis;',
     '  c = mix(c, skyCol(0.0), exp(-a * focal / (H * 0.012)) * 0.55);',
     '  return c; }',
+    '#endif',
 
     'void main(){',
     '  vec2 sp = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPx;',
     '  vec3 col;',
+    '#ifdef SEA',
     '  if (uSea.z > 0.0 && sp.x >= uSea.x && sp.x <= uSea.x + uSea.z && sp.y >= uSea.y && sp.y <= uSea.y + uSea.w) {',
     '    col = sea(sp, uTime);',
     /* cool (water.cool): a paler, steel-blue winter sky and a colder sea */
@@ -764,7 +765,9 @@
     /* a soft, sun-bleached haze behind headings set on the sky */
     '    if (uHaze.z > 0.0) { vec2 hb = uHaze.zw * 0.5; float hd = sdBox(sp - (uHaze.xy + hb), hb, 60.0);',
     '      col = mix(col, pal3(vec3(1.0, 0.995, 0.975), vec3(1.0, 0.995, 0.98), vec3(1.0, 0.95, 0.88), uWarm), (1.0 - smoothstep(-40.0, 120.0, hd)) * 0.84); }',
-    '  } else col = pool(sp, uTime);',
+    '  } else',
+    '#endif',
+    '  col = pool(sp, uTime);',
     '  col += (hash21(gl_FragCoord.xy + fract(uTime)) - 0.5) / 255.0;',
     '  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);',
     '}'
@@ -830,7 +833,7 @@
         markTried();
       }
       pcx = gl.getExtension('KHR_parallel_shader_compile');   // (asked again after a restore: extensions don't survive it)
-      var use = []; windows.forEach(function (w) { if (w.shelf && !w.beach) use.push('SHELF'); if (w.shade) use.push('SHADE'); });
+      var use = []; windows.forEach(function (w) { if (w.shelf && !w.beach) use.push('SHELF'); if (w.shade) use.push('SHADE'); if (w.type === 'sea') use.push('SEA'); });
       if (!reduce && html.getAttribute('data-season') === 'summer') use.push('SHORE');
       if (WFX.snow > 0) use.push('SHELF', 'SNOW'); if (WFX.steam > 0) use.push('STEAM'); if (WFX.cool > 0) use.push('COOL');
       use = use.filter(function (d, i) { return use.indexOf(d) === i; });
@@ -872,7 +875,7 @@
       gl.uniform1i(U.uTh, 1); gl.activeTexture(gl.TEXTURE0); things.ok = false; things.dirty = !!things.src;
       sil.ok = false; sil.dirty = !!sil.src;           // (uploaded again after a restore)
       resize();
-      if (!baked) bake();
+      if (!baked && html.getAttribute('data-season') !== 'summer') bake();   // (summer's cards have water that moves: inMotion)
       phase = 'ready'; api.lastSig = '';
       kick();
     }
@@ -880,7 +883,9 @@
     var things = { src: null, box: null, dirty: false, ok: false, tex: null };
     var benchQ = { rip: null, noShadow: false };   // QA overrides for api.bench()
 
-    var windows = $$('.is-window').map(function (el) {
+    var windows = $$('.is-window').filter(function (el) {
+      return el.getAttribute('data-water') !== 'sea' || html.getAttribute('data-season') !== 'summer';   // (summer's beach is a picture: .beach__view, style.css)
+    }).map(function (el) {
       var shelf = $('[data-shelf]', el), w0 = parseFloat(el.getAttribute('data-warm') || '0'), glow = el.classList.contains('glow');
       return {
         el: el, type: el.getAttribute('data-water') || 'pool', hz: parseFloat(el.getAttribute('data-horizon') || '.5'),
@@ -935,7 +940,7 @@
       api.lastSig = '';
     }
 
-    // The amenity cards' slice of the sunlit pool (--caustic, style.css): one still frame of high-key caustics in
+    // The amenity cards' slice of the sunlit pool in the seasons on the shelf (--caustic, style.css): one still frame of high-key caustics in
     // the season's water (its tint, golden hour, cool light and caustic strength), drawn in the canvas's corner
     // before its first real frame (it is still unseen then), copied out in the same task and encoded off the main
     // thread (toBlob). Once per page: a restored context keeps the still it already made.
@@ -1261,7 +1266,7 @@
   // no pink picture)
   var DYE = { 'green-pop': '-green', 'vitamin-c': '-mango' };
   function dyed(url, p) { return url.replace(/(-green|-mango)?\.(\w+)$/, (DYE[p.id] || (/-card/.test(url) ? '-green' : '')) + '.$2'); }
-  var DRESSED = '.piece--shades, .still__base, .still__card, .piece--chair, .piece--bag';
+  var DRESSED = '.shades__pic, .still__base, .still__card, .piece--chair, .piece--bag, .teeth__tooth';
   function inSight() {
     return $$(DRESSED).filter(function (pic) { var r = pic.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < window.innerHeight && getComputedStyle(pic).visibility !== 'hidden'; });
   }
@@ -2311,6 +2316,37 @@
         '</button></li>';
     }).join('');
   }
+  // Safari takes no path's shape from the style sheet (d: path(…), style.css): the open cabana's curtains would hang straight there. So they
+  // are swept back here as they part, in the same time and between the same shapes.
+  function sweepCurtains() {
+    if (!window.MutationObserver || (window.CSS && CSS.supports && CSS.supports('d', 'path("M0 0")'))) return;
+    var SWEPT = {
+      'l .cab-fabric': 'M27 100 L120 100 C112 146 76 186 66 204 C74 230 96 262 104 292 L27 292 Z',
+      'r .cab-fabric': 'M213 100 L120 100 C128 146 164 186 174 204 C166 230 144 262 136 292 L213 292 Z',
+      'l .cab-hem': 'M117.6 101 C109.6 147 73.6 187 63.6 204 C71.6 230 93.6 262 101.4 289.6 L27 289.6',
+      'r .cab-hem': 'M122.4 101 C130.4 147 166.4 187 176.4 204 C168.4 230 146.4 262 138.6 289.6 L213 289.6'
+    }, num = /[0-9.]+/;
+    $$('.cabana', cabRow).forEach(function (li) {
+      var parts = [], k = 0, goal = 0, raf = 0;    // k: 0 drawn shut, 1 swept back
+      Object.keys(SWEPT).forEach(function (q) {
+        $$('.cab-curtain--' + q, li).forEach(function (el) { parts.push([el, el.getAttribute('d').split(' '), SWEPT[q].split(' ')]); });
+      });
+      function draw() {
+        parts.forEach(function (P) {
+          P[0].setAttribute('d', P[1].map(function (a, i) { return a.replace(num, function (n) { return +(+n + (P[2][i].match(num)[0] - n) * k).toFixed(2); }); }).join(' '));
+        });
+      }
+      function sweep() {
+        var on = li.classList.contains('is-open') ? 1 : 0, from = k, t0 = performance.now(); if (on === goal) return;
+        goal = on; cancelAnimationFrame(raf);
+        (function step() {
+          var t = reduce ? 1 : Math.min(1, (performance.now() - t0) / 950);
+          k = from + (on - from) * (1 - Math.pow(1 - t, 4)); draw(); if (t < 1) raf = requestAnimationFrame(step);
+        })();
+      }
+      sweep(); new MutationObserver(sweep).observe(li, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
   function updateCabanas(animate) {
     if (!cabRow) return;
     var chosen = null;
@@ -2388,6 +2424,7 @@
   function initCabanas() {
     if (!cabRow) return;
     renderCabanas();
+    sweepCurtains();
     openCabana($('.cabana.is-selected', cabRow), false);
     cabRow.addEventListener('click', function (e) {
       var b = e.target.closest('.cabana__btn'); if (!b) return;
@@ -2440,8 +2477,9 @@
       var k = el.getAttribute('data-recipe');
       if (OWN[k] == null) OWN[k] = el.innerHTML.replace(/ data-reveal(="[^"]*")?/g, '');   // (what comes back is simply there: it does not arrive a second time)
       el.innerHTML = !R ? OWN[k] : k === 'card' ? labelHTML(p.label) : k === 'caption' ? '<em>' + p.name + ', what’s inside</em><span>' + p.label.size + '</span>' :
-        k === 'notes' ? R.notes.map(function (n) { return '<li class="note"><span class="note__icon" aria-hidden="true"><i data-lucide="' + n[0] + '"></i></span><h3>' + n[1] + '</h3><p>' + n[2] + '</p></li>'; }).join('') : R[k];
+        k === 'notes' ? R.notes.map(function (n) { return '<li class="note"><span class="note__icon" aria-hidden="true"><i data-lucide="' + n[0] + '"></i></span><h3>' + n[1] + '</h3><p>' + n[2] + '</p></li>'; }).join('') : R[k] || '';
     });
+    $('.teeth').hidden = !!R && !R.teeth;          // (a pop whose sweetener is not known says nothing about teeth)
     kick();                                        // the page below may have moved: let the water windows re-measure
   }
   /* The club, the three cards, the comparison and the questions speak of Collagen Boost in index.html, each place with its
@@ -2665,17 +2703,31 @@
   function initReveal() {
     var els = $$('[data-reveal]');
     if (!html.classList.contains('motion') || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('is-in'); }); return; }
-    var io = new IntersectionObserver(function (entries) {
+    function show(list) {              // [[element, where its top is], …]
       var i = 0;
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        var el = en.target;
-        if (en.boundingClientRect.top < 0) el.style.transition = 'none';   // come upon from below, or landed past: it is simply there
+      list.forEach(function (x) {
+        var el = x[0];
+        if (x[1] < 0) el.style.transition = 'none';   // come upon from below, or landed past: it is simply there
         else el.style.setProperty('--rd', (Math.min(i++, 3) * 0.035).toFixed(3) + 's');
         el.classList.add('is-in'); io.unobserve(el);
       });
+    }
+    var io = new IntersectionObserver(function (entries) {
+      show(entries.filter(function (en) { return en.isIntersecting; }).map(function (en) { return [en.target, en.boundingClientRect.top]; }));
     }, { rootMargin: '0px 0px 6% 0px', threshold: 0 });
     els.forEach(function (e) { io.observe(e); });
+    // Now and then Safari never reports a section that was at rest when the page jumped to it, and it stayed empty: once a
+    // scroll has ended, whatever is in sight and still waiting is shown.
+    var revealTimer = 0;
+    function inSight(e) { var r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < window.innerHeight ? r : null; }
+    function late() {
+      els = els.filter(function (e) { return e.isConnected && !e.classList.contains('is-in'); });
+      show(els.map(function (e) {
+        var sec = e.closest('section, .foot'), r = sec && !inSight(sec) ? null : inSight(e);   // (a section at rest is not asked about its parts: that would lay it all out)
+        return r && [e, r.top];
+      }).filter(Boolean));
+    }
+    window.addEventListener('scroll', function () { clearTimeout(revealTimer); if (els.length) revealTimer = setTimeout(late, 200); }, { passive: true });
   }
   var parallax = $$('.parallax').map(function (img) { return { img: img, frame: img.parentElement, r: null }; });
   function parallaxRead() { parallax.forEach(function (p) { p.r = p.frame.getBoundingClientRect(); }); }
@@ -2875,7 +2927,7 @@
     var list = $$(which || '#club, #cabanas, #amenities, #sugar, #compare, #capsules, #menu, #faq, .foot');
     var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 150); };
     (function next() {
-      var el = list.shift(); if (!el) return;
+      var el = list.shift(); if (!el) { sweepSoon(); return; }
       idle(function () {
         var wake = function () { el.classList.add('cv-learn'); };
         if (hold) hold(wake); else wake();
@@ -2884,6 +2936,14 @@
     })();
   }
   window.addEventListener('load', function () { (doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve()).then(function () { cvLearn(); }); });
+  // A fade that ends inside a section at rest is never cleared away there, and from then on Chrome looks at it on every
+  // frame while anything else moves: they are swept up once the page is still (what they faded to stays as it is).
+  var sweepTimer = 0;
+  function sweepSoon() {
+    if (!doc.getAnimations || !window.CSSTransition) return;
+    clearTimeout(sweepTimer); sweepTimer = setTimeout(function () { doc.getAnimations().forEach(function (a) { if (a.playState === 'finished' && a instanceof CSSTransition) a.cancel(); }); }, 1500);
+  }
+  window.addEventListener('scrollend', sweepSoon);
   var cvTimer = 0;
   function cvRest() { clearTimeout(cvTimer); html.classList.remove('cv-wake', 'is-back'); }
   // where the reader is, kept as the page is left or put away, for a reload (index.html, "Back to where the reader was"):
@@ -2980,36 +3040,58 @@
   // the large pictures further down are fetched and unpacked as their section comes near, not as it appears (they lie in
   // sections the browser skips until they are almost on screen, where its own lazy loading starts too late)
   function picturesAhead() {
-    if (!('IntersectionObserver' in window)) return;
+    // (the skies behind see-through glasses: never to be seen before the glasses themselves)
+    [['.shades__pic img', '.shades__sky'], ['.teeth__tooth img', '.teeth__sky']].forEach(function (S) {
+      var im = $(S[0]), sky = $(S[1]); if (im.complete && im.naturalWidth) return;
+      sky.style.visibility = 'hidden'; im.addEventListener('load', function () { sky.style.visibility = ''; }, { once: true });
+    });
+    var shades = $('.piece--shades');
+    if (!('IntersectionObserver' in window)) { [shades, $('.beach__view')].forEach(function (el) { el.classList.add('is-near', 'is-seen'); }); return; }
+    // the clouds in the big sunglasses are fetched as they come near, and drift only while they can be seen (their section never rests: site/pieces.css)
+    new IntersectionObserver(function (en, own) { if (en[en.length - 1].isIntersecting) { own.disconnect(); shades.classList.add('is-near'); } }, { rootMargin: '200% 0px' }).observe(shades);
+    new IntersectionObserver(function (en) { shades.classList.toggle('is-seen', en[en.length - 1].isIntersecting); }, { rootMargin: '60px 0px' }).observe(shades);
+    // so do the clouds over the cabanas (site/style.css, .beach__view)
+    var beach = $('.beach__view'), cabanas = $('#cabanas');
+    new IntersectionObserver(function (en, own) { if (en[en.length - 1].isIntersecting) { own.disconnect(); beach.classList.add('is-near'); $('img', beach).loading = 'eager'; } }, { rootMargin: '150% 0px' }).observe(cabanas);
+    new IntersectionObserver(function (en) { beach.classList.toggle('is-seen', en[en.length - 1].isIntersecting); }, { rootMargin: '60px 0px' }).observe(cabanas);
     var io = new IntersectionObserver(function (en) {
       en.forEach(function (e) {
         if (!e.isIntersecting) return; io.unobserve(e.target);
-        $$('.piece img, .still img', e.target).forEach(function (im) { im.loading = 'eager'; if (im.decode) im.decode().catch(function () {}); });
+        $$('.piece img, .still img, .teeth img', e.target).forEach(function (im) { im.loading = 'eager'; if (im.decode) im.decode().catch(function () {}); });
+        if (e.target.id === 'sugar') new Image().src = 'site/assets/pieces/tooth-sky.webp';   // (the sky in the tooth's sunglasses, which only the style sheet names)
       });
     }, { rootMargin: '250% 0px' });
-    $$('#menu, #faq, #glow').forEach(function (s) { io.observe(s); });
+    $$('#sugar, #menu, #faq, #glow').forEach(function (s) { io.observe(s); });
   }
   // WHAT MOVES ON THE ONE-OFF PIECES is recorded, nothing is worked out here: silent loops of a few seconds, each laid over
-  // its own picture (site/pieces.css says where) and beginning with that very picture: the hero's pool in the lenses of the
-  // sunglasses, light air in the parasol's and the deck chair's canvas, wind in the towel that hangs out of the beach bag. A loop is fetched as its section comes near and runs only while it can be
-  // seen. Where films may not run (reduced motion, a phone saving power or data) the picture stays as it is.
+  // its own picture (site/pieces.css says where) and beginning with that very picture: water running out to the horizon in the lenses of the
+  // sunglasses, light air in the parasol's and the deck chair's canvas, wind in the towel that hangs out of the beach bag; and in the three
+  // cards of what is in a pop, sunlight on the floor of a pool; behind the cabanas, a lagoon. A loop is fetched as its section comes near and
+  // runs only while it can be seen. Where films may not run (reduced motion, a phone saving power or data) the picture stays as it is.
   var MOVING = [   // [the picture, the files (site/assets/pieces/<name>-wide.mp4 and -phone.mp4), the wide one from this width on]
-    ['.piece--shades', 'shades', 1024], ['.still__base', 'parasol', 700], ['.piece--chair', 'chair', 1024], ['.piece--bag', 'bag', 700]
+    ['.shades__pic', 'shades', 1024], ['.still__base', 'parasol', 700], ['.piece--chair', 'chair', 1024], ['.piece--bag', 'bag', 700],
+    ['.beach__ground', 'shore', 700, 0, 1],   // (1: in its own colours, whichever pop is chosen)
+    // [the card's water, one small file for every width and pop, 0, where in its round this card begins]: the same water, never the same moment of it
+    ['.amenity:nth-child(1) .amenity__water', 'cards-water', 0, 0], ['.amenity:nth-child(2) .amenity__water', 'cards-water', 0, 1 / 3], ['.amenity:nth-child(3) .amenity__water', 'cards-water', 0, 2 / 3]
   ];
   function inMotion() {
     var net = navigator.connection;
     if (reduce || !('IntersectionObserver' in window) || (net && net.saveData)) return;
     MOVING.forEach(function (M) {
-      var pic = $(M[0]), sec = pic && pic.closest('section'), wide = window.matchMedia('(min-width: ' + M[2] + 'px)'), v = null, near = false, seen = false;
-      if (!sec) return;
+      var pic = $(M[0]), sec = pic && pic.closest('section'), wide = window.matchMedia('(min-width: ' + M[2] + 'px)'), v = null, near = false, seen = false, again = 0;
+      if (!sec || ((M[4] || !M[2]) && html.getAttribute('data-season') !== 'summer')) return;   // (the lagoon and the cards' water are summer's)
       function go() { if (!v) return; if (seen && !doc.hidden) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }
       function lay(off) {                           // ('off': only away with the one that runs; its picture is changing colour)
-        var o = v; v = null;
+        var o = v, im = $('img', pic); v = null;
         if (o) { o.classList.remove('is-on'); setTimeout(function () { o.pause(); o.removeAttribute('src'); o.load(); o.remove(); }, 520); }
         if (off === 'off' || !near || getComputedStyle(pic).display === 'none') return;
+        if (im && !(im.complete && im.naturalWidth)) { im.addEventListener('load', lay, { once: true }); return; }   // (first the picture itself, then what moves on it)
         v = doc.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'auto'; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true');
         v.addEventListener('playing', function () { this.classList.add('is-on'); }, { once: true });
-        v.src = dyed('site/assets/pieces/' + M[1] + '-' + (wide.matches ? 'wide' : 'phone') + '.mp4', state.product);
+        v.addEventListener('pause', function () { if (this === v && this.currentTime < .3 && performance.now() - again > 900) { again = performance.now(); go(); } });   // (should a browser stop at the end of a round instead of starting over)
+        if (M[3]) v.addEventListener('loadedmetadata', function () { this.currentTime = this.duration * M[3]; }, { once: true });
+        var file = 'site/assets/pieces/' + M[1] + (M[2] ? '-' + (wide.matches ? 'wide' : 'phone') : '') + '.mp4';
+        v.src = M[2] && !M[4] ? dyed(file, state.product) : file;
         pic.appendChild(v); go();
       }
       pic.mpFilm = lay;                            // (module 4, dress: another pop was chosen)

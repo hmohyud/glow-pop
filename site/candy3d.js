@@ -3764,7 +3764,7 @@
     if (ro) ro.observe(mount); else window.addEventListener('resize', onWinResize);
 
     var onScreen = true, paused = false;
-    var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (e) { onScreen = e[e.length - 1].isIntersecting; }, { threshold: 0 }) : null;
+    var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (e) { onScreen = e[e.length - 1].isIntersecting; if (onScreen) wake(); }, { threshold: 0 }) : null;
     if (io) io.observe(mount);
 
     // subtle lean toward the mouse (fine pointers only)
@@ -3779,7 +3779,7 @@
 
     // tweens are time-based, so they finish correctly even if the canvas was offscreen
     var tweens = [];
-    function tween(dur, fn, done) { tweens.push({ t0: performance.now(), dur: Math.max(1, dur), fn: fn, done: done }); }
+    function tween(dur, fn, done) { tweens.push({ t0: performance.now(), dur: Math.max(1, dur), fn: fn, done: done }); wake(); }
     function runTweens(now) {
       for (var i = tweens.length - 1; i >= 0; i--) {
         var tw = tweens[i], k = clamp((now - tw.t0) / tw.dur, 0, 1);
@@ -3933,7 +3933,13 @@
       if (!m.userData.sway) return;
       spinner.rotation.y = Math.round(spinner.rotation.y / TAU) * TAU; swayT = 0;
     }
-    var raf = 0, last = performance.now(), clock = 0;
+    var raf = 0, last = performance.now(), clock = 0, asleep = false;
+    // out of sight or paused, with nothing left to ease, no frame is asked for at all, so that the page (and a phone's
+    // processor) can rest; coming into sight, resume() and a new tween wake it
+    function wake() {
+      if (!asleep || !alive) return;
+      asleep = false; last = performance.now(); raf = requestAnimationFrame(loop);
+    }
     function loop(now) {
       if (!alive) return;
       raf = requestAnimationFrame(loop);
@@ -3941,6 +3947,7 @@
       var dt = clamp((now - last) / 1000, 0, 0.05);
       last = now;
       runTweens(now);
+      if ((paused || !onScreen) && !tweens.length) { cancelAnimationFrame(raf); asleep = true; return; }
       if (paused || !onScreen || document.hidden) return;
       if (upQ.length) pumpUpload();                // one map per frame (idle slots take the rest)
       clock += dt;
@@ -4043,7 +4050,7 @@
       poke: function (i) { return ix.poke(i); },
       regrow: function () { return ix.regrow(); },
       pause: function () { paused = true; },
-      resume: function () { paused = false; },
+      resume: function () { paused = false; wake(); },
       dispose: function () {
         if (!alive) return;
         alive = false; cancelAnimationFrame(raf);

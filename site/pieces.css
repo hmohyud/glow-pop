@@ -11,7 +11,7 @@
    Written from the phone up, so that no window width falls between two rules (a zoomed window can be 699.5px wide). */
 .piece { position: absolute; z-index: 0; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .piece img { width: 100%; height: auto; -webkit-user-drag: none; }
-html:not([data-season="summer"]) .piece { display: none; }
+html:not([data-season="summer"]) :is(.piece, .shades__pic) { display: none; }
 @media print { .piece { display: none; } }
 /* a reader who has set another text size needs that room for the words, so the pieces step out. (1rem is the browser's own
    text size, 16px as a rule. Between 15 and 16.5px this comes to more than any piece asks for; beyond, to no width at all) */
@@ -19,17 +19,37 @@ html:not([data-season="summer"]) .piece { display: none; }
 /* they arrive from their edge, as quickly as the words (only where the page moves at all: html.motion). The picture moves
    inside its own box: with the box itself waiting 20px beside the page, a phone zoomed out to fit it */
 html.motion .piece[data-reveal] { transform: none; transition-duration: .5s; transition-delay: 0s; }
-html.motion .piece[data-reveal] img { transform: translateX(var(--from, 20px)); transition: transform .65s var(--ease-out); }
-html.motion .piece[data-reveal].is-in img { transform: none; }
+html.motion .piece[data-reveal] :is(img, .shades__sky) { transform: translateX(var(--from, 20px)); transition: transform .65s var(--ease-out); }
+html.motion .piece[data-reveal].is-in :is(img, .shades__sky) { transform: none; }
 
 /* ───────────── the sunglasses (#compare) ───────────── */
-/* Laid down on the page, the hero's own pool and awning in their lenses.
+/* Laid down on the page, and in their lenses what glasses lying there would mirror: clear water running out to the horizon under a summer sky, and both move (2026-12-30).
    Phone and tablet: in from the right, over the end of the title, across the line to the sand above. --sw: the picture's
    width; the box ends at the page's edge, so nothing lies beside the page (a narrow phone sees a little less of them) */
 .piece--shades { --sw: 236px; top: -42px; right: 0; width: calc(var(--sw) + min(0px, (100vw - 390px) * .8)); }
 @media (min-width: 700px) and (max-width: 1023.98px) { .piece--shades { top: -44px; width: calc(var(--sw) - 14px); } }
 .piece--shades img { width: var(--sw); max-width: none; }
-/* (the water moves in their lenses: a loop laid over the picture by app.js, inMotion, and cut to the glass) */
+.shades__pic { display: block; position: relative; width: var(--sw); }
+/* Above the horizon their glass is see-through, and the clouds drift by behind it: one long, small picture that slides (nothing is worked out or
+   unpacked while it does), seen through a window cut to each lens and lying as that lens lies. Below the horizon the water moves: a loop laid over the
+   picture by app.js (inMotion) and cut to the glass. All in parts of --sw, the picture's width; --u: where the slide begins.
+   (The numbers come from _qa/pophd/film/lagoon: strip2.py, css2.py) */
+.shades__sky { position: absolute; left: 0; top: 0; }
+.shades__sky b { --per: calc(var(--sw) * var(--p)); position: absolute; left: calc(var(--sw) * var(--x)); top: calc(var(--sw) * var(--y)); width: calc(var(--sw) * var(--w)); height: calc(var(--sw) * var(--h)); transform-origin: 0 0; background: linear-gradient(#1766bb, #3385d1 25%, #5fa8e0 50%, #8bc4e5 75%, #a0cee8); }   /* (a clear sky, until the clouds are there) */
+.shades__sky i { position: absolute; left: 0; top: 0; width: calc(100% + var(--per)); height: 100%; transform: translateX(calc(var(--per) * (var(--u) - 1))); background: url("assets/pieces/shades-sky.webp") 0 0 / var(--per) 100% repeat-x; }
+html.js .piece--shades:not(.is-near) .shades__sky i { background-image: none; }   /* (fetched when they come near: app.js, picturesAhead) */
+@media (prefers-reduced-motion: no-preference) {
+  .shades__sky i { animation: shades-sky 457s linear calc(var(--u) * -457s) infinite; }
+  html.js .piece--shades:not(.is-seen) .shades__sky i { animation-play-state: paused; }
+}
+@keyframes shades-sky { from { transform: translateX(calc(var(--per) * -1)); } to { transform: translateX(0); } }   /* (a length, not a percentage: only then does Chrome leave the slide to the graphics chip) */
+/* (the phone's cut) */
+.shades__sky b:first-child { --x: .1506; --y: .1178; --w: .3421; --h: .1496; --p: 2.4513; --u: .7464; transform: matrix(.9508, .3097, -.1837, .983, 0, 0);
+  clip-path: polygon(99.7% 91.5%, 47.3% 99.4%, 3% 87.4%, .2% 42.3%, 2.3% 18.8%, 5.6% 10.3%, 15.8% 4.4%, 44.9% 3.3%, 62.7% 8.5%, 78.9% 24.6%, 87.5% 39.8%, 96.2% 67.4%); }
+.shades__sky b:last-child { --x: .5499; --y: .2399; --w: .4424; --h: .156; --p: 3.0398; --u: .6941; transform: matrix(.9803, .1974, -.1091, .994, 0, 0);
+  clip-path: polygon(99.1% 88.8%, 40.7% 98.7%, 1% 90.5%, .7% 82.2%, 4.1% 51.1%, 8.7% 34.2%, 16.7% 19%, 37.2% 4%, 64.1% 1.3%, 84% 6.7%, 94.4% 21.9%, 98.9% 46.7%); }
+.piece--shades video { --glass: url("assets/pieces/shades-phone-glass.webp") 0 0 / 100% 100% no-repeat; left: calc(var(--sw) * .13559); top: calc(var(--sw) * .23588); width: calc(var(--sw) * .83192); height: calc(var(--sw) * .41102); }
+/* (as measured) */
 /* another pop is chosen while one of them is in sight: its picture goes over into the new colours (app.js, module 4: dress). The two
    are added up, the one leaving and the one coming, so it stays whole all the way */
 .is-changing { isolation: isolate; }
@@ -42,11 +62,7 @@ html.motion .piece[data-reveal].is-in img { transform: none; }
    opened from a folder. Should a screen show the colours of films a little differently, no square stands round it) */
 .still__base video, .piece--chair video, .piece--bag video { -webkit-mask: var(--shape) 0 0 / 100% 100% no-repeat; mask: var(--shape) 0 0 / 100% 100% no-repeat; }
 html.motion .piece[data-reveal]:not(.is-in) video { transform: translateX(var(--from, 20px)); }   /* (it comes in with its picture) */
-.piece--shades video {
-  --glass: url("assets/pieces/shades-phone-glass.webp") 0 0 / 100% 100% no-repeat;
-  left: calc(var(--sw) * .13418); top: calc(var(--sw) * .13277); width: calc(var(--sw) * .83835); height: calc(var(--sw) * .51486);
-  -webkit-mask: var(--glass); mask: var(--glass);
-}
+.piece--shades video { -webkit-mask: var(--glass); mask: var(--glass); }
 html[data-season="summer"] #compare { box-shadow: 0 -1px 0 var(--sand); }   /* (no hairline of the page's water between the sand above and this section) */
 html[data-season="summer"] #compare { content-visibility: visible !important; }   /* (they lie across the line to the section above, and a section at rest is cut off at its own edges: style.css, 20½) */
 @media (min-width: 560px) and (max-width: 739.98px) { html[data-season="summer"] #compare-title { max-width: 8em; } }   /* two lines, as on a phone: they lie beside them */
@@ -56,7 +72,13 @@ html[data-season="summer"] #compare { content-visibility: visible !important; } 
   html[data-season="summer"] .compare__head { position: relative; align-self: end; }
   @media (min-width: 56em) { html[data-season="summer"] .compare__head { margin-bottom: clamp(0px, (1440px - 100vw) * .22 + 4px, 92px); } }   /* (while they stand beside each other: style.css, .compare__grid) */
   .piece--shades { --sw: min(41vw, 620px); --from: -20px; inset: auto auto calc(100% + 26px) calc(max(var(--gutter), (100vw - var(--maxw)) / 2) * -1); width: var(--sw); }
-  .piece--shades video { --glass: url("assets/pieces/shades-wide-glass.webp") 0 0 / 100% 100% no-repeat; left: calc(var(--sw) * .22069); top: calc(var(--sw) * .09914); width: calc(var(--sw) * .55581); height: calc(var(--sw) * .34029); }
+  /* (the wide cut) */
+  .shades__sky b:first-child { --x: .2132; --y: .2269; --w: .2933; --h: .1038; --p: 2.0058; --u: .7621; transform: matrix(.9803, -.1975, .1091, .994, 0, 0);
+    clip-path: polygon(99.8% 83.2%, 99.5% 90.8%, 53.7% 99.9%, .5% 89%, .7% 48.4%, 6% 20.1%, 16.2% 6.3%, 35.8% .8%, 65.8% 4.3%, 83.8% 18.7%, 95.5% 46.7%); }
+  .shades__sky b:last-child { --x: .5528; --y: .1585; --w: .2246; --h: .0988; --p: 1.5716; --u: .7044; transform: matrix(.9494, -.314, .1632, .9866, 0, 0);
+    clip-path: polygon(98.6% 21.1%, 100% 49.4%, 97.9% 88.7%, 57.3% 100%, 0% 91.6%, 3.8% 64.3%, 11% 40.9%, 34.7% 8.8%, 51% 1.9%, 83.7% 3.8%, 94.4% 9.6%); }
+  .piece--shades video { --glass: url("assets/pieces/shades-wide-glass.webp") 0 0 / 100% 100% no-repeat; left: calc(var(--sw) * .22414); top: calc(var(--sw) * .16724); width: calc(var(--sw) * .55086); height: calc(var(--sw) * .27241); }
+  /* (as measured) */
 }
 @media (min-width: 1024px) and (max-width: 1119.98px) { html[data-season="summer"] #compare-title { font-size: 3rem; } }   /* (a hair smaller: "A beauty routine." fits on its own line) */
 @media (min-width: 1700px) { .piece--shades { --sw: 660px; } }

@@ -546,8 +546,6 @@ html.no-water:not(.is-film) .hero__copy { padding: 24px 32px 26px 24px; margin-i
 .popfilm__shade i:last-child { background: #4A0D2E; opacity: calc((1 - var(--wet, 1)) * .75); -webkit-mask: url("assets/film/pop-shadow.webp") 0 0 / 100% 100% no-repeat; mask: url("assets/film/pop-shadow.webp") 0 0 / 100% 100% no-repeat; }
 @media (max-width: 1023.98px) { .hero__float .popfilm__shade { -webkit-mask: linear-gradient(#000 58%, transparent 80%); mask: linear-gradient(#000 58%, transparent 80%); } }   /* (gone before it reaches the words below the pop) */
 html.is-film .pop-switch, html.is-film .menu-panel__demo { display: none; }   /* (only the new pop has been recorded) */
-html.is-film .beach { background: linear-gradient(to bottom, #E6F4FA 0%, #EFF8FB 34%, #F3FAFD 46%); }
-html.is-film .beach__sand::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: clamp(52px, 7.15vw, 126px); background: url("assets/film/sea.webp") 50% 100% / cover no-repeat; }
 
 /* CSS candy for when 3D is unavailable (a lollipop, or the capsules, by product kind) */
 .lolly-fallback { position: absolute; inset: 0; }
@@ -671,6 +669,42 @@ html.has-water .lolly-fallback.is-cast .lolly-fallback__cap { box-shadow: inset 
   background: radial-gradient(14px 6px at 50% 50%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 70%) 0 0 / 28px 14px repeat-x;
   filter: blur(.6px); opacity: .9; }
 .beach__foam::after { content: ''; position: absolute; left: 0; right: 0; top: 9px; height: 10px; background: linear-gradient(to bottom, rgba(120, 90, 60, .14), transparent); }
+/* Summer's beach is a picture of our own, in the cabanas' own perspective: pale sand a little trodden, a damp edge, a shallow turquoise
+   lagoon (site/assets/pieces/shore-*; worked out in _qa/pophd/film/shore) under a warm sky. The page's live water rests here (app.js,
+   Water). A few clouds slide by, which is the graphics chip's work alone and only while the beach can be seen (.is-seen, app.js).
+   --gw: the picture's width; its horizon lies --gs above the edge of the sand, which stays where .beach__sand begins (54% down).
+   --cw, --ch: the round and the height of the clouds' strip. It stands on the horizon, or behind it where the sky is lower than the strip,
+   and its places are counted from the middle of the page, so that the clouds begin beside the words. */
+.beach__view { display: none; }
+html[data-season="summer"] .beach__view {
+  display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  --gw: max(100vw, 480px); --gs: calc(var(--gw) * .1875); --cw: 1200px; --ch: calc(var(--cw) * .2875); --words: 250px 118px at 50% 142px;
+  background:
+    radial-gradient(760px 420px at 10% -60px, rgba(255, 255, 255, .92), rgba(255, 255, 255, 0)),
+    linear-gradient(to bottom, #A2E3F2 0%, #C8EFF7 calc((54% - var(--gs)) * .42), #EAF8FA calc((54% - var(--gs)) * .74), #FFF3EB calc(54% - var(--gs)), #6CC3DF calc(54% - var(--gs)), #74D9DA calc(54% - var(--gs) * .6), #BFF0E6 54%, #F3E3CC 54%, #F8E9D5 100%);
+}
+.beach__ground { position: absolute; left: 50%; top: 54%; width: var(--gw); transform: translate(-50%, calc(var(--gs) * -1)); }
+.beach__ground img { display: block; width: 100%; height: auto; }
+/* (its water: a strip from the horizon to just past where the waves ever reach, app.js, inMotion) */
+.beach__ground video { position: absolute; left: 0; top: 0; width: 100%; height: 16.25%; max-width: none; object-fit: fill; opacity: 0; transition: opacity .6s ease; -webkit-mask: linear-gradient(#000 93%, transparent); mask: linear-gradient(#000 93%, transparent); }
+.beach__ground video.is-on { opacity: 1; }
+.beach__clouds { position: absolute; left: 0; right: 0; top: max(0px, 54% - var(--gs) - var(--ch)); height: var(--ch); overflow: hidden;
+  -webkit-mask: radial-gradient(var(--words), rgba(0, 0, 0, .22) 52%, #000); mask: radial-gradient(var(--words), rgba(0, 0, 0, .22) 52%, #000); }   /* (they thin out where the words stand) */
+.beach__clouds i { position: absolute; left: 0; top: 0; width: calc(100% + var(--cw)); height: 100%; background: url("assets/pieces/shore-clouds-phone.webp") 50vw 0 / var(--cw) 100% repeat-x; transform: translateX(calc(var(--cw) * -1)); }
+@media (min-width: 700px) {
+  html[data-season="summer"] .beach__view { --gw: max(100vw, clamp(1500px, 134vw, 1920px)); --gs: calc(var(--gw) * .05); --cw: max(clamp(1700px, 200vw, 2400px), 100vw); --ch: calc(var(--cw) * .15); --words: 430px 175px at 50% 45%; }
+  .beach__ground video { height: 20%; }
+  .beach__clouds i { background-image: url("assets/pieces/shore-clouds.webp"); }
+}
+html.js .beach__view:not(.is-near) .beach__clouds i { background-image: none; }   /* (fetched when the beach comes near: app.js, picturesAhead) */
+@media (prefers-reduced-motion: no-preference) {
+  .beach__clouds i { animation: beach-clouds 900s linear infinite; }
+  html.js .beach__view:not(.is-seen) .beach__clouds i { animation-play-state: paused; }
+  html.is-film .beach__clouds i { animation: none; }   /* (no graphics card: they stand still) */
+}
+@keyframes beach-clouds { from { transform: translateX(calc(var(--cw) * -1)); } to { transform: translateX(0); } }
+html[data-season="summer"] .beach__sand { background: none; }
+html[data-season="summer"] .beach__sand::after, html[data-season="summer"] .beach__foam { display: none; }
 
 .cabana-scroller { position: relative; z-index: 2; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 26px 0 10px; }
 .cabana-scroller::-webkit-scrollbar { display: none; }
@@ -943,16 +977,21 @@ html.js .amenity:not(.is-flipped) .amenity__back, html.js .amenity.is-flipped .a
 .amenity__front { position: relative; background: var(--paper); box-shadow: 0 0 0 1px var(--line), var(--shadow-card); }
 html.js .amenity__front { transform: perspective(1200px) rotateY(0); }
 .amenity__front::after { content: ''; position: absolute; inset: 8px; border: 1px solid var(--line); border-radius: 1px; pointer-events: none; }
-/* a slice of the sunlit pool (one frame baked from the water shader at boot) fading into the card */
-.amenity__front::before {
-  content: ''; position: absolute; inset: 9px 9px 48%; pointer-events: none;
-  background: var(--caustic, none) 50% 50% / cover, linear-gradient(to bottom, #CFF1F5, #EAF8F9);
-  -webkit-mask: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .55) 55%, transparent 100%); mask: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .55) 55%, transparent 100%);
+/* sunlight on the floor of a clear pool, fading out into the card: water that moves (one small film for all three, each card a third of its round
+   further on: app.js, inMotion) over the very picture it begins with, which stays where no film may run. (The seasons on the shelf have a still
+   of their own water instead: --caustic, baked at boot) */
+.amenity { --water: url("assets/pieces/cards-water-1.webp"); --at: 50% 50%; }
+.amenity:nth-child(2) { --water: url("assets/pieces/cards-water-2.webp"); --at: 20% 30%; }
+.amenity:nth-child(3) { --water: url("assets/pieces/cards-water-3.webp"); --at: 80% 70%; }
+.amenity__water {
+  position: absolute; left: 9px; top: 9px; width: calc(100% - 18px); height: calc(54% - 9px); overflow: hidden; pointer-events: none;
+  background: var(--caustic, var(--water)) var(--at) / cover, linear-gradient(to bottom, #CFF1F5, #EAF8F9);
+  --fade: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .9) 26%, rgba(0, 0, 0, .62) 52%, rgba(0, 0, 0, .26) 76%, rgba(0, 0, 0, .07) 91%, transparent 100%); -webkit-mask: var(--fade); mask: var(--fade);
 }
-.amenity:nth-child(2) .amenity__front::before { background-position: 20% 30%, 0 0; }
-.amenity:nth-child(3) .amenity__front::before { background-position: 80% 70%, 0 0; }
-.amenity:nth-child(4) .amenity__front::before { background-position: 35% 85%, 0 0; }
-.amenity__front > * { position: relative; }
+.amenity__water video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: var(--at); opacity: 0; transition: opacity .6s ease; }
+.amenity__water video.is-on { opacity: 1; }
+.amenity__words { display: contents; }   /* (the part that changes with the pop) */
+.amenity__words > * { position: relative; }
 .amenity__no { position: absolute !important; left: 22px; top: 20px; font: 400 1rem/1 var(--serif); color: var(--ink-2); font-variant-numeric: lining-nums; }
 .amenity__back {
   background: var(--accent-tint); color: var(--ink);
@@ -1027,9 +1066,31 @@ html:not(.js) .amenity__turn { display: none; }
 .sugar__intro { grid-area: intro; display: grid; gap: 22px; align-content: start; }
 .sugar__notes {
   grid-area: notes;
-  position: relative; display: grid; gap: 0; padding: 10px clamp(12px, 1.6vw, 22px);
+  --pad: clamp(12px, 1.6vw, 22px);
+  position: relative; padding: 10px var(--pad);
   background: var(--paper); border-radius: var(--r-xs); box-shadow: 0 0 0 1px rgba(74, 13, 46, .07), var(--shadow-card);
 }
+.notes { display: grid; }
+/* what makes it sweet, and teeth: the card's first row, tinted up to the card's inner line. A little tooth lounges in it in its
+   swim ring and looks out over the card's edge; on a phone beside the title, the words running under both. (A reader with a larger
+   text size gets the words alone, as with the other one-off pieces: --fits, pieces.css) */
+.teeth {
+  --fits: clamp(0px, min(16.5px - 1rem, 1rem - 15px) * 99999, 9999px); --pic: min(var(--fits), clamp(132px, 43vw, 176px));
+  position: relative; margin: -2px calc(8px - var(--pad)) 0; padding: 20px 18px 24px; background: var(--accent-tint);
+}
+.teeth__pic { position: absolute; z-index: 1; right: 2px; top: -46px; width: var(--pic); overflow: hidden; }   /* (over the card's inner line) */
+.teeth__tooth { display: block; position: relative; }
+.teeth__pic img { display: block; width: 100%; height: auto; }
+/* its sunglasses are see-through, and a summer sky drifts by behind them: one long, small picture of clouds that slides (nothing is
+   decoded or worked out while it does), lying as the glasses lie. (All in parts of the tooth's picture; the numbers come from
+   _qa/s8/col/skystrip.py) */
+.teeth__sky { position: absolute; left: 9.063%; top: 14.097%; width: 47.837%; height: 16.511%; transform: rotate(-12.4deg); overflow: hidden; background: linear-gradient(#1d72bc, #a5d4ee); }
+.teeth__sky i { position: absolute; top: 0; bottom: 0; left: 0; width: 590.727%; background: url("assets/pieces/tooth-sky.webp") 0 0 / 83.0717% 100% repeat-x; }
+@media (prefers-reduced-motion: no-preference) { .teeth__sky i { animation: teeth-sky 284s linear -7.1s infinite; } }
+@keyframes teeth-sky { from { transform: translateX(calc(var(--pic) * -2.3475)); } to { transform: translateX(0); } }   /* (a length, not a percentage: only then does Chrome leave the slide to the graphics chip) */
+.teeth h3 { display: grid; align-content: end; min-height: min(var(--fits), clamp(66px, 19.5vw, 80px)); padding-right: calc(var(--pic) * .86); margin-bottom: 12px; font: 600 clamp(1.25rem, 5.9vw, 1.5rem)/1.1 var(--serif); }
+.teeth p { color: var(--ink-2); font-size: .97rem; text-wrap: pretty; }
+.teeth b { font-weight: 600; color: var(--ink); }
 /* the label print, in the chosen pop's colour (pink like the pack; deep enough for its white words: AA): the brand and its line on top, the
    facts panel in a white box, then the ingredients, the claims and the warning panel, as the label sets them */
 /* (its shadow lies in a plain box behind the card, like the club postcard's; it shows through the perforations) */
@@ -1473,7 +1534,10 @@ html.motion .awning--hero .awning__band { animation: drop 1.2s var(--ease-back) 
   .awning--hero { --sw: 40px; --sh: 28px; }
   .decor { --awn-h: 48px; }
   .hero__candy { height: clamp(360px, 46svh, 480px); }
-  .sugar__notes { grid-template-columns: 1fr 1fr; }
+  .notes { grid-template-columns: 1fr 1fr; }
+  .teeth { --pic: min(var(--fits), 292px); padding: 28px calc(var(--pic) + 10px) 28px 24px; }
+  .teeth__pic { top: auto; right: 0; bottom: clamp(10px, calc(100% - var(--pic) * .797 + 32px), 48px); }   /* (its head over the card's edge, where the row is not too tall for that) */
+  .teeth h3 { min-height: 0; padding-right: 0; margin-bottom: 8px; font-size: 1.7rem; }
   .note + .note { border-top: 0; }
   .note:nth-child(n+3) { border-top: 1px solid var(--line); }
   .note:nth-child(odd) { border-right: 1px solid var(--line); }
@@ -1524,6 +1588,8 @@ html.motion .awning--hero .awning__band { animation: drop 1.2s var(--ease-back) 
   @media (min-width: 56em) {   /* (with text set much larger the label needs the whole width: it stands between them, as on a tablet) */
     .sugar__grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); grid-template-rows: 1fr auto auto 1fr; grid-template-areas: ". pack" "intro pack" "notes pack" ". pack"; column-gap: clamp(48px, 6vw, 104px); row-gap: 48px; align-items: start; }
     .labelcard { width: min(25.625rem, 100%); justify-self: end; }
+    .teeth { --pic: min(var(--fits), clamp(212px, 20.3vw, 292px)); }   /* (the card is narrower beside the label) */
+    .teeth h3 { font-size: clamp(1.4rem, 2.15vw, 1.7rem); }
     .compare__grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
   }
   .faq__grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 64px; }
