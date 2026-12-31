@@ -16,7 +16,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  var html = document.documentElement, KEY = 'mp-warm', MARK = '2 ' + navigator.userAgent;   // (the number goes up with every new sample)
+  var html = document.documentElement, KEY = 'mp-warm', MARK = '3 ' + navigator.userAgent;   // (the number goes up with every new sample)
   if (!window.chrome || !window.matchMedia || !matchMedia('(min-width: 768px) and (pointer: fine)').matches) return;   // (phones and other browsers draw another way)
   function known() { try { return localStorage.getItem(KEY) === MARK; } catch (e) { return false; } }
 
@@ -40,6 +40,7 @@
   var R = 'border-radius:4px;', O = 'border-radius:50%;', F = 'opacity:.9;', lin = function (n, a, m) { return 'background:linear-gradient(' + g(n, a, m) + ');'; }, rad = function (n, a, m) { return 'background:radial-gradient(' + g(n, a, m) + ');'; }, con = function (n, a, m) { return 'background:conic-gradient(' + g(n, a, m) + ');'; };
 
   var photo = 'background:url(' + PHOTO + ');', shift = 'transform:translate(.4px,.3px);', tint = 'filter:saturate(1.04) contrast(1.03) sepia(.07) brightness(1.02);';
+  var shade = 'width:9px;height:9px;background:#fff;border-image:url(' + CLEAR + ') 2 / 3px / 0 4px 5px;';
   function grain() { var sand = document.querySelector('.beach__sand'); return 'background:' + (sand ? getComputedStyle(sand, '::after').backgroundImage : 'none') + ';'; }   // (the sand's own)
   function at(x, y, css, inner) { return '<i style="position:absolute;width:12px;height:12px;left:' + x + 'px;top:' + y + 'px;' + css + '">' + (inner || '') + '</i>'; }
   // ── the samples ──
@@ -61,8 +62,8 @@
       at(70, 24, 'width:46px;height:14px;border-radius:99px;background:#fff;box-shadow:0 0 0 1px rgba(74,13,46,.1),0 12px 26px -8px rgba(74,13,46,.45);') + at(70, 44, 'width:46px;height:14px;border-radius:99px;overflow:hidden;', at(4, 2, 'width:30px;height:9px;border-radius:99px;background:#c06;box-shadow:0 6px 14px rgba(200,0,110,.4);')) +
       at(96, 66, 'text-shadow:0 1px 2px rgba(0,0,0,.4);color:#c06;font:12px serif;', 'g') + at(112, 66, 'text-shadow:0 2px 10px rgba(0,0,0,.4);color:#c06;font:12px serif;', 'g') +
       at(0, 90, 'left:.4px;top:90.3px;width:12.5px;height:.5px;background:#c06;') + at(20, 90, 'background:#c06;transform:translate(.4px,.3px) scale(.97);') +
-      // (the gliding pop's own shadow, site/rider.js, at each softness it passes through: worked out live, since the pop is a layer of its own)
-      [1, 2, 3, 4, 6, 9, 14, 24].map(function (n, i) { return at(40 + i * 13, 92, 'width:9px;height:9px;filter:drop-shadow(1px 1px ' + n + 'px rgba(74,13,46,.3));', '<b style="position:absolute;inset:0;background:#c06;border-radius:3px;will-change:transform"></b>'); }).join(''); },
+      // (a card's shade: a small picture laid round it in nine parts, style.css; the second cut by a rounded box, the third moved a little)
+      at(44, 92, shade) + at(66, 86, 'width:30px;height:22px;' + R + 'overflow:hidden;', at(9, 6, shade)) + at(108, 92, shade + shift); },
     // drawn shapes (whatever lies on a sheet with a curve is drawn another way, with programs of its own): the curves and
     // patterns of the cabanas' canvas …
     function () { return svg(['wm4', 'wm8', 'wmN', 'wmp', 'wmq'].map(function (f, i) { return '<path d="' + bulge(i * 15, 0) + '" fill="url(#' + f + ')"/><path d="' + hollow(i * 15, 18) + '" fill="url(#' + f + ')"/>'; }).join('') +

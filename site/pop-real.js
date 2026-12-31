@@ -38,14 +38,14 @@
   ];
   var cross = function (a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; };
   var unit = function (a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-  function lampNumbers() {                 // -> 4 x vec4 a lamp: centre + soft, u / |u|2 + fall, v / |v|2, light
+  function lampNumbers() {                 // -> 4 x vec4 a lamp: centre + soft, u / |u|2 + fall, v / |v|2 + the length of u's, light + the length of v's
     var out = [];
     LAMPS.forEach(function (l) {
       var n = unit([-l.at[0], -l.at[1], -l.at[2]]), up = Math.abs(n[1]) > 0.97 ? [0, 0, 1] : [0, 1, 0], u = unit(cross(n, up)), v = cross(u, n);
       if (l.roll) { var c = Math.cos(l.roll * Math.PI / 180), s = Math.sin(l.roll * Math.PI / 180), u2 = u.map(function (x, i) { return x * c + v[i] * s; }); v = v.map(function (x, i) { return x * c - u[i] * s; }); u = u2; }
       if (v[1] < 0) v = v.map(function (x) { return -x; });
       var t = cross(u, v); if (t[0] * n[0] + t[1] * n[1] + t[2] * n[2] < 0) u = u.map(function (x) { return -x; });
-      out.push([l.at[0], l.at[1], l.at[2], l.soft], u.map(function (x) { return x * 2 / l.w; }).concat(l.fall), v.map(function (x) { return x * 2 / l.h; }).concat(0), l.e.map(function (x) { return x * l.k; }).concat(0));
+      out.push([l.at[0], l.at[1], l.at[2], l.soft], u.map(function (x) { return x * 2 / l.w; }).concat(l.fall), v.map(function (x) { return x * 2 / l.h; }).concat(2 / l.w), l.e.map(function (x) { return x * l.k; }).concat(2 / l.h));
     });
     return out;
   }
@@ -124,8 +124,32 @@
     }
     return { position: pos, normal: nrm, uv: uv, index: new Uint32Array(idx), cols: cols, rows: rows.length };
   }
+  // A leaner way over the same corners: every third one round the axis, and of the rows only those the outline and its shine need: a
+  // row is left out while the straight line past it runs within OFF of it and its normal within BENT of the one it would be given.
+  // (A sphere of 58,000 triangles, each smaller than a dot or two, costs a card twice what its picture does.)
+  function lean(a, rows, at) {
+    var OFF = 0.00124, BENT = Math.cos(3 * Math.PI / 180), ROUND = 3, cols = a.cols, n = rows.length, keep = [0], out = [], k, j;
+    var side = function (r, s) { return at[r] ? at[r][s] : rows[r]; };
+    function fits(p, q) {
+      for (var s = 0; s < cols - 1; s += 24) {
+        var A = side(p, s), B = side(q, s), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1e-9;
+        for (var m = p + 1; m < q; m++) {
+          var M = side(m, s), x = M[0] - A[0], y = M[1] - A[1], t = (x * dx + y * dy) / (l * l), nx = A[2] + (B[2] - A[2]) * t, ny = A[3] + (B[3] - A[3]) * t;
+          if (Math.abs(x * dy - y * dx) / l > OFF || (nx * M[2] + ny * M[3]) < BENT * (Math.hypot(nx, ny) || 1)) return false;
+        }
+      }
+      return true;
+    }
+    for (k = 0; k < n - 1; k = j) { j = k + 1; while (j + 1 < n && fits(k, j + 1)) j++; keep.push(j); }
+    for (k = 0; k < keep.length - 1; k++) for (j = 0; j < cols - 1; j += ROUND) {
+      var P = keep[k] * cols + j, Q = keep[k + 1] * cols + j;
+      if (rows[keep[k]][0] !== 0) out.push(P, Q, P + ROUND);
+      if (rows[keep[k + 1]][0] !== 0) out.push(Q, Q + ROUND, P + ROUND);
+    }
+    return out;
+  }
   var made = null;
-  // { head, stick, profile, dims }: made once a page
+  // { head, stick, profile, dims }: made once a page. The head's index holds both ways over it: all of it first (head.fine: how many), the lean one after (head.lean)
   function arrays() {
     if (made) return made;
     var S = SHAPE, rows = profile(S), SEG = 192, sides = [], j, k;
@@ -140,13 +164,14 @@
       var P = at[k][j], a = at[k][(j + SEG - 1) % SEG], b = at[k][(j + 1) % SEG];
       P[5] = -((b[0] - a[0]) * P[2] + (b[1] - a[1]) * P[3]) / (4 * Math.PI / SEG * Math.max(P[0], 0.2));
     }
-    var head = lathe(SEG, rows, function (q, r, c) { return at[r] ? at[r][c] : q; }, true);
+    var head = lathe(SEG, rows, function (q, r, c) { return at[r] ? at[r][c] : q; }, true), few = lean(head, rows, at), all = new Uint32Array(head.index.length + few.length);
+    all.set(head.index); all.set(few, head.index.length); head.fine = head.index.length; head.lean = few.length; head.index = all;
     // the stick: a plain rod, its foot softly rounded (its own space: candy3d.js puts the ball at y 1.5)
     var e = 0.014, rs = S.rs, B = -2.8, TOP = 0.6, st = [], len = 0, last = null;
     var add = function (r, y, nr, ny) { if (last) len += Math.hypot(r - last[0], y - last[1]); last = [r, y]; st.push([r, y, nr, ny, len]); };
     add(0, B, 0, -1); add(rs - e, B, 0, -1);
     for (k = 1; k <= 6; k++) { var w = -Math.PI / 2 + Math.PI / 2 * k / 6; add(rs - e + e * Math.cos(w), B + e + e * Math.sin(w), Math.cos(w), Math.sin(w)); }
-    for (k = 1; k <= 24; k++) add(rs, B + e + (TOP - B - e) * k / 24, 1, 0);
+    for (k = 1; k <= 2; k++) add(rs, B + e + (TOP - B - e) * k / 2, 1, 0);
     var stick = lathe(48, st, null, true);
     made = { head: head, stick: stick, profile: rows, spec: { rb: S.rb, ro: S.ro, yc: 0, hh: S.hh, e: S.e, f: S.f, ob: S.ob, low: 0.9 } };
     return made;
@@ -207,12 +232,12 @@
     'vec3 develop(vec3 s, vec3 b) { vec3 c = (s + b) * 1.14; float mb = max(b.r, max(b.g, b.b)), ms = max(s.r + b.r, max(s.g + b.g, s.b + b.b)), k = .30 + .66 * clamp((mb / max(ms, 1e-5) - .45) / .5, 0., 1.), m = max(c.r, max(c.g, c.b));',
     '  c = mix(knee(c), c * (knee(vec3(m)).r / max(m, 1e-5)), k); c = clamp(c, 0., 1.); return mix(12.92 * c, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }'].join('\n');
   var LIGHTS = [
-    'uniform vec4 uLamp[' + LAMPS.length * 4 + '];',
+    'uniform vec4 uLamp[' + LAMPS.length * 4 + ']; const vec3 aim[' + LAMPS.length + '] = vec3[](' + LAMPS.map(function (l) { return 'vec3(' + unit([-l.at[0], -l.at[1], -l.at[2]]).map(function (x) { return x.toFixed(7); }).join(', ') + ')'; }).join(', ') + ');',   // (aim: what each faces)
     // what a mirrored ray sees. p, d: in the lamps' space; w: how wide the ray has become (its blur, in radians)
     'vec3 lamps(vec3 p, vec3 d, float w) {',
     '  vec3 sum = vec3(.033);',
-    '  for (int i = 0; i < ' + LAMPS.length + '; i++) { vec4 C = uLamp[i * 4], U = uLamp[i * 4 + 1], V = uLamp[i * 4 + 2], E = uLamp[i * 4 + 3]; vec3 n = normalize(cross(U.xyz, V.xyz)); float dn = min(dot(d, n), -1e-4), t = dot(C.xyz - p, n) / dn;',
-    '    vec3 q = p + d * t - C.xyz; float a = dot(q, U.xyz), b = dot(q, V.xyz), x = 0.; vec2 fw = min(vec2(length(vec2(dFdx(a), dFdy(a))), length(vec2(dFdx(b), dFdy(b)))), 2.) * .55 + w * t * vec2(length(U.xyz), length(V.xyz));',
+    '  for (int i = 0; i < ' + LAMPS.length + '; i++) { vec4 C = uLamp[i * 4], U = uLamp[i * 4 + 1], V = uLamp[i * 4 + 2], E = uLamp[i * 4 + 3]; vec3 n = aim[i]; float dn = min(dot(d, n), -1e-4), t = dot(C.xyz - p, n) / dn;',
+    '    vec3 q = p + d * t - C.xyz; float a = dot(q, U.xyz), b = dot(q, V.xyz), x = 0.; vec2 fw = min(vec2(length(vec2(dFdx(a), dFdy(a))), length(vec2(dFdx(b), dFdy(b)))), 2.) * .55 + w * t * vec2(V.w, E.w);',
     '    if (C.w >= 1.) { float g = max(fw.x, fw.y), R = 1. + g; x = pow(max(1. - (a * a + b * b) / (R * R), 0.), C.w) / (R * R); }',
     '    else { vec2 e = max(abs(vec2(a, b)) - .66, 0.); float l = length(e), g = l > 1e-4 ? dot(e, fw) / l : 0.; x = smoothstep(-g, C.w + g, .34 - l) * (U.w < 0. ? pow(clamp(.5 + .5 * b, 1e-4, 1.), -U.w) : 1. - U.w * .5 * (min(a * a, 1.) + min(b * b, 1.))); }',
     '    sum += E.rgb * x * step(0., t) * step(dot(d, n), -1e-4); }',
@@ -272,6 +297,7 @@
   }
 
   var STEPS = [0.07, 0.2, 0.42, 0.8, 1.6];    // how far in the samples reach (the light of a denser streak comes from nearer the skin)
+  var STEPS4 = [0.08, 0.26, 0.66, 1.6];       // (a phone or tablet: no dot of it changes by more than 15 of 255)
   var vec4s = function (T, a) { return a.map(function (x) { return new T.Vector4(x[0] || 0, x[1] || 0, x[2] || 0, x[3] || 0); }); };
 
   /* ── the two painted maps: the streaks (four depths) and the skin's relief ── */
@@ -428,6 +454,6 @@
     'void main() { vec3 n = normalize(cross(dFdx(vE), dFdy(vE))), v = -normalize(vE), l = vec3(-.52, .64, .57); if (dot(n, v) < 0.) n = -n; vec3 r = reflect(-v, n);',
     '  float f = .04 + .5 * pow(1. - max(dot(n, v), 0.), 4.); o = vec4(develop(vec3(1.) * (f * 1.1 + .9 * smoothstep(.90, .985, dot(r, l))), uCandy * (.62 + .5 * max(dot(n, l), 0.) + .3 * max(dot(n, vec3(.5, -.6, .2)), 0.))), 1.); }'].join('\n');
 
-  window.MP_POP_REAL = { SHAPE: SHAPE, LAMPS: LAMPS, EXT: EXT, arrays: arrays, noise: noise, sdf: sdf, lampNumbers: lampNumbers, paint: paint, materials: materials, STEPS: STEPS, absorbOf: absorbOf, bodyOf: bodyOf, mixOf: mixOf, lightOf: lightOf,
+  window.MP_POP_REAL = { SHAPE: SHAPE, LAMPS: LAMPS, EXT: EXT, arrays: arrays, noise: noise, sdf: sdf, lampNumbers: lampNumbers, paint: paint, materials: materials, STEPS: STEPS, STEPS4: STEPS4, absorbOf: absorbOf, bodyOf: bodyOf, mixOf: mixOf, lightOf: lightOf,
     glsl: { PAINT_V: PAINT_V, PAINT_F: PAINT_F, POP_V: POP_V, popF: popF, STICK_F: STICK_F, FILM: FILM, LIGHTS: LIGHTS }, STREAKS: STREAKS, RELIEF: RELIEF, SLOPE: SLOPE };
 })();

@@ -344,8 +344,69 @@
     try { lucide.createIcons({ attrs: { 'stroke-width': 1.6, 'aria-hidden': 'true', focusable: 'false' } }); } catch (e) {}
   }
 
+  /* ───────────────────────── 2½ · How often, and how finely, the water and the pops are drawn ─────────────────────────
+     They are what the graphics card draws anew all the time here, so they are what a tablet or a small laptop has to keep up with.
+     · Never more than some sixty to eighty times a second: on a faster screen (120, 144, 240) the frames between are left out.
+     · On a touch screen, while the pool is left alone (no finger, no ring on the water, no scroll), they take turns: the water in one
+       frame, the pop in the next. Both move so slowly then that it cannot be seen.
+     · When most frames of a second come late, both are drawn with fewer dots (FINE). If that does not bring clearly more frames, the
+       reason was another one (a phone saving power shows thirty a second whatever is drawn), and it is taken back. After ten smooth
+       seconds a step finer is tried again. Where it ended is kept for the next visit, which starts one step better.  */
+  var Pace = (function () {
+    var FINE = [1, 0.84, 0.7, 0.56], fixed = isFinite(parseFloat(params.get('wq'))), born = 0, told = [];
+    var api = { level: 0, step: 1, gap: 16.7 }, tick = 0, at = 0, gaps = [], stirred = 0;
+    var D = [], t = 0, rest = 0, hold = 0, good = 0, vain = 0, ups = 0, trial = null;   // (this second's frames; trial: the level it came from and what a frame took there)
+    try { api.level = clamp((parseInt(localStorage.getItem('mp-pace'), 10) || 0) - 1, 0, FINE.length - 1); } catch (e) {}
+    Object.defineProperty(api, 'fine', { get: function () { return fixed ? 1 : FINE[api.level]; } });
+    api.onfine = function (fn) { told.push(fn); };
+    var up = function (a, b) { return a - b; };
+    function go(l) {
+      api.level = l; t = 0; D.length = 0; rest = 1; good = 0; told.forEach(function (fn) { fn(api.fine); });
+      try { if (l) localStorage.setItem('mp-pace', l); else localStorage.removeItem('mp-pace'); } catch (e) {}
+    }
+    // each loop that draws calls this in every frame (ts: the frame's own time, the same for all of them)
+    function beat(ts) {
+      if (ts === at) return;
+      var d = ts - at; at = ts; tick++;
+      if (d > 0 && d < 100) gaps.push(d);
+      if (gaps.length > 59) { gaps.sort(up); api.gap = gaps[15]; api.step = Math.max(1, Math.floor(1000 / api.gap / 57 + 0.05)); gaps.length = 0; }
+    }
+    api.stir = function (ms) { stirred = Math.max(stirred, performance.now() + (ms || 900)); };
+    // is it the turn of who (0 the water, 1 the pop)? busy: it is being moved
+    api.turn = function (ts, who, busy) {
+      beat(ts); if (busy) api.stir(250);
+      var k = api.step * ((coarse || api.level) && api.gap < 20 && ts > stirred ? 2 : 1);
+      return k < 2 || (tick + who * (k >> 1)) % k === 0;
+    };
+    api.each = function (ts) { beat(ts); return api.step < 2 || tick % api.step === 0; };   // (the cabanas' pop)
+    api.still = function (ts) { return !api.each(ts) && ts > stirred; };                    // (nothing goes on, and this is one of the frames left out)
+    // once a frame while they are drawn. Not in the first seconds: programs and pictures are still coming in
+    api.judge = function (dt) {
+      if (reduce || fixed || !(dt > 0 && dt < 500)) return;
+      D.push(dt); t += dt;
+      if (t < 1200) return;
+      var n = D.length, most = Math.max(1, Math.floor(n * 0.9)), mean = 0, late = 0, i, now = performance.now(); D.sort(up);
+      for (i = 0; i < n; i++) { if (i < most) mean += D[i] / most; if (D[i] > 22) late += 1 / n; }   // (a hiccup or two do not count)
+      t = 0; D.length = 0; born = born || now - 1200;
+      if (now - born < 3500 || rest-- > 0) return;
+      if (trial) {
+        var T = trial; trial = null;
+        if (T.from < api.level ? mean > T.mean * 0.9 : late > 0.25) {        // it brought nothing; or the finer step is too much
+          if (T.from < api.level) { vain++; hold = now + 40000 * vain; } else ups = 9;
+          go(T.from); return;
+        }
+      }
+      if (late > 0.5) {
+        good = 0; if (api.level < FINE.length - 1 && now > hold && vain < 2) { trial = { from: api.level, mean: mean }; go(Math.min(FINE.length - 1, api.level + (api.level < 2 ? 2 : 1))); }
+      } else if (late > 0.04) good = 0;
+      else if (api.level && ++good > 8 && ups < 2) { ups++; trial = { from: api.level, mean: mean }; go(api.level - 1); }
+    };
+    return api;
+  })();
+
   /* ───────────────────────── 3 · Water engine ─────────────────────────
-     One fixed full-viewport WebGL canvas. Sections with .is-window are transparent onto it.
+     One WebGL canvas. In summer, whose only live pool is the hero's, it lies in the hero and scrolls with it (own); else it is fixed
+     behind the page, and the sections with .is-window are transparent onto it.
      POOL (top-down): a high-key pool. Shallows pale aqua over white plaster, deep azure, refracted
        floor tiles, and a crisp two-scale caustic net (sharper in the shallows, softer with depth).
        Extras per window: the hero's sunlit shallows (uBeach: open water under the copy, a beach entry a few
@@ -364,44 +425,138 @@
      SEASONS (module 1½, from the season's `water`): the product tints × the season's multipliers (CPU),
      the pools' golden-hour warmth, the beach's time of day, and uFx = (cool, steam, snow) + uGain =
      (caustics, glints). Each extra is a uniform branch: at 0 it costs nothing.                       */
-  var VERT = 'attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.0,1.0);}';
+  // HOW IT IS KEPT CHEAP. Most of what makes the water changes slowly from place to place: the swell, how deep it is, its colour, how
+  // the sun lies on it, how the web of light is bent and how strong it is. All that is worked out at the corners of a net of NET px
+  // squares laid over the canvas, and the card draws the straight line between them: the eye cannot tell. Where the web's points stand
+  // is worked out once a frame (points, below). So each dot is left with the web itself, the one thing in it that is fine, and, where they
+  // are, the pop's shadow, the rings and the glints.
+  var NET = 16;
+  // (the same text for both dialects of the card's language: WebGL 2's has the lookup the web's points need)
+  var HEAD = [
+    '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+    'precision highp float;',
+    '#else',
+    'precision mediump float;',
+    '#endif'].join('\n');
+  var NOISE = [
+    'float hash21(vec2 p){ p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }',
+    'float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);',
+    '  float a = hash21(i), b = hash21(i + vec2(1.0, 0.0)), c = hash21(i + vec2(0.0, 1.0)), d = hash21(i + vec2(1.0, 1.0));',
+    '  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y); }'].join('\n');
+  // vA: where the light that comes from here falls on the floor (page px), and the same in the web's cells, bent. vC: the water's colour
+  // over the floor; how shallow it is there. vD: how strong the web is, how sharp; the sun's light; the glints
+  var SLOW = 'varying vec4 vA; varying vec4 vC; varying vec4 vD;';
+  /* the beach at the pool's far end, under the awning (site/spill.js says where), pool-local px: uDrain = (the waterline's height at
+     the left edge, is there one, how far a wave runs up the sand, the scale of its small bends); uShore = (where the sand
+     comes down along the page's edge: its middle, its half width, how much further; how the line draws in to the right, per
+     px); uShoreB = (a tongue of sand: its middle, its half width, how much further, -) */
+  var SHORE = [
+    'uniform vec4 uDrain; uniform vec4 uShore; uniform vec4 uShoreB;',
+    'float shoreAt(float x){ float a = (x - uShore.x) / uShore.y, b = (x - uShoreB.x) / uShoreB.y, u = x * uDrain.w;',
+    '  return uDrain.x + uShore.z * exp(-a * a) + uShoreB.z * exp(-b * b) - uShore.w * x + 5.5 * sin(u * 0.0131 + 0.9) + 3.2 * sin(u * 0.0317 + 2.2) + 1.7 * sin(u * 0.0713 + 0.4); }',
+  ].join('\n');
+  function lines(use) { return use.map(function (d) { return '#define ' + d; }); }
+  function vertSource(use, es3) { return (es3 ? ['#version 300 es', '#define attribute in', '#define varying out'] : []).concat(lines(use), [
+    HEAD,
+    'attribute vec2 aPos; uniform vec2 uRes, uView, uHot, uGain; uniform float uPx, uTime, uScroll, uTop, uPoolWarm; uniform vec4 uBeach; uniform vec3 uDeep, uShallow;', SLOW, NOISE,
+    '#ifdef SHORE',
+    SHORE,
+    '#endif',
+    /* long gentle swells + a noise octave, as a height gradient (per px) */
+    'vec2 swellGrad(vec2 p, float t){',
+    '  vec2 g = vec2(0.0); vec2 d; float k; float ph;',
+    '  d = vec2(0.9, 0.436); k = 0.019; ph = dot(p, d) * k + t * 0.85; g += d * cos(ph) * k * 0.9;',
+    '  d = vec2(-0.6, 0.8); k = 0.031; ph = dot(p, d) * k + t * 1.2; g += d * cos(ph) * k * 0.55;',
+    '  d = vec2(0.24, -0.97); k = 0.047; ph = dot(p, d) * k + t * 1.6; g += d * cos(ph) * k * 0.32;',
+    '  vec2 q = p * 0.010 + vec2(t * 0.045, -t * 0.035); float e = 0.08;',
+    '  float n0 = vnoise(q), nx = vnoise(q + vec2(e, 0.0)), ny = vnoise(q + vec2(0.0, e));',
+    '  g += vec2(nx - n0, ny - n0) * 0.11;',
+    '  return g; }',
+    'void main(){',
+    '  vec2 sp = vec2(aPos.x, 1.0 - aPos.y) * uRes / uPx + vec2(0.0, uTop), pp = sp + vec2(0.0, uScroll); float t = uTime, warm = uPoolWarm;',
+    /* the hero's sunlit shallows: a beach entry under the copy that slopes away into the deep water along one
+       long, gently curving line (uBeach). It is only depth: the same water and the same caustic net carry on
+       across it, a few centimetres deep over white plaster, so the pool stays one body of water */
+    '  float beach = 0.0;',
+    '  if (uBeach.w > 0.0) beach = 1.0 - smoothstep(0.0, uBeach.w, dot(sp, uBeach.xy) - uBeach.z + (vnoise(pp / 560.0 + 7.3) - 0.5) * 64.0);',
+    /* and shallow it is before the beach at its far end, out to 150 px from the line, wave by wave (the line itself: pool, below) */
+    '#ifdef SHORE',
+    '  if (uDrain.y > 0.0) {',
+    '    float dl = pp.y - shoreAt(pp.x), sl = (shoreAt(pp.x + 5.0) - shoreAt(pp.x - 5.0)) * 0.1; dl *= inversesqrt(1.0 + sl * sl);',
+    '    float ph = t / 6.8 + 0.11 * sin(t * 0.37) + 0.08 * sin(t * 0.23 + 1.0) + vnoise(vec2(pp.x / 330.0 + t * 0.018, 2.3 + t * 0.035)) * 0.42, nw = floor(ph), wa = fract(ph);',
+    '    dl += uDrain.z * (0.6 + 0.4 * hash21(vec2(nw, 7.3))) * (0.45 + 1.1 * vnoise(vec2(pp.x / 92.0, nw * 3.7 + 1.9))) * smoothstep(0.0, 0.34, wa) * (1.0 - smoothstep(0.34, 0.97, wa));',
+    '    beach = max(beach, 1.0 - smoothstep(0.0, 150.0, dl));',
+    '  }',
+    '#endif',
+    /* the floor wavers with the depth of water over it: barely at all in the shallows */
+    '  vec2 fp = pp + swellGrad(pp, t) * 380.0 * (1.0 - 0.6 * beach), view = max(uView, vec2(1.0)), vp = sp / view;',
+    /* depth: shallow on the left, deep toward the right (and nothing at all on the hero's beach entry) */
+    '  float depth = clamp(0.14 + 0.54 * vp.x + 0.18 * vp.y + (vnoise(fp / 820.0 + vec2(0.0, t * 0.004)) - 0.5) * 0.34, 0.0, 1.0) * (1.0 - beach);',
+    '  vec3 shallow = mix(uShallow, vec3(0.46, 0.80, 0.80), warm * 0.55);',
+    '  vec3 deep = mix(uDeep, vec3(0.04, 0.34, 0.47), warm * 0.72);',
+    '  vec3 col = mix(shallow, deep, smoothstep(0.0, 1.0, depth));',
+    /* the beach entry: clear water a few centimetres deep, so the white plaster under it shows through. Still
+       the water's own colour (never milky): its hue held, only lighter; warmer, never cream, at golden hour */
+    '  float ls = dot(shallow, vec3(0.2126, 0.7152, 0.0722));',
+    '  vec3 thin = mix(shallow, vec3(1.0), clamp((mix(0.89, 0.86, warm) - ls) / max(1.0 - ls, 0.05), 0.0, 0.62));',   /* every product, every season: as light */
+    /* down the slope the red goes first and the blue last, as in real water: a clear turquoise between, never grey */
+    '  col = mix(thin, col, pow(vec3(max(1.0 - beach, 1e-4)), vec3(0.75, 1.0, 1.3)));',
+    '  vC = vec4(col, beach);',
+    /* the web of light: crisp in the shallows, softer and dimmer with depth, in drifting patches (in a few centimetres of water the
+       swell's lenses never come to a focus: broad, faint and even there). It is bent a little, so that its lines curve */
+    '  float patchy = mix(0.5 + 0.95 * vnoise(fp / 310.0 + vec2(t * 0.02, -t * 0.016)), 0.95, beach * 0.6), tc = t * 0.8; vec2 q = fp / 72.0;',
+    '  vA = vec4(fp, q + (vec2(vnoise(q * 0.42 + vec2(tc * 0.12, 1.7)), vnoise(q * 0.42 + vec2(4.3, -tc * 0.1))) - 0.5) * 0.9);',
+    /* the one sun, out of frame at the upper left: its light lies across the whole pool; the glints gather toward it, in drifting
+       patches on the wave crests */
+    '  vec2 ar = vec2(view.x / view.y, 1.0), sv = (vp - vec2(-0.06, -0.24)) * ar, hv = (vp - uHot) * ar;',
+    '  vD = vec4(mix(0.34, 0.16, depth) * patchy * (1.0 - beach * 0.62) * uGain.x, mix(mix(26.0, 11.0, depth), 13.0, beach), uBeach.w > 0.0 ? exp(-dot(sv, sv) * 0.85) * (0.16 + warm * 0.08) : 0.0,',
+    '    exp(-dot(hv, hv) * 2.6) * smoothstep(0.42, 0.78, vnoise(pp * 0.013 + vec2(t * 0.08, -t * 0.06))) * (1.0 - beach * 0.6) * uGain.y);',
+    '  gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0); }']).join('\n'); }
   // The candy shadow's soft edge: 12 taps on a golden-angle disk (the core) and 6 on a wide ring (a faint
   // outer penumbra), unrolled here because GLSL ES 1.0 has no constant arrays.
   var SIL_TAPS = (function () {
     var s = [], k;
     for (k = 0; k < 12; k++) {
       var r = Math.sqrt((k + 0.5) / 12), th = k * 2.39996323;
-      s.push('      c += texture2D(uSil, uv + m * vec2(' + (r * Math.cos(th)).toFixed(4) + ', ' + (r * Math.sin(th)).toFixed(4) + '));');
+      s.push('      c += TEX0(uSil, uv + m * vec2(' + (r * Math.cos(th)).toFixed(4) + ', ' + (r * Math.sin(th)).toFixed(4) + '));');
     }
     for (k = 0; k < 6; k++) {
       var t2 = (k + 0.5) / 6 * Math.PI * 2;
-      s.push('      o += texture2D(uSil, uv + mw * vec2(' + Math.cos(t2).toFixed(4) + ', ' + Math.sin(t2).toFixed(4) + ')).a;');
+      s.push('      o += TEX0(uSil, uv + mw * vec2(' + Math.cos(t2).toFixed(4) + ', ' + Math.sin(t2).toFixed(4) + ')).a;');
     }
     return s;
   })();
+  // How far a dot is from the line midway between the two points nearest to it (F2 - F1: the web's lines are where that is nothing).
+  // A cell's point keeps to its middle (0.08 to 0.92), so each of the nine cells round a dot can come only so near: the ones on the dot's own
+  // side are looked at first, and of the others only those that could still come nearer than the second nearest so far. `near`: which
+  // way a cell's point is found
+  function edge(name, near) { return [
+    'float ' + name + '(vec2 p, float t){',
+    '  vec2 c = floor(p), f = p - c, s = vec2(f.x < 0.5 ? -1.0 : 1.0, f.y < 0.5 ? -1.0 : 1.0), far = max(f, 1.0 - f) + 0.08, by = 1.16 - far; far *= far; by *= by;',
+    '  vec2 d = NEAR(c, vec2(0.0), f, t, vec2(8.0)); d = NEAR(c, vec2(s.x, 0.0), f, t, d); d = NEAR(c, vec2(0.0, s.y), f, t, d);',
+    '  if (by.x + by.y < d.y) d = NEAR(c, s, f, t, d);',
+    '  if (far.x < d.y) { d = NEAR(c, vec2(-s.x, 0.0), f, t, d); if (far.x + by.y < d.y) d = NEAR(c, vec2(-s.x, s.y), f, t, d); }',
+    '  if (far.y < d.y) { d = NEAR(c, vec2(0.0, -s.y), f, t, d); if (far.y + by.x < d.y) d = NEAR(c, vec2(s.x, -s.y), f, t, d); if (far.x + far.y < d.y) d = NEAR(c, -s, f, t, d); }',
+    '  return sqrt(d.y) - sqrt(d.x); }'].join('\n').replace(/NEAR/g, near); }
   // `use`: the optional parts to build in ('SHELF', 'SNOW', …; Water.build). What a season or a page never shows is left
   // out of the program altogether: it would cost nothing to draw, but a third of the time it takes to build.
-  function fragSource(ripN, use) { return (use || ['SEA', 'SHELF', 'SNOW', 'SHADE', 'STEAM', 'COOL']).map(function (d) { return '#define ' + d; }).concat([
-    '#ifdef GL_FRAGMENT_PRECISION_HIGH',
-    'precision highp float;',
+  function fragSource(ripN, use, es3) { return (es3 ? ['#version 300 es', '#define ES3', '#define varying in', '#define texture2D texture', '#define gl_FragColor o_'] : []).concat(lines(use), [
+    HEAD,
+    '#ifdef ES3',
+    'precision highp int; out vec4 o_; uniform highp sampler2D uPts;',
+    '#define TEX0(s, p) textureLod(s, p, 0.0)',
     '#else',
-    'precision mediump float;',
+    '#define TEX0(s, p) texture2D(s, p)',
     '#endif',
     '#define RIP_N ' + ripN,
-    'uniform vec2 uRes; uniform float uPx; uniform float uTime; uniform float uScroll;',
+    'uniform vec2 uRes, uView; uniform float uPx; uniform float uTime; uniform float uScroll; uniform float uTop;', SLOW,
     'uniform vec3 uDeep; uniform vec3 uShallow; uniform float uLagoon; uniform vec3 uCandy;',
     'uniform vec4 uSea; uniform float uHz; uniform vec2 uSun; uniform float uWarm; uniform vec3 uGlit; uniform vec4 uHaze;',
     'uniform vec4 uShelf; uniform vec4 uShade; uniform float uPoolWarm; uniform vec2 uHot;',
-    /* the hero's sunlit shallows: uBeach = (the slope's direction x, y, where it starts, its width), viewport px */
-    'uniform vec4 uBeach;',
-    /* the beach at the pool's far end, under the awning (site/spill.js says where), pool-local px: uDrain = (the waterline's height at
-       the left edge, is there one, how far a wave runs up the sand, the scale of its small bends); uShore = (where the sand
-       comes down along the page's edge: its middle, its half width, how much further; how the line draws in to the right, per
-       px); uShoreB = (a tongue of sand: its middle, its half width, how much further, -). uTh: what lies on the sand (shells and
-       such, site/beach.js), uThBox = where that picture lies. No beach (0) costs nothing */
-    'uniform vec4 uDrain; uniform vec4 uShore; uniform vec4 uShoreB; uniform sampler2D uTh; uniform vec4 uThBox;',
-    'float shoreAt(float x){ float a = (x - uShore.x) / uShore.y, b = (x - uShoreB.x) / uShoreB.y, u = x * uDrain.w;',
-    '  return uDrain.x + uShore.z * exp(-a * a) + uShoreB.z * exp(-b * b) - uShore.w * x + 5.5 * sin(u * 0.0131 + 0.9) + 3.2 * sin(u * 0.0317 + 2.2) + 1.7 * sin(u * 0.0713 + 0.4); }',
+    /* the beach (see SHORE): uTh: what lies on the sand (shells and such, site/beach.js), uThBox = where that picture lies */
+    '#ifdef SHORE',
+    SHORE, 'uniform sampler2D uTh; uniform vec4 uThBox;',
+    '#endif',
     /* the season: uFx = (cool, steam, snow, -), uGain = (caustics, glints) */
     'uniform vec4 uFx; uniform vec2 uGain;',
     /* the candy shadow: uSil = the candy's silhouette (premultiplied RGBA), uSilBox = where it lies on the
@@ -413,49 +568,39 @@
     /* live ripples, packed by the CPU: (x, y, age s, strength); only the first uRipN are read */
     'uniform vec4 uRip[RIP_N]; uniform float uRipN;',
 
-    'float hash21(vec2 p){ p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }',
+    NOISE,
     'vec2 hash22(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }',
-    'float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);',
-    '  float a = hash21(i), b = hash21(i + vec2(1.0, 0.0)), c = hash21(i + vec2(0.0, 1.0)), d = hash21(i + vec2(1.0, 1.0));',
-    '  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y); }',
     'float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }',
 
-    /* caustic net: animated voronoi cell edges (F2 - F1), domain-warped so the lines curve */
-    'float vedge(vec2 p, float t){',
-    '  vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;',
-    '  for (int y = -1; y <= 1; y++) { for (int x = -1; x <= 1; x++) {',
-    '    vec2 g = vec2(float(x), float(y)); vec2 h = hash22(i + g);',
-    '    vec2 o = 0.5 + 0.42 * sin(t * (0.6 + 0.5 * h.yx) + 6.2831 * h);',
-    '    vec2 r = g + o - f; float d = dot(r, r);',
-    '    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }',
-    '  } }',
-    '  return sqrt(d2) - sqrt(d1); }',
-    'float caustic(vec2 fp, float t, float sharp){',
-    '  vec2 p = fp / 72.0;',
-    '  vec2 w = vec2(vnoise(p * 0.42 + vec2(t * 0.12, 1.7)), vnoise(p * 0.42 + vec2(4.3, -t * 0.1))) - 0.5;',
-    '  p += w * 0.9;',
-    '  float e1 = vedge(p, t * 1.1);',
-    '  float e2 = vedge(p * 1.62 + vec2(7.31, 2.17), t * 1.45 + 2.0);',
+    /* caustic net: animated voronoi cell edges (F2 - F1). hunt: a cell's point worked out on the spot; look: looked up */
+    '#if defined(SHORE) || !defined(ES3)',
+    'vec2 hunt(vec2 c, vec2 g, vec2 f, float t, vec2 d){ vec2 h = hash22(c + g), r = g + 0.5 + 0.42 * sin(t * (0.6 + 0.5 * h.yx) + 6.2831 * h) - f; float q = dot(r, r); return vec2(min(d.x, q), max(d.x, min(d.y, q))); }',
+    edge('vedge', 'hunt'),
+    '#endif',
+    '#ifdef ES3',
+    'vec2 look(vec2 c, vec2 g, vec2 f, float t, vec2 d){ ivec2 k = ivec2(c + g) & 63; vec2 r = g + texelFetch(uPts, ivec2(k.x, k.y + int(t)), 0).xy - f; float q = dot(r, r); return vec2(min(d.x, q), max(d.x, min(d.y, q))); }',
+    edge('web', 'look'),
+    '#endif',
+    'float caustic(vec2 p, float sharp){',
+    '  vec2 q = p * 1.62 + vec2(7.31, 2.17);',
+    '#ifdef ES3',
+    '  float e1 = web(p, 0.0), e2 = web(q, 64.0);',
+    '#else',
+    '  float t = uTime * 0.8, e1 = vedge(p, t * 1.1), e2 = vedge(q, t * 1.45 + 2.0);',
+    '#endif',
     '  float c1 = exp(-e1 * sharp), c2 = exp(-e2 * sharp * 1.2);',
     '  return c1 + 0.55 * c2 + 0.9 * c1 * c2; }',
-
-    /* long gentle swells + a noise octave, as a height gradient (per px) */
-    'vec2 swellGrad(vec2 p, float t){',
-    '  vec2 g = vec2(0.0); vec2 d; float k; float ph;',
-    '  d = vec2(0.9, 0.436); k = 0.019; ph = dot(p, d) * k + t * 0.85; g += d * cos(ph) * k * 0.9;',
-    '  d = vec2(-0.6, 0.8); k = 0.031; ph = dot(p, d) * k + t * 1.2; g += d * cos(ph) * k * 0.55;',
-    '  d = vec2(0.24, -0.97); k = 0.047; ph = dot(p, d) * k + t * 1.6; g += d * cos(ph) * k * 0.32;',
-    '  vec2 q = p * 0.010 + vec2(t * 0.045, -t * 0.035); float e = 0.08;',
-    '  float n0 = vnoise(q), nx = vnoise(q + vec2(e, 0.0)), ny = vnoise(q + vec2(0.0, e));',
-    '  g += vec2(nx - n0, ny - n0) * 0.11;',
-    '  return g; }',
 
     /* expanding pointer ripples (window-local page coordinates). The CPU packs the live ones first and
        folds their decay into .w, so the loop stops at uRipN and a pixel off a ring's band costs one dot() */
     'vec2 rippleGrad(vec2 p){',
     '  vec2 g = vec2(0.0);',
+    '#ifdef ES3',
+    '  for (int i = 0; i < int(uRipN); i++) {',
+    '#else',
     '  for (int i = 0; i < RIP_N; i++) {',
     '    if (float(i) >= uRipN) break;',
+    '#endif',
     '    vec4 r = uRip[i];',
     '    vec2 dv = p - r.xy; float d2 = dot(dv, dv);',
     '    float R = r.z * 170.0 + 4.0, w = 16.0 + r.z * 30.0, hi = R + 2.2 * w, lo = max(R - 2.2 * w, 0.0);',
@@ -466,10 +611,11 @@
     '  }',
     '  return g; }',
 
-    /* sun glints: brief sparkles, each a hot core with a small bloom and faint cross flare */
+    /* sun glints: brief sparkles, each a hot core with a small bloom and faint cross flare (one to a cell, near its middle: from
+       the far side of the next cell but one nothing of it is seen, so the four cells round a dot are enough) */
     'float glints(vec2 pp, float t){',
-    '  vec2 c0 = floor(pp / 23.0); float acc = 0.0;',
-    '  for (int y = -1; y <= 1; y++) { for (int x = -1; x <= 1; x++) {',
+    '  vec2 c0 = floor(pp / 23.0 - 0.5); float acc = 0.0;',
+    '  for (int y = 0; y <= 1; y++) { for (int x = 0; x <= 1; x++) {',
     '    vec2 cc = c0 + vec2(float(x), float(y));',
     '    float ph = hash21(cc * 1.37 + 3.1);',
     '    float s = max(sin(t * (1.7 + 2.6 * ph) + ph * 61.0), 0.0); s *= s; s *= s; s *= s; s *= s;',
@@ -480,13 +626,8 @@
     '  return acc; }',
 
     'vec3 pool(vec2 sp, float t){',
-    '  vec2 pp = sp + vec2(0.0, uScroll);',
-    /* the hero's sunlit shallows: a beach entry under the copy that slopes away into the deep water along one
-       long, gently curving line (uBeach). It is only depth: the same water and the same caustic net carry on
-       across it, a few centimetres deep over white plaster, so the pool stays one body of water */
-    '  float beach = 0.0;',
-    '  if (uBeach.w > 0.0) beach = 1.0 - smoothstep(0.0, uBeach.w, dot(sp, uBeach.xy) - uBeach.z + (vnoise(pp / 560.0 + 7.3) - 0.5) * 64.0);',
-    '  float dry = 0.0, dl = 1e4, dsh = 0.0, run = 0.0, wa = 0.0, nw = 0.0, nx = 0.0, ol = 1e4;',
+    '  vec2 pp = sp + vec2(0.0, uScroll), fp = vA.xy, wp = vA.zw; float beach = vC.a, warm = uPoolWarm;',
+    '  float dry = 0.0, dl = 1e4, run = 0.0, wa = 0.0, nw = 0.0, nx = 0.0, ol = 1e4;',
     '#ifdef SHORE',
     '  if (uDrain.y > 0.0 && pp.y < uDrain.x + uShore.z + uShoreB.z + 270.0) {',
     '    dl = pp.y - shoreAt(pp.x);',
@@ -501,20 +642,13 @@
     '      float fz = (vnoise(vec2(pp.x / 21.0, pp.y / 34.0 + nx)) - 0.5) * 7.0;',
     '      ol = dl + rc + (vnoise(vec2(pp.x / 21.0, pp.y / 34.0 + nw)) - 0.5) * 7.0; dl += rc * run + fz;',   /* (ol: from the line where it turned, which stays where it is) */
     '      dry = 1.0 - smoothstep(-1.2, 1.2, dl);',
-    '      dsh = 1.0 - smoothstep(0.0, 150.0, dl);',
-    '      beach = max(beach, dsh);',
     '    }',
     '  }',
     '#endif',
-    '  float wk = 1.0 - dry;',                      /* (no water to move on the sand) */
-    '  vec2 rg = rippleGrad(pp) * wk; vec2 g = (swellGrad(pp, t) + rg) * wk;',
-    /* the floor wavers with the depth of water over it: barely at all in the shallows */
-    '  vec2 refr = g * 380.0 * (1.0 - 0.6 * beach); vec2 fp = pp + refr;',
-    '  vec2 view = max(uRes / uPx, vec2(1.0)); vec2 vp = sp / view;',
-    '  float warm = uPoolWarm;',
-    /* depth: shallow on the left, deep toward the right (and nothing at all on the hero's beach entry) */
-    '  float dn = vnoise(fp / 820.0 + vec2(0.0, t * 0.004));',
-    '  float depth = clamp(0.14 + 0.54 * vp.x + 0.18 * vp.y + (dn - 0.5) * 0.34, 0.0, 1.0) * (1.0 - beach);',
+    '  float wk = 1.0 - dry, rl = 0.0;',                      /* (no water to move on the sand) */
+    /* the rings, where there are any: they move the floor, and their crests catch the sun (rl: light on the sunward slope, a soft shade behind) */
+    '  if (uRipN > 0.5) { vec2 rg = rippleGrad(pp) * wk, by = rg * 380.0 * (1.0 - 0.6 * beach); fp += by; wp += by / 72.0; rl = dot(rg, vec2(-0.55, -0.83)) * 7.0; }',
+    '  vec2 refr = (fp - pp) * wk; vec3 col = vC.rgb;',
     /* the finale's sun shelf: a pale plaster beach entry under its headline, sloping gently into the deep water */
     '  float shelf = 0.0, sd = 1e4;',
     '#ifdef SHELF',
@@ -524,18 +658,11 @@
     '    shelf = 1.0 - smoothstep(-90.0, 70.0, sd);',
     '  }',
     '#endif',
-    '  vec3 shallow = mix(uShallow, vec3(0.46, 0.80, 0.80), warm * 0.55);',
-    '  vec3 deep = mix(uDeep, vec3(0.04, 0.34, 0.47), warm * 0.72);',
-    '  vec3 col = mix(shallow, deep, smoothstep(0.0, 1.0, depth));',
-    /* the beach entry: clear water a few centimetres deep, so the white plaster under it shows through. Still
-       the water's own colour (never milky): its hue held, only lighter; warmer, never cream, at golden hour */
-    '  float ls = dot(shallow, vec3(0.2126, 0.7152, 0.0722));',
-    '  vec3 thin = mix(shallow, vec3(1.0), clamp((mix(0.89, 0.86, warm) - ls) / max(1.0 - ls, 0.05), 0.0, 0.62));',   /* every product, every season: as light */
-    /* down the slope the red goes first and the blue last, as in real water: a clear turquoise between, never grey */
-    '  col = mix(thin, col, pow(vec3(max(1.0 - beach, 1e-4)), vec3(0.75, 1.0, 1.3)));',
+    '#ifdef SHELF',
     '  vec3 plaster = mix(vec3(0.80, 0.955, 0.965), vec3(0.95, 0.935, 0.87), warm * 0.85);',
     /* (where the season has snow, the bank stands in for the plaster: none is painted under or around it) */
     '  col = mix(col, plaster, shelf * (1.0 - uFx.z));',
+    '#endif',
     /* snow (a season's water.snow): the pale shelf becomes a bank of snow above the water. It does not refract,
        its drifts are lit from the upper left (a height field sampled again toward the sun), a fine sparkle
        twinkles in it, and it casts a soft blue shadow down-right onto the water at its edge */
@@ -577,7 +704,7 @@
     '    float wet = smoothstep(-13.0, 5.0, dl + uDrain.z * 0.95), back = smoothstep(0.34, 0.44, wa) * (1.0 - smoothstep(0.55, 1.0, wa));',
     '    sand = mix(sand, sand * vec3(0.885, 0.835, 0.785), wet * 0.85);',
     '    vec2 tq = (q - uThBox.xy) / max(uThBox.zw, vec2(1.0)); vec4 ly = vec4(0.0);',
-    '    if (uThBox.z > 0.0 && tq.x > 0.0 && tq.y > 0.0 && tq.x < 1.0 && tq.y < 1.0) ly = texture2D(uTh, tq);',
+    '    if (uThBox.z > 0.0 && tq.x > 0.0 && tq.y > 0.0 && tq.x < 1.0 && tq.y < 1.0) ly = TEX0(uTh, tq);',
     '    sand = sand * (1.0 - ly.a) + ly.rgb * mix(vec3(1.0), vec3(0.965, 0.945, 0.925), wet);',
     '    float film = smoothstep(-2.0, 5.0, ol) * back;',                                       /* the sheet of water a wave leaves on the sand, soaking away */
     '    sand = mix(sand, vec3(0.86, 0.945, 0.95), film * 0.5 * (1.0 - 0.7 * ly.a));',
@@ -659,27 +786,21 @@
     '    lit *= 1.0 - s * 0.9;',
     '  }',
     '#endif',
-    /* caustics: crisp in the shallows, softer and dimmer with depth, golden late in the day */
-    /* (in a few centimetres of water the swell's lenses never come to a focus: broad, faint and even there) */
-    '  float patchy = mix(0.5 + 0.95 * vnoise(fp / 310.0 + vec2(t * 0.02, -t * 0.016)), 0.95, beach * 0.6);',
-    '  float amp = mix(0.34, 0.16, depth) * patchy * (1.0 - shelf * (0.5 + warm * 0.2)) * (1.0 - beach * 0.62) * (1.0 - snow) * (1.0 - dry) * uGain.x;',
-    '  float cs = 0.0;',   /* (the net is only worked out where there is water to carry it) */
-    '  if (amp > 0.001) cs = caustic(fp, t * 0.8, mix(mix(26.0, 11.0, depth), 13.0, beach));',
+    /* the web of light (only worked out where there is water to carry it); golden late in the day */
+    '  float amp = vD.x * (1.0 - shelf * (0.5 + warm * 0.2)) * (1.0 - snow) * wk, cs = 0.0;',
+    '  if (amp > 0.001) cs = caustic(wp, vD.y);',
     '  float ca = cs * amp * lit * (1.0 + rim);',
+    '#if defined(WARM) || defined(COOL)',
     '  col += mix(mix(vec3(0.86, 1.0, 1.0), vec3(0.93, 0.98, 1.0), uFx.x), vec3(1.0, 0.86, 0.6), warm) * ca * (1.0 - warm * beach * 0.7);',
     /* golden hour over the pale shallows: the net is laid in gold over the aqua (added light there would only
        bleach to white), so the low sun reads in the light itself and the water keeps its colour */
     '  if (warm * beach > 0.0) col = mix(col, vec3(1.0, 0.84, 0.56), clamp(ca * 2.2, 0.0, 0.85) * warm * beach);',
-    /* glints gather toward the sun (upper left) in drifting patches on the wave crests */
-    '  vec2 hv = (vp - uHot) * vec2(view.x / view.y, 1.0);',
-    '  float hot = exp(-dot(hv, hv) * 2.6) * lit * (1.0 - max(shelf, beach) * 0.6) * (1.0 - snow) * (1.0 - dry) * uGain.y;',
-    '  if (hot > 0.015) {',
-    '    float crest = smoothstep(0.42, 0.78, vnoise(pp * 0.013 + vec2(t * 0.08, -t * 0.06)));',
-    '    col += mix(vec3(1.0, 0.98, 0.93), vec3(1.0, 0.84, 0.58), warm) * glints(pp, t) * hot * crest * 1.3;',
-    '  }',
-    /* ripple crests catch the sun: light on the sunward slope, a soft shade behind */
-    '  float rl = dot(rg, vec2(-0.55, -0.83)) * 7.0 * (1.0 - snow);',
-    '  col += vec3(0.95, 0.99, 1.0) * clamp(rl, 0.0, 0.24) - vec3(0.05, 0.03, 0.02) * clamp(-rl, 0.0, 0.4);',
+    '#else',
+    '  col += vec3(0.86, 1.0, 1.0) * ca;',
+    '#endif',
+    '  float hot = vD.w * lit * (1.0 - shelf * 0.6) * (1.0 - snow) * wk;',
+    '  if (hot > 0.012) col += mix(vec3(1.0, 0.98, 0.93), vec3(1.0, 0.84, 0.58), warm) * glints(pp, t) * hot * 1.3;',
+    '  if (uRipN > 0.5) { rl *= 1.0 - snow; col += vec3(0.95, 0.99, 1.0) * clamp(rl, 0.0, 0.24) - vec3(0.05, 0.03, 0.02) * clamp(-rl, 0.0, 0.4); }',
     /* steam (water.steam): soft mist wisps drifting off a heated pool, thinner over the shelf and the copy */
     '#ifdef STEAM',
     '  if (uFx.y > 0.0) {',
@@ -690,14 +811,14 @@
     '  }',
     '#endif',
     /* the one sun, out of frame at the upper left: its light lies across the whole pool, strongest toward it and
-       fading toward the far corner, where the shadows fall (warm gold at golden hour, crisp in the cold) */
-    '  if (uBeach.w > 0.0) {',
-    '    vec2 sv = (vp - vec2(-0.06, -0.24)) * vec2(view.x / view.y, 1.0);',
-    '    vec3 sunC = mix(mix(vec3(1.0, 0.985, 0.93), vec3(0.95, 0.98, 1.0), uFx.x), vec3(1.0, 0.84, 0.62), warm);',
-    '    col = 1.0 - (1.0 - col) * (1.0 - sunC * exp(-dot(sv, sv) * 0.85) * (0.16 + warm * 0.08));',   /* light adds (a screen): never greyed */
-    '  }',
+       fading toward the far corner, where the shadows fall (warm gold at golden hour, crisp in the cold). It adds (a screen): never greyed */
+    '#if defined(WARM) || defined(COOL)',
+    '  col = 1.0 - (1.0 - col) * (1.0 - mix(mix(vec3(1.0, 0.985, 0.93), vec3(0.95, 0.98, 1.0), uFx.x), vec3(1.0, 0.84, 0.62), warm) * vD.z);',
     /* golden hour warms the deep water and the light; the clear shallows keep their aqua (never mint, never cream) */
     '  col = mix(col, col * vec3(1.07, 0.97, 0.86) + vec3(0.035, 0.015, 0.0), warm * (0.5 - max(shelf * 0.2, beach * 0.36)));',
+    '#else',
+    '  col = 1.0 - (1.0 - col) * (1.0 - vec3(1.0, 0.985, 0.93) * vD.z);',
+    '#endif',
     /* cool (water.cool): a crisp cold light, the water a cleaner blue and the highlights a little bluer */
     '#ifdef COOL',
     '  if (uFx.x > 0.0) col = mix(col, col * vec3(0.9, 0.985, 1.045) + vec3(0.0, 0.004, 0.018), uFx.x);',
@@ -753,7 +874,7 @@
     '#endif',
 
     'void main(){',
-    '  vec2 sp = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPx;',
+    '  vec2 sp = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPx + vec2(0.0, uTop);',
     '  vec3 col;',
     '#ifdef SEA',
     '  if (uSea.z > 0.0 && sp.x >= uSea.x && sp.x <= uSea.x + uSea.z && sp.y >= uSea.y && sp.y <= uSea.y + uSea.w) {',
@@ -772,6 +893,7 @@
     '  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);',
     '}'
   ]).join('\n'); }
+
 
   var noGL = false;   // no WebGL, or only the processor to draw it with: skip the 3D candy too (no library warnings)
   /* WITHOUT A GRAPHICS CARD the browser draws WebGL on the processor, a few frames a second. The page then plays the pool and
@@ -798,8 +920,8 @@
   var Water = (function () {
     var canvas = $('#water');
     if (!canvas || params.get('nowater') === '1') return null;
-    var gl = null, pcx = null, prog = null, U = {}, phase = 'idle';   // idle → linking → ready (failed; lost)
-    var UNIFORMS = ['uRes', 'uPx', 'uTime', 'uScroll', 'uDeep', 'uShallow', 'uLagoon', 'uCandy', 'uSea', 'uHz', 'uSun', 'uWarm', 'uGlit', 'uHaze',
+    var gl = null, es3 = false, pcx = null, P = [], phase = 'idle';   // idle → linking → ready (failed; lost). P: its programs: the pool; in summer the pool with the beach too
+    var UNIFORMS = ['uRes', 'uView', 'uTop', 'uPx', 'uTime', 'uScroll', 'uPts', 'uDeep', 'uShallow', 'uLagoon', 'uCandy', 'uSea', 'uHz', 'uSun', 'uWarm', 'uGlit', 'uHaze',
       'uShelf', 'uBeach', 'uShade', 'uPoolWarm', 'uHot', 'uFx', 'uGain', 'uSil', 'uSilBox', 'uSilK', 'uLens', 'uSilClip', 'uLeak', 'uRip', 'uRipN',
       'uDrain', 'uShore', 'uShoreB', 'uTh', 'uThBox'];
     // Ripple slots: 32 with a mouse, 24 on touch screens (fewer pixels to shade), never more than the GPU's
@@ -825,7 +947,8 @@
     function build() {
       if (!gl) {
         var gpu = params.get('gpu');
-        try { gl = gpu === '0' ? null : canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: gpu !== '1' }); } catch (e) { gl = null; }
+        var how = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: gpu !== '1' };
+        try { gl = gpu === '0' ? null : canvas.getContext('webgl2', how); es3 = !!gl; if (!gl && gpu !== '0') gl = canvas.getContext('webgl', how); } catch (e) { gl = null; }
         if (gl && gpu !== '1' && byProcessor(gl)) gl = null;
         if (!gl) { noGL = true; fail(); markTried(); return; }
         RIP_MAX = Math.max(8, Math.min(RIP_CAP, (gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) || 64) - 40));
@@ -834,50 +957,100 @@
       }
       pcx = gl.getExtension('KHR_parallel_shader_compile');   // (asked again after a restore: extensions don't survive it)
       var use = []; windows.forEach(function (w) { if (w.shelf && !w.beach) use.push('SHELF'); if (w.shade) use.push('SHADE'); if (w.type === 'sea') use.push('SEA'); });
-      if (!reduce && html.getAttribute('data-season') === 'summer') use.push('SHORE');
+      if (WFX.warm > 0 || windows.some(function (w) { return w.warm > 0; })) use.push('WARM');
       if (WFX.snow > 0) use.push('SHELF', 'SNOW'); if (WFX.steam > 0) use.push('STEAM'); if (WFX.cool > 0) use.push('COOL');
       use = use.filter(function (d, i) { return use.indexOf(d) === i; });
-      var vs = compile(gl.VERTEX_SHADER, VERT), fs = compile(gl.FRAGMENT_SHADER, fragSource(RIP_MAX, use));
-      var p = prog = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p); gl.flush();
-      phase = 'linking';
-      var tLink = performance.now();
-      // step 2: poll until it has linked (with the extension a poll never blocks; without it, the one check comes
-      // a little later, so the driver has had time to finish in the background)
-      function poll() {
-        if (p !== prog || phase !== 'linking') return;                     // lost meanwhile
-        if (pcx && !gl.getProgramParameter(p, pcx.COMPLETION_STATUS_KHR) && performance.now() - tLink < 8000) { setTimeout(poll, 16); return; }
-        if (gl.isContextLost()) return;
-        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { fail('shader: ' + (gl.getShaderInfoLog(fs) || gl.getShaderInfoLog(vs) || gl.getProgramInfoLog(p))); return; }
+      P = []; phase = 'linking';
+      make(0, use, 120, function (bad) {
+        if (bad) { fail('shader: ' + bad); return; }
         finish();
-      }
-      setTimeout(poll, pcx ? 16 : 120);
+        // the pool with the beach at its far end (summer) is a bigger program, needed later (site/spill.js): made once the pool is there
+        if (!reduce && html.getAttribute('data-season') === 'summer') make(1, use.concat('SHORE'), 1500, function (bad) { if (bad) console.warn('[water] beach: ' + bad); else ready(1); });
+      });
+    }
+    // step 2: a program, compiled and linked; polled until it has linked (with the extension a poll never blocks; without it, the one check
+    // comes a little later (wait, ms), so the driver has had time to finish in the background)
+    function make(k, use, wait, done) {
+      var vs = compile(gl.VERTEX_SHADER, vertSource(use, es3)), fs = compile(gl.FRAGMENT_SHADER, fragSource(RIP_MAX, use, es3));
+      var p = gl.createProgram(), q = P[k] = { p: p, U: {}, ok: false }, t = performance.now();
+      gl.bindAttribLocation(p, 0, 'aPos'); gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p); gl.flush();
+      (function poll(first) {
+        if (q !== P[k] || phase === 'lost' || phase === 'failed') return;     // lost meanwhile
+        if (first === true || (pcx && !gl.getProgramParameter(p, pcx.COMPLETION_STATUS_KHR) && performance.now() - t < 8000)) { setTimeout(poll, pcx ? 16 : wait); return; }
+        if (gl.isContextLost()) return;
+        done(gl.getProgramParameter(p, gl.LINK_STATUS) ? '' : gl.getShaderInfoLog(fs) || gl.getShaderInfoLog(vs) || gl.getProgramInfoLog(p) || 'link');
+      })(true);
+    }
+    function ready(k) {
+      var q = P[k]; gl.useProgram(q.p);
+      UNIFORMS.forEach(function (n) { q.U[n] = gl.getUniformLocation(q.p, n); });
+      gl.uniform1i(q.U.uSil, 0); gl.uniform1i(q.U.uTh, 1); gl.uniform1i(q.U.uPts, 2); q.ok = true; api.lastSig = '';
     }
     // step 3: the geometry, the uniforms and the silhouette's texture; the size; the cards' still (once); go
     function finish() {
-      gl.useProgram(prog);
-      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      var aPos = gl.getAttribLocation(prog, 'aPos'); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-      U = {};
-      UNIFORMS.forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+      ready(0);
+      net.v = gl.createBuffer(); net.i = gl.createBuffer(); net.w = net.h = 0;
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, net.i); gl.bindBuffer(gl.ARRAY_BUFFER, net.v);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       // the candy's silhouette (a small 2D canvas copied from the 3D canvas), premultiplied, linear, clamped
       var silTex = gl.createTexture();
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, silTex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-      gl.uniform1i(U.uSil, 0);
       // what lies on the beach's sand (site/beach.js): a small picture of its own
       things.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, things.tex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-      gl.uniform1i(U.uTh, 1); gl.activeTexture(gl.TEXTURE0); things.ok = false; things.dirty = !!things.src;
+      things.ok = false; things.dirty = !!things.src;
+      // where the points of the web of light stand (points)
+      if (es3) {
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG16F, 64, 128);
+      }
+      gl.activeTexture(gl.TEXTURE0);
       sil.ok = false; sil.dirty = !!sil.src;           // (uploaded again after a restore)
       resize();
       if (!baked && html.getAttribute('data-season') !== 'summer') bake();   // (summer's cards have water that moves: inMotion)
       phase = 'ready'; api.lastSig = '';
       kick();
+    }
+    // the net (vertSource): laid anew when the canvas changes its size. Rows from the foot up
+    var net = { v: null, i: null, w: 0, h: 0, n: 0 };
+    function lay() {
+      var side = Math.max(NET, Math.sqrt(cssW * cssH / 24000)), w = Math.max(1, Math.ceil(cssW / side)), h = Math.max(1, Math.ceil(cssH / side));   // (never more corners than its numbers can count)
+      if (w === net.w && h === net.h) return;
+      var V = new Float32Array((w + 1) * (h + 1) * 2), I = new Uint16Array(w * h * 6), x, y, o = 0, q = 0;
+      for (y = 0; y <= h; y++) for (x = 0; x <= w; x++) { V[o++] = x / w; V[o++] = y / h; }
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) { var a = y * (w + 1) + x, b = a + w + 1; I[q++] = a; I[q++] = a + 1; I[q++] = b; I[q++] = b; I[q++] = a + 1; I[q++] = b + 1; }
+      gl.bindBuffer(gl.ARRAY_BUFFER, net.v); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, net.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
+      net.w = w; net.h = h; net.n = q;
+    }
+    // THE WEB'S POINTS. The web of light is drawn between points that sway about, one in each cell of a grid (72 px, and a finer one):
+    // where they stand is worked out here once a frame for the cells in sight, and the card looks it up (uPts: 64 by 64 cells, over and
+    // over; the finer grid's under the other's), instead of working it out anew at every dot, nine times over
+    var PT = { seed: null, at: null };
+    function points(t, y0, y1) {                          // y0, y1: the rows in sight (pool-local px)
+      var i, j, k, o;
+      if (!PT.seed) {
+        PT.seed = new Float32Array(8192); PT.at = new Float32Array(16384); var fr = function (v) { return v - Math.floor(v); };
+        for (j = 0; j < 64; j++) for (i = 0; i < 64; i++) {   // (the same dice as hash22 in the program; the cells from -4 on, so that the pool's near corner has the ones it always had)
+          var x = ((i + 4) & 63) - 4, y = ((j + 4) & 63) - 4, a = fr(x * 0.1031), b = fr(y * 0.1030), c = fr(x * 0.0973), d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33);
+          a += d; b += d; c += d; o = (j * 64 + i) * 2; PT.seed[o] = fr((a + b) * c); PT.seed[o + 1] = fr((a + c) * b);
+        }
+      }
+      for (k = 0; k < 2; k++) {
+        var m = k ? 1.62 : 1, ox = k ? 7.31 : 0, oy = k ? 2.17 : 0, T = k ? t * 1.16 + 2 : t * 0.88, down = k * 8192;
+        var c0 = Math.floor(-1.6 * m + ox) - 1, c1 = Math.min(c0 + 63, Math.floor((cssW / 72 + 1.6) * m + ox) + 1), r0 = Math.floor((y0 / 72 - 1.6) * m + oy) - 1, r1 = Math.min(r0 + 63, Math.floor((y1 / 72 + 1.6) * m + oy) + 1);
+        for (j = r0; j <= r1; j++) for (i = c0; i <= c1; i++) {
+          o = ((j & 63) * 64 + (i & 63)) * 2; var h = PT.seed[o], g = PT.seed[o + 1];
+          PT.at[down + o] = 0.5 + 0.42 * Math.sin(T * (0.6 + 0.5 * g) + 6.2831 * h); PT.at[down + o + 1] = 0.5 + 0.42 * Math.sin(T * (0.6 + 0.5 * h) + 6.2831 * g);
+        }
+      }
+      gl.activeTexture(gl.TEXTURE2); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 128, gl.RG, gl.FLOAT, PT.at); gl.activeTexture(gl.TEXTURE0);
     }
     var sil = { src: null, dirty: false, ok: false, ver: 0, upMs: 0, ups: 0 };
     var things = { src: null, box: null, dirty: false, ok: false, tex: null };
@@ -897,6 +1070,13 @@
         beach: shelf ? shelf.children : null
       };
     });
+    // Is the hero the only pool (summer)? Then the canvas lies in it and scrolls with it: nothing has to be drawn again only to keep it in
+    // place, and further down the page it is out of the way. (Else it is fixed behind the page, which is see-through at every pool.)
+    var own = windows.length === 1 && windows[0].el.classList.contains('hero') ? windows[0].el : null, probe = null;
+    if (own) {
+      own.insertBefore(canvas.parentNode, own.firstChild); html.classList.add('water-own');
+      probe = doc.createElement('i'); probe.className = 'water-probe'; probe.setAttribute('aria-hidden', 'true'); doc.body.appendChild(probe);   // (as tall as the window at its largest: what the light and the depth go by)
+    }
     // ripple pool: page-space centre, birth time, amplitude per slot; the GPU gets only the live ones (RIP_MAX
     // slots are used: none until the water has started, so a ripple before then is simply skipped)
     var RIP = { x: new Float64Array(RIP_CAP), y: new Float64Array(RIP_CAP), t: new Float64Array(RIP_CAP), a: new Float64Array(RIP_CAP) };   // float64: a birth time must never round past now
@@ -906,11 +1086,10 @@
     var frozenT = 41.3;                                 // a pleasant still frame for reduced motion
     var pinnedQ = parseFloat(params.get('wq'));
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    // full resolution on 1x desktops; the adaptive loop only lowers it when frames run slow
-    var quality = isFinite(pinnedQ) ? clamp(pinnedQ, 0.3, 1) : (coarse ? 0.62 : (dpr > 1.5 ? 0.78 : 1));
-    var qMax = quality;
-    var qWin = { t: 0, n: 0, slow: 0 };                 // the adaptive loop's current window: ms drawn, frames, slow frames
-    var pxRatio = 1, cssW = 1, cssH = 1;
+    // full resolution on 1x desktops; lowered only when frames run slow (Pace)
+    var qMax = isFinite(pinnedQ) ? clamp(pinnedQ, 0.3, 1) : (coarse ? 0.62 : (dpr > 1.5 ? 0.78 : 1)), quality = qMax * Pace.fine;
+    Pace.onfine(function (f) { quality = qMax * f; sized = false; });
+    var pxRatio = 1, cssW = 1, cssH = 1, viewH = 1, sized = true;   // (viewH: the window's height; sized: the canvas has the size it should have)
     var tintTarget = seasonTint(state.product.water);
     var tint = { deep: tintTarget.deep.slice(), shallow: tintTarget.shallow.slice(), lagoon: tintTarget.lagoon };
     var candyCol = hexRgb(popColor(state.product)).map(function (v) { return v * popGlow(state.product); }), candyTarget = candyCol.slice();
@@ -918,6 +1097,7 @@
     var api = { shadow: null, sun: null, warm: 0.05, visible: false, easing: false, lastSig: '', ema: 16, frames: 0, ready: false };
     var shown = false;
     api.start = function () { if (phase === 'idle') build(); };
+    api.own = !!own;                                    // (it lies in the pool and goes with the page: it need not be drawn anew for every step of a scroll)
     api.onTried = function (fn) { if (tried) fn(); else triedFns.push(fn); };
     Object.defineProperty(api, 'phase', { get: function () { return phase; } });   // QA: idle, linking, ready, failed, lost
     // the GPU taken away (a phone reclaiming it from a background tab): the copy gets its own ground meanwhile,
@@ -932,13 +1112,17 @@
 
     function now() { return reduce ? frozenT : (performance.now() - t0) / 1000; }
     function resize() {
-      cssW = canvas.clientWidth || innerWidth; cssH = canvas.clientHeight || innerHeight;
+      sized = true;
+      cssW = canvas.clientWidth || innerWidth; cssH = canvas.clientHeight || innerHeight; viewH = own ? probe.offsetHeight || innerHeight : cssH;
       var px = dpr * quality;
       var w = Math.max(1, Math.round(cssW * px)), h = Math.max(1, Math.round(cssH * px));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       pxRatio = w / cssW;
+      lay();
       api.lastSig = '';
     }
+    // (a canvas is emptied as it takes a new size: so it does that just before it is drawn, never after)
+    function resizeSoon() { if (phase === 'ready') { sized = false; api.lastSig = ''; kick(); } }
 
     // The amenity cards' slice of the sunlit pool in the seasons on the shelf (--caustic, style.css): one still frame of high-key caustics in
     // the season's water (its tint, golden hour, cool light and caustic strength), drawn in the canvas's corner
@@ -950,22 +1134,24 @@
       var w = Math.min(640, canvas.width), h = Math.min(400, canvas.height);
       if (w < 64 || h < 64 || !window.URL || !URL.createObjectURL) return;
       try {
-        var bt = seasonTint({ deep: [0.50, 0.85, 0.91], shallow: [0.70, 0.93, 0.955], lagoon: 0 });
+        var bt = seasonTint({ deep: [0.50, 0.85, 0.91], shallow: [0.70, 0.93, 0.955], lagoon: 0 }), U = P[0].U; gl.useProgram(P[0].p);
+        if (es3) points(17.3, 0, h);
         gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, w, h);
-        gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uPx, 1); gl.uniform1f(U.uTime, 17.3); gl.uniform1f(U.uScroll, 0);
+        gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uView, w, h); gl.uniform1f(U.uTop, 0); gl.uniform1f(U.uPx, 1); gl.uniform1f(U.uTime, 17.3); gl.uniform1f(U.uScroll, 0);
         gl.uniform3fv(U.uDeep, bt.deep); gl.uniform3fv(U.uShallow, bt.shallow); gl.uniform1f(U.uLagoon, 0);
         gl.uniform3f(U.uCandy, 1, 0.08, 0.58); gl.uniform4f(U.uSea, 0, 0, 0, 0); gl.uniform4f(U.uHaze, 0, 0, 0, 0);
         gl.uniform4f(U.uShelf, 0, 0, 0, 0); gl.uniform4f(U.uBeach, 0, 0, 0, 0); gl.uniform4f(U.uShade, 0, 0, 0, 0); gl.uniform1f(U.uPoolWarm, WFX.warm);
         gl.uniform2f(U.uHot, -9, -9); gl.uniform4f(U.uSilK, 0, 0, 0, 0); gl.uniform1f(U.uRipN, 0);
         gl.uniform4f(U.uFx, WFX.cool, 0, 0, 0); gl.uniform2f(U.uGain, WFX.caustics, WFX.glints);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.drawElements(gl.TRIANGLES, net.n, gl.UNSIGNED_SHORT, 0);
         var still = doc.createElement('canvas'); still.width = w; still.height = h;
         var g2 = still.getContext('2d'); if (!g2) return;
         g2.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);   // (GL's corner is bottom left)
         still.toBlob(function (b) { if (b) html.style.setProperty('--caustic', 'url("' + URL.createObjectURL(b) + '")'); }, 'image/jpeg', 0.86);
       } catch (e) {}
     }
-    window.addEventListener('resize', function () { if (phase === 'ready') resize(); }, { passive: true });
+    window.addEventListener('resize', resizeSoon, { passive: true });
+    if (own && window.ResizeObserver) new ResizeObserver(resizeSoon).observe(own);   // (the hero's height follows its words)
 
     // A ring expands at 170 px/s and fades by itself: e^(-0.95 t), eased to exactly zero by RIP_LIFE, so
     // nothing ever has to be cut. A slot is reused only once nobody can see its ring any more: faded below
@@ -984,6 +1170,7 @@
     // Returns false when it was skipped because every usable slot still shows a visible ring.
     api.ripple = function (x, y, amp, kind) {
       if (reduce) return false;
+      Pace.stir(kind === 'move' ? 1200 : 2600);
       var tNow = now(), free = -1, gone = -1, goneS = 1e9, live = 0;
       for (var i = 0; i < RIP_MAX; i++) {
         var s = ripStrength(i, tNow);
@@ -1060,10 +1247,11 @@
         var b = w.beach[i].getBoundingClientRect();
         if (b.width) off = Math.max(off, (dx > 0 ? b.right : b.left) * dx + (dy > 0 ? b.bottom : b.top) * dy);
       }
-      return off > -1e8 ? [dx, dy, off + 44, wide ? clamp(cssW * 0.17, 200, 330) : clamp(cssH * 0.22, 160, 240)] : null;
+      return off > -1e8 ? [dx, dy, off + 44, wide ? clamp(cssW * 0.17, 200, 330) : clamp(viewH * 0.22, 160, 240)] : null;
     }
     api.measure = function (st) {
-      var vh = cssH, bestSea = 0, bestPool = 0;
+      if (!sized) resize();
+      var vh = viewH, bestSea = 0, bestPool = 0;
       vis.any = false; vis.sea = null; vis.pool = null; vis.top = 1e9; vis.bottom = -1e9;
       for (var i = 0; i < windows.length; i++) {
         var w = windows[i], r = w.el.getBoundingClientRect();
@@ -1093,39 +1281,7 @@
         if (sea.mode === 'arc' && api.sun) { sun = api.sun; warm = api.warm; }
         else { sun = [sea.r.left + sea.r.width * 0.2, sea.r.top + sea.r.height * 0.03]; warm = WFX.seaWarm; glit = [0.045, 0.0016, 0.9]; }
       }
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.disable(gl.SCISSOR_TEST);
-      gl.clearColor(1, 0.992, 0.973, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.enable(gl.SCISSOR_TEST);
-      var y0 = Math.floor((cssH - vis.bottom) * pxRatio) - 2, y1 = Math.ceil((cssH - vis.top) * pxRatio) + 2;
-      gl.scissor(0, Math.max(0, y0), canvas.width, Math.max(1, Math.min(canvas.height, y1) - Math.max(0, y0)));
-
-      var base = pool ? pool.base : 0;
-      gl.uniform2f(U.uRes, canvas.width, canvas.height);
-      gl.uniform1f(U.uPx, pxRatio);
-      gl.uniform1f(U.uTime, now());
-      gl.uniform1f(U.uScroll, st.sy - base);
-      gl.uniform3fv(U.uDeep, tint.deep); gl.uniform3fv(U.uShallow, tint.shallow); gl.uniform1f(U.uLagoon, tint.lagoon);
-      gl.uniform3fv(U.uCandy, candyCol);
-      if (sea) {
-        gl.uniform4f(U.uSea, sea.r.left, sea.r.top, sea.r.width, sea.r.height); gl.uniform1f(U.uHz, sea.hz);
-        var hz = sea.haze;
-        if (hz) gl.uniform4f(U.uHaze, hz.left - 30, hz.top - 24, hz.width + 60, hz.height + 48); else gl.uniform4f(U.uHaze, 0, 0, 0, 0);
-      } else { gl.uniform4f(U.uSea, 0, 0, 0, 0); gl.uniform4f(U.uHaze, 0, 0, 0, 0); }
-      gl.uniform2f(U.uSun, sun[0], sun[1]);
-      gl.uniform1f(U.uWarm, warm);
-      gl.uniform3f(U.uGlit, glit[0], glit[1], glit[2]);
-      if (pool && pool.shelf) gl.uniform4f(U.uShelf, pool.shelf[0], pool.shelf[1], pool.shelf[2], pool.shelf[3]); else gl.uniform4f(U.uShelf, 0, 0, 0, 0);
-      if (pool && pool.beach) gl.uniform4f(U.uBeach, pool.beach[0], pool.beach[1], pool.beach[2], pool.beach[3]); else gl.uniform4f(U.uBeach, 0, 0, 0, 0);
-      if (pool && pool.shade) {
-        var s = pool.shade;
-        var srx = Math.max(s.width / 2 + 96, s.height / 2 + 150, 230);
-        gl.uniform4f(U.uShade, s.left + s.width / 2, s.top + s.height / 2, srx, Math.max(srx * 0.6, s.height / 2 + 70));
-      } else gl.uniform4f(U.uShade, 0, 0, 0, 0);
-      gl.uniform1f(U.uPoolWarm, poolWarm);
-      gl.uniform2f(U.uHot, SUN_HOT[0], SUN_HOT[1]);
-      gl.uniform4f(U.uFx, WFX.cool, WFX.steam, WFX.snow, 0);
-      gl.uniform2f(U.uGain, WFX.caustics, WFX.glints);
+      var base = pool ? pool.base : 0, dr = api.drain;
       // the candy's shadow: upload the newest silhouette (only when the candy rendered a new one)
       if (sil.dirty && sil.src) {
         var tu = performance.now();
@@ -1137,13 +1293,6 @@
         } catch (e) { sil.ok = false; }
         sil.dirty = false; sil.upMs += performance.now() - tu; sil.ups++;
       }
-      var sh = benchQ.noShadow ? null : api.shadow;
-      if (sh && sil.ok) {
-        gl.uniform4f(U.uSilBox, sh.box[0], sh.box[1], sh.box[2], sh.box[3]);
-        gl.uniform4f(U.uSilK, sh.blur, sh.a, sh.wide, 1);
-        gl.uniform4fv(U.uLens, sh.lens); gl.uniform4fv(U.uLeak, sh.leak);
-        gl.uniform1f(U.uSilClip, sh.clip != null ? sh.clip : 1e5);
-      } else gl.uniform4f(U.uSilK, 0, 0, 0, 0);
       // ripples: pack the live ones (window-local page coordinates, age, strength) at the front
       var tNow = now(), n = 0, nMax = benchQ.rip == null ? RIP_MAX : benchQ.rip;
       for (var i = 0; i < RIP_MAX && n < nMax; i++) {
@@ -1154,21 +1303,77 @@
         n++;
       }
       ripLive = n; if (n > ripStats.maxLive) ripStats.maxLive = n;
-      var dr = api.drain;
-      if (dr && pool && pool.w.el === dr.el && dr.shore) {
-        gl.uniform4f(U.uDrain, dr.line, dr.amt, dr.reach, dr.k); gl.uniform4fv(U.uShore, dr.shore); gl.uniform4fv(U.uShoreB, dr.shoreB);
+      // The program counts from the window's top. Where the canvas lies in the hero (own) it counts as if the page were not scrolled (up:
+      // what has to be added to what was measured in the window), so that nothing in it changes with the scroll. There it is drawn a
+      // little past the window's edges (reach), for a page that moves on before the next drawing
+      var up = own ? st.sy : 0, top = own && pool ? pool.r.top : 0, reach = own ? (reduce ? 1e5 : 220) : 0;
+      var y0 = Math.max(0, Math.floor((cssH - (vis.bottom + reach - top)) * pxRatio) - 2), y1 = Math.max(y0 + 1, Math.min(canvas.height, Math.ceil((cssH - (vis.top - reach - top)) * pxRatio) + 2));
+      if (es3) points(tNow, Math.max(vis.top - reach, top) + st.sy - base, Math.min(vis.bottom + reach, top + cssH) + st.sy - base);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.disable(gl.SCISSOR_TEST);
+      if (own) gl.clearColor((tint.shallow[0] + tint.deep[0]) / 2, (tint.shallow[1] + tint.deep[1]) / 2, (tint.shallow[2] + tint.deep[2]) / 2, 1); else gl.clearColor(1, 0.992, 0.973, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.SCISSOR_TEST);
+      // the strip at the pool's far end where the beach lies has its own program (the only one that knows it); all the rest has the light one
+      var yb = y1;
+      if (dr && dr.amt && dr.shore && pool && pool.w.el === dr.el && P[1] && P[1].ok) {
+        yb = Math.max(y0, Math.min(y1, Math.floor((cssH - (dr.line + dr.shore[2] + dr.shoreB[2] + 268 + pool.r.top - top)) * pxRatio)));
         if (things.dirty) {
           things.dirty = false; gl.activeTexture(gl.TEXTURE1);
           try { gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, things.src); things.ok = true; } catch (e) { things.ok = false; }
           gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.activeTexture(gl.TEXTURE0);
         }
-        if (things.ok) gl.uniform4f(U.uThBox, things.box[0], things.box[1], things.box[2], things.box[3]); else gl.uniform4f(U.uThBox, 0, 0, 0, 0);
-      } else gl.uniform4f(U.uDrain, 0, 0, 0, 0);
-      gl.uniform4fv(U.uRip, ripGPU);
-      gl.uniform1f(U.uRipN, n);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      if (yb > y0) pass(P[0], y0, yb);
+      if (yb < y1) pass(P[1], yb, y1);
       return { sun: sun, warm: warm };
+
+      function pass(q, from, to) {                        // the rows from .. to (dots, from the foot up) with the program q
+        var U = q.U; gl.useProgram(q.p); gl.scissor(0, from, canvas.width, to - from);
+        gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform2f(U.uView, cssW, viewH); gl.uniform1f(U.uTop, top + up);
+        gl.uniform1f(U.uPx, pxRatio);
+        gl.uniform1f(U.uTime, tNow);
+        gl.uniform1f(U.uScroll, st.sy - base - up);
+        gl.uniform3fv(U.uDeep, tint.deep); gl.uniform3fv(U.uShallow, tint.shallow); gl.uniform1f(U.uLagoon, tint.lagoon);
+        gl.uniform3fv(U.uCandy, candyCol);
+        if (sea) {
+          gl.uniform4f(U.uSea, sea.r.left, sea.r.top, sea.r.width, sea.r.height); gl.uniform1f(U.uHz, sea.hz);
+          var hz = sea.haze;
+          if (hz) gl.uniform4f(U.uHaze, hz.left - 30, hz.top - 24, hz.width + 60, hz.height + 48); else gl.uniform4f(U.uHaze, 0, 0, 0, 0);
+        } else { gl.uniform4f(U.uSea, 0, 0, 0, 0); gl.uniform4f(U.uHaze, 0, 0, 0, 0); }
+        gl.uniform2f(U.uSun, sun[0], sun[1]);
+        gl.uniform1f(U.uWarm, warm);
+        gl.uniform3f(U.uGlit, glit[0], glit[1], glit[2]);
+        if (pool && pool.shelf) gl.uniform4f(U.uShelf, pool.shelf[0], pool.shelf[1], pool.shelf[2], pool.shelf[3]); else gl.uniform4f(U.uShelf, 0, 0, 0, 0);
+        if (pool && pool.beach) gl.uniform4f(U.uBeach, pool.beach[0], pool.beach[1], pool.beach[2] + pool.beach[1] * up, pool.beach[3]); else gl.uniform4f(U.uBeach, 0, 0, 0, 0);
+        if (pool && pool.shade) {
+          var s = pool.shade;
+          var srx = Math.max(s.width / 2 + 96, s.height / 2 + 150, 230);
+          gl.uniform4f(U.uShade, s.left + s.width / 2, s.top + s.height / 2, srx, Math.max(srx * 0.6, s.height / 2 + 70));
+        } else gl.uniform4f(U.uShade, 0, 0, 0, 0);
+        gl.uniform1f(U.uPoolWarm, poolWarm);
+        gl.uniform2f(U.uHot, SUN_HOT[0], SUN_HOT[1]);
+        gl.uniform4f(U.uFx, WFX.cool, WFX.steam, WFX.snow, 0);
+        gl.uniform2f(U.uGain, WFX.caustics, WFX.glints);
+        var sh = benchQ.noShadow ? null : api.shadow;
+        if (sh && sil.ok) {
+          gl.uniform4f(U.uSilBox, sh.box[0], sh.box[1] + up, sh.box[2], sh.box[3]);
+          gl.uniform4f(U.uSilK, sh.blur, sh.a, sh.wide, 1);
+          gl.uniform4fv(U.uLens, down(sh.lens, up, 0)); gl.uniform4fv(U.uLeak, down(sh.leak, up, 1));
+          gl.uniform1f(U.uSilClip, sh.clip != null ? sh.clip + up : 1e5);
+        } else gl.uniform4f(U.uSilK, 0, 0, 0, 0);
+        if (n) gl.uniform4fv(U.uRip, ripGPU);
+        gl.uniform1f(U.uRipN, n);
+        if (q === P[1]) {
+          gl.uniform4f(U.uDrain, dr.line, dr.amt, dr.reach, dr.k); gl.uniform4fv(U.uShore, dr.shore); gl.uniform4fv(U.uShoreB, dr.shoreB);
+          if (things.ok) gl.uniform4f(U.uThBox, things.box[0], things.box[1], things.box[2], things.box[3]); else gl.uniform4f(U.uThBox, 0, 0, 0, 0);
+        }
+        gl.drawElements(gl.TRIANGLES, net.n, gl.UNSIGNED_SHORT, 0);
+      }
     }
+    // three spots (x, y, size, strength), moved down by so much
+    var spots = [new Float32Array(12), new Float32Array(12)];
+    function down(a, by, k) { var o = spots[k]; for (var i = 0; i < 12; i++) o[i] = a[i] + (i % 4 === 1 ? by : 0); return o; }
 
     // draw phase
     api.render = function (st) {
@@ -1186,9 +1391,9 @@
       api.easing = moving;
       if (reduce) {                                     // still frames: only redraw when something moved
         var sea = vis.sea, sh = api.shadow, pl = vis.pool;
-        var sig = [Math.round(st.sy), cssW, cssH, sea ? Math.round(sea.r.top) : -1, api.sun ? Math.round(api.sun[0]) + ',' + Math.round(api.sun[1]) : '', api.warm.toFixed(3),
-          sh ? Math.round(sh.box[0]) + ',' + Math.round(sh.box[1]) + ',' + sil.ver + ',' + Math.round(sh.clip || 0) : 0, pl && pl.shelf ? pl.shelf.map(Math.round).join(',') : '',
-          pl && pl.beach ? Math.round(pl.beach[2]) + ',' + Math.round(pl.beach[3]) : '', moving ? Math.random() : 0, tintTarget.lagoon, poolWarm].join('|');
+        var sig = [own ? 0 : Math.round(st.sy), cssW, cssH, sea ? Math.round(sea.r.top) : -1, api.sun ? Math.round(api.sun[0]) + ',' + Math.round(api.sun[1]) : '', api.warm.toFixed(3),
+          sh ? Math.round(sh.box[0]) + ',' + Math.round(sh.box[1] + (own ? st.sy : 0)) + ',' + sil.ver + ',' + (own ? 0 : Math.round(sh.clip || 0)) : 0, pl && pl.shelf ? pl.shelf.map(Math.round).join(',') : '',
+          pl && pl.beach ? Math.round(pl.beach[2] + (own ? pl.beach[1] * st.sy : 0)) + ',' + Math.round(pl.beach[3]) : '', moving ? Math.random() : 0, tintTarget.lagoon, poolWarm].join('|');
         if (sig === api.lastSig) return;
         api.lastSig = sig;
       }
@@ -1196,21 +1401,7 @@
       api.frames++;
       if (!shown) { shown = true; html.classList.add('has-water'); html.classList.remove('no-water'); api.ready = true; }   // (again after a restore)
 
-      // adaptive resolution (unless pinned for QA): judged about once a second of drawing, never in the first
-      // seconds (shaders and textures are still arriving), and only on sustained slow frames: most of that second's
-      // frames ran slow. Far over budget it drops two steps at once, so a slow device is helped within seconds
-      if (!reduce && !isFinite(pinnedQ) && st.dt > 0 && st.dt < 500) {
-        api.ema = api.ema * 0.95 + Math.min(st.dt, 250) * 0.05;
-        qWin.t += st.dt; qWin.n++; if (st.dt > 26) qWin.slow++;
-        if (qWin.t > 1200) {
-          var slowShare = qWin.slow / qWin.n;
-          qWin.t = qWin.n = qWin.slow = 0;
-          if (performance.now() - t0 > 3500) {
-            if (slowShare > 0.6 && quality > 0.4) { quality = Math.max(0.4, quality - (api.ema > 45 ? 0.2 : 0.1)); resize(); }
-            else if (api.ema < 14 && quality < qMax) { quality = Math.min(qMax, quality + 0.05); resize(); }
-          }
-        }
-      }
+      if (st.dt > 0) api.ema = api.ema * 0.95 + Math.min(st.dt, 250) * 0.05;   // (QA)
     };
 
     // QA: average cost of one water frame as it stands (ms, GPU included: each draw is waited for);
@@ -1230,7 +1421,7 @@
     api.sample = function (rect, st) {
       if (phase !== 'ready' || !vis.any) return null;
       draw(st || { sy: window.scrollY, dt: 16 });
-      var x0 = Math.max(0, Math.floor(rect.left * pxRatio)), y0 = Math.max(0, Math.floor((cssH - rect.bottom) * pxRatio));
+      var ct = canvas.getBoundingClientRect().top, x0 = Math.max(0, Math.floor(rect.left * pxRatio)), y0 = Math.max(0, Math.floor((cssH - rect.bottom + ct) * pxRatio));
       var w = Math.max(1, Math.min(canvas.width - x0, Math.ceil(rect.width * pxRatio))), h = Math.max(1, Math.min(canvas.height - y0, Math.ceil(rect.height * pxRatio)));
       var px = new Uint8Array(w * h * 4); gl.readPixels(x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
       var lin = function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
@@ -1575,7 +1766,7 @@
      can't draw yet) the CSS stand-in casts the same way: its shapes are drawn into that canvas instead.
      Where the copy sits under the pop (phones, tablets), the shadow fades out before it reaches it.  */
   var heroApi = null;
-  var cast = { cv: null, g: null, H: 224, last: 0, until: 0, n: 0, ms: 0, lens: new Float32Array(9), lensN: 0, kind: state.product.candy.kind, v: null, s: null,
+  var cast = { cv: null, g: null, H: 224, frame: 0, of: -1, now: null, by: null, ver: 0, sent: -1, last: 0, until: 0, n: 0, ms: 0, lens: new Float32Array(9), lensN: 0, kind: state.product.candy.kind, v: null, s: null,
     craters: [], healAt: 0, leak: new Float32Array(9), leakN: 0, leakS: 0, ema: 0, fallback: false, fbKey: '', flat: false };
   // The hero shows the chosen product: the 3D candy when the library can draw its kind, else the drawn
   // stand-in (the 3D view pauses, holding the last product it could draw, until it is needed again)
@@ -1605,22 +1796,69 @@
     cast.healAt = performance.now() + (e.regrowIn || 4500);
   }
   function silWake(ms) { cast.until = Math.max(cast.until, performance.now() + (ms || 1400)); }
+  // THE LIFELIKE POP'S OUTLINE IS WORKED OUT, not copied: a browser that is asked for a picture out of a 3D canvas has to wait for the
+  // graphics card (2 to 5 ms on a tablet, thirty times a second). Head and stick are bodies turned on a lathe: of each ring of the
+  // profile the camera sees two outermost points, and those together are the line all round. Drawn again only once it has moved (it
+  // turns about its own stick, so it hardly does). null: bitten, in pieces, being swapped, or one of the older looks: then the copy tells.
+  var line = { cv: null, g: null, rows: null, was: null, w: 0 };
+  function traced(api) {
+    var T = api.THREE, R = window.MP_POP_REAL, spin = api.root.children[0] && api.root.children[0].children[0], ud = spin && spin.children.length === 1 && spin.children[0].userData, on = api.interaction.active, cam = api.camera;
+    if (!T || !R || !ud || ud.look !== 'real' || !ud.candy || !ud.stick || api.bites || on.shards || on.sparkles || on.regrowing || line.cv === false) return null;
+    if (!line.cv) {
+      line.cv = doc.createElement('canvas'); line.g = line.cv.getContext('2d', { willReadFrequently: true });   // (kept in plain memory: the water reads it)
+      if (!line.g) { line.cv = false; return null; }
+      line.m = new T.Matrix4(); line.i = new T.Matrix4(); line.v = new T.Vector3();
+      line.rows = R.arrays().profile.filter(function (q, i) { return q[2] > 0.03 && (i % 2 === 0 || q[1] < -1.1); });
+    }
+    var src = api.renderer.domElement, h = cast.H, w = Math.max(8, Math.round(h * src.width / src.height)), S = ud.stick.geometry, g = line.g;
+    if (!S.boundingBox) S.computeBoundingBox();
+    var M, at = function (x, y, z) { var k = 0.5 / (M[3] * x + M[7] * y + M[11] * z + M[15]); return [(0.5 + (M[0] * x + M[4] * y + M[8] * z + M[12]) * k) * w, (0.5 - (M[1] * x + M[5] * y + M[9] * z + M[13]) * k) * h]; };
+    var set = function (o) { M = line.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(o.matrixWorld).elements; };
+    var round = function (o, rows) {                 // up one side and down the other
+      set(o); var C = line.v.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(line.i.copy(o.matrixWorld).invert()), D = Math.hypot(C.x, C.z) || 1e-6, to = Math.atan2(C.z, C.x), up = [], down = [];
+      for (var k = 0; k < rows.length; k++) {
+        var q = rows[k], c = (q[0] + q[3] / q[2] * (q[1] - C.y)) / D; if (c > 1 || c < -1) continue;
+        var a = Math.acos(c); up.push(at(q[0] * Math.cos(to + a), q[1], q[0] * Math.sin(to + a))); down.push(at(q[0] * Math.cos(to - a), q[1], q[0] * Math.sin(to - a)));
+      }
+      return up.concat(down.reverse());
+    };
+    var rs = S.boundingBox.max.x, lo = S.boundingBox.min.y, rod = round(ud.stick, [[rs, lo, 1, 0], [rs, S.boundingBox.max.y, 1, 0]]), foot = [], k;
+    for (k = 0; k < 10; k++) foot.push(at(rs * Math.cos(k * 0.6283), lo, rs * Math.sin(k * 0.6283)));
+    var head = round(ud.candy, line.rows), n = head.length; if (n < 20 || rod.length < 4) return null;
+    var now = [w, head[0], head[n >> 2], head[n >> 1], head[n * 3 >> 2], rod[0], foot[0]], moved = !line.was || line.w !== w || cast.by !== line;
+    for (k = 1; k < now.length && !moved; k++) moved = Math.abs(now[k][0] - line.was[k][0]) + Math.abs(now[k][1] - line.was[k][1]) > 0.2;
+    if (!moved) return line.cv;
+    if (line.cv.width !== w || line.cv.height !== h) { line.cv.width = w; line.cv.height = h; } else g.clearRect(0, 0, w, h);
+    var fill = function (P, c) { g.fillStyle = c; g.beginPath(); for (var i = 0; i < P.length; i++) g.lineTo(P[i][0], P[i][1]); g.closePath(); g.fill(); };
+    fill(foot, '#fff'); fill(rod, '#fff'); fill(head, '#F43C8C');   // (white: opaque; a colour: light comes through it: the water's program)
+    line.was = now; line.w = w; cast.by = line; cast.ver++;
+    return line.cv;
+  }
+  // its outline, small, as it is in the frame that has just been drawn: made once, however many ask for it
+  function outline(api) {
+    if (cast.of === cast.frame) return cast.now;
+    if ((cast.now = traced(api))) { cast.of = cast.frame; return cast.now; }
+    var src = api.renderer.domElement, sw = src.width, shh = src.height;
+    if (!sw || !shh) return null;
+    if (!cast.cv) { cast.cv = doc.createElement('canvas'); cast.g = cast.cv.getContext('2d'); }
+    if (!cast.g) return null;
+    var h = cast.H, w = Math.max(8, Math.round(h * sw / shh));
+    if (cast.cv.width !== w || cast.cv.height !== h) { cast.cv.width = w; cast.cv.height = h; } else cast.g.clearRect(0, 0, w, h);
+    cast.g.drawImage(src, 0, 0, w, h);
+    cast.of = cast.frame; cast.by = cast.now = cast.cv; cast.ver++;
+    return cast.cv;
+  }
   function heroRendered(api) {
-    if (Rider && Rider.drawn) Rider.drawn(api);   // (out on the page: site/rider.js keeps its shape for the pointer in place)
+    cast.frame++;
+    if (Rider && Rider.drawn) Rider.drawn(api, outline);   // (out on the page: site/rider.js keeps its shape for the pointer, and its shadow, in place)
     if (!Water || cast.flat || !(heroState.visible || heroState.sil)) return;
     // a GPU copies this in ~0.05 ms; a software-GL fallback must first finish the candy frame, so the copy
     // rate adapts: never more than ~1/10 of the time (touch screens: at most ~30 copies a second anyway)
     var t = performance.now();
-    if ((reduce && t > cast.until) || t - cast.last < Math.max(coarse || reduce ? 30 : 0, cast.ema * 10)) return;
-    var src = api.renderer.domElement, sw = src.width, shh = src.height;
-    if (!sw || !shh) return;
-    if (!cast.cv) { cast.cv = doc.createElement('canvas'); cast.g = cast.cv.getContext('2d'); }
-    if (!cast.g) return;
-    var h = cast.H, w = Math.max(8, Math.round(h * sw / shh));
-    if (cast.cv.width !== w || cast.cv.height !== h) { cast.cv.width = w; cast.cv.height = h; } else cast.g.clearRect(0, 0, w, h);
-    cast.g.drawImage(src, 0, 0, w, h);
+    if ((reduce && t > cast.until) || (cast.of !== cast.frame && t - cast.last < Math.max(coarse || reduce ? 30 : 0, cast.ema * 10))) return;
+    if (!outline(api)) return;
     lensFrom(api);
-    Water.silhouette(cast.cv);
+    if (cast.sent !== cast.ver) { cast.sent = cast.ver; Water.silhouette(cast.now); }
     var ms = performance.now() - t;
     cast.last = t; cast.n++; cast.ms += ms; cast.ema = cast.n > 1 ? cast.ema * 0.8 + ms * 0.2 : ms;
   }
@@ -1680,7 +1918,7 @@
   }
   function castFallback(w0, h0) {
     if (!cast.cv) { cast.cv = doc.createElement('canvas'); cast.g = cast.cv.getContext('2d'); }
-    var g = cast.g, p = state.product;
+    var g = cast.g, p = state.product; cast.sent = -1; cast.by = null;
     if (!g || !w0 || !h0) return;
     var h = cast.H, w = Math.max(8, Math.round(h * w0 / h0));
     cast.cv.width = w; cast.cv.height = h;                       // (clears it)
@@ -2854,7 +3092,9 @@
   var lastT = 0, running = false, idle = 0;
   var Rider = null;   // site/rider.js plugs in here (window.__modelpops.plugRider): the pop that rides the page
   function kick() { if (running) return; running = true; idle = 0; lastT = 0; requestAnimationFrame(loop); }
+  var owed = 0;       // (ms since the water was last drawn)
   function loop(ts) {
+    if (lastT && Pace.still(ts)) { requestAnimationFrame(loop); return; }
     var st = { t: ts / 1000, dt: lastT ? ts - lastT : 16, sy: window.scrollY };
     lastT = ts;
     // read
@@ -2866,15 +3106,20 @@
     heroWrite(st); parallaxWrite(); barWrite(); navWrite(st);
     if (Decor && heroState.visible) Decor.step(st);
     if (Rider) Rider.write(st);       // (after the hero, before the water: it may cast its own shadow)
-    if (Water) Water.render(st);
+    if (Water) {
+      if (Rider && Rider.busy() || Water.easing || Decor || window.__modelpops && __modelpops.spill && __modelpops.spill.busy()) Pace.stir(250);
+      if (Water.visible && Water.ready) Pace.judge(st.dt);
+      owed += st.dt;
+      if (Pace.turn(ts, 0) || reduce || !Water.own) { st.dt = owed; owed = 0; Water.render(st); }
+    }
     var busy = !reduce && ((Water && Water.visible) || heroState.visible) || (Water && Water.easing) ||
       (reduce && heroState.visible && performance.now() < cast.until) ||   // still frames: until the shadow has caught up
       !!(Rider && Rider.busy());                                           // the pop riding the page, while it moves
     if (busy) idle = 0; else if (++idle > 2) { running = false; return; }
     requestAnimationFrame(loop);
   }
-  window.addEventListener('scroll', kick, { passive: true });
-  window.addEventListener('resize', kick, { passive: true });
+  window.addEventListener('scroll', function () { Pace.stir(500); kick(); }, { passive: true });
+  window.addEventListener('resize', function () { Pace.stir(500); kick(); }, { passive: true });
 
   /* ───────────────────────── 15 · Boot ───────────────────────── */
   // The headline's two lines never wrap (they lie on the pool's sunlit shallows): a season's longer line is set a
@@ -3019,7 +3264,7 @@
     }
     // QA / review hook
     window.__modelpops = {
-      setProduct: setProduct, products: PRODUCTS, water: Water, kick: kick, decor: Decor, archive: Archive, get loopRunning() { return running; },
+      setProduct: setProduct, products: PRODUCTS, water: Water, pace: Pace, kick: kick, decor: Decor, archive: Archive, get loopRunning() { return running; },
       // site/rider.js, the pop that rides the page: it plugs into the frame loop and borrows the hero's candy. hero.state.away:
       // its mount is out riding (the hero casts no shadow, its caption stays put); hero.state.sil: keep copying its silhouette (it
       // is still over the hero's own pool on its way out, and the water casts its shadow)
@@ -3142,21 +3387,23 @@
     mountCandy(heroMount, $('#heroFallback'), {
       zoom: 1,
       onRender: heroRendered,          // copy each new frame for the pool-floor shadow
+      turn: function (ts, busy) { return Pace.turn(ts, 1, busy); }, fine: Pace.fine,
       onBite: function (e) { heroBitten(e); headRipple(0.6); silWake(); kick(); },
       onPoke: function () { headRipple(0.35); silWake(); kick(); },
       onRegrow: function () { cast.craters.length = 0; silWake(); kick(); }
     }, function (api) {
-      heroApi = api; candies.push(api);
+      heroApi = api; candies.push(api); if (api.fine) { api.fine(Pace.fine); Pace.onfine(api.fine); }
       heroCandyTo(state.product, true); // the choice may have moved on, or be a kind only the stand-in can show
       silWake(2400);
       var land = function () {
-        heroState.drop0 = performance.now(); if (heroFloat) heroFloat.classList.add('is-ready'); kick();
+        heroState.drop0 = performance.now(); Pace.stir(2400); if (heroFloat) heroFloat.classList.add('is-ready'); kick();
         setTimeout(function () { var l = $('.hero__loading'); if (l) l.hidden = true; }, 700);   // (its rings have faded)
       };
       if (!window.MP_OPENED && (html.classList.contains('is-shut') || html.classList.contains('is-opening'))) window.addEventListener('mp:open', land, { once: true }); else land();   // (the awning still hangs over the pool: site/opening.js)
     }, function () { cast.fallback = true; kick(); });   // no 3D: the CSS stand-in casts the shadow instead
-    mountCandy(cabMount, null, { zoom: 1, pointerTilt: false, interactive: false, bob: false, spin: 0.005, onRender: reduce ? undefined : cabanaFloat, quality: coarse ? 'low' : 'medium' }, function (api, p) {
+    mountCandy(cabMount, null, { zoom: 1, pointerTilt: false, interactive: false, bob: false, spin: 0.005, onRender: reduce ? undefined : cabanaFloat, quality: coarse ? 'low' : 'medium', turn: Pace.each, fine: Pace.fine }, function (api, p) {
       var c = candyOf(p);
+      if (api.fine) { api.fine(Pace.fine); Pace.onfine(api.fine); }
       cab.api = api; cab.kind = c.kind; cab.color = c.color; cab.style = '';   // (the look may have been changed since it was asked for: it is told again)
       cabMount.setAttribute('data-kind', c.kind);
       cabanaCandyTo(state.product, 'now');

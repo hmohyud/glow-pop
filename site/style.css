@@ -129,7 +129,9 @@
   --d-fast: .2s; --d-med: .45s; --d-slow: .9s; --d-theme: .8s;
 
   /* depth */
-  --shadow-card: 0 1px 1px rgba(74, 13, 46, .04), 0 22px 48px -30px rgba(74, 13, 46, .38);
+  /* the soft shadow under the cards (0 22px 48px -30px rgba(74, 13, 46, .38), and a hair of 0 1px 1px): a small picture of it, laid round the card
+     in pieces. (As a shadow it was blurred anew for each card and each part of the page that came in: two fifths of all the painting on a scroll) */
+  --shade-card: url("assets/shade-card.webp") 124 146 144 / 124px 146px 144px / 0 44px 64px;
   --shadow-float: 0 2px 4px rgba(4, 52, 86, .06), 0 34px 70px -34px rgba(4, 52, 86, .55);
 
   /* a stitched hem that follows the scallops (white on the coloured scallop, ink on the white one) */
@@ -420,10 +422,13 @@ html.menu-open { overflow: hidden; }
 /* ───────────── 8 · The water canvas + window sections ───────────── */
 .water { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; background: #3DB7DF linear-gradient(100deg, #C4EEF4 0%, #A6E3EF 46%, #4DBDE2 74%, #2FA2D2 100%); }
 .water canvas { width: 100%; height: 100%; opacity: 0; transition: opacity .7s ease; }
+/* (in summer the hero is the only pool: its canvas lies in it and scrolls with it, app.js) */
+.hero > .water { position: absolute; width: 100%; height: 100%; background: none; }
+.water-probe { position: fixed; left: 0; top: 0; width: 0; height: 100vh; height: 100lvh; visibility: hidden; pointer-events: none; }
 html.has-water .water canvas { opacity: 1; }
 main, .foot { position: relative; z-index: 1; }
 .is-window { position: relative; }
-html.has-water .is-window { background: transparent !important; }
+html.has-water:not(.water-own) .is-window { background: transparent !important; }
 
 /* pool coping: sun-bleached travertine where the water meets the deck */
 .coping {
@@ -503,6 +508,7 @@ html.js.motion .hero__float:not(.is-ready) { opacity: 0; }   /* the pop drops in
 .hero__loading { position: absolute; left: 44%; top: 27%; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .45s ease; }
 html.js .hero__float:not(.is-ready) ~ .hero__loading { opacity: 1; }
 html.no-3d .hero__loading { display: none; }
+@media (min-width: 768px) and (max-width: 1023.98px) { .hero__candy { width: min(100%, 1.3 * var(--h)); margin-inline: auto; } }   /* (its canvas is as wide as the pop, its drags and its flying pieces need) */
 @media (max-width: 1023px) { .hero { background: linear-gradient(to top, #CBF1F6 0%, #B5E9F2 50%, #58C2E4 80%, #2B9CD0 100%); } }   /* one column: the pop, and the deep end, are above the copy */
 .hero__loading i { position: absolute; left: -84px; top: -84px; width: 168px; height: 168px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .9); box-shadow: 0 0 0 1px rgba(6, 58, 88, .1), inset 0 0 18px rgba(255, 255, 255, .35); opacity: 0; transform: scale(.16); }
 .hero__loading[hidden] { display: none; }
@@ -878,9 +884,9 @@ html[data-season="summer"] .beach__sand::after, html[data-season="summer"] .beac
 .cabana-card { position: relative; z-index: 2; background: var(--white); padding-block: 36px 8px; }
 .cabana-card__inner {
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; padding: clamp(26px, 3vw, 44px);
-  background: var(--paper); border-radius: 0 0 var(--r-xs) var(--r-xs);
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-card);
-  border-top: 2px solid var(--accent);
+  background: linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 2px no-repeat border-box, var(--paper); border-radius: 0 0 var(--r-xs) var(--r-xs);   /* (the line along its top: where a card has a picture for its border, a border is not drawn) */
+  box-shadow: 0 0 0 1px var(--line); border-image: var(--shade-card);
+  border-top: 2px solid transparent;
 }
 .cabana-card__stamp {
   width: 6.75rem; height: 6.75rem; border-radius: 50%; display: none;
@@ -977,12 +983,14 @@ html.js .amenity__face {
    a browser that ignores backface-visibility would show it through the card, in mirror writing */
 html.js .amenity:not(.is-flipped) .amenity__back, html.js .amenity.is-flipped .amenity__front { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { html.js .amenity__face { transition-delay: 0s; } }
-.amenity__front { position: relative; background: var(--paper); box-shadow: 0 0 0 1px var(--line), var(--shadow-card); }
+.amenity__front { position: relative; background: var(--paper); box-shadow: 0 0 0 1px var(--line); border-image: var(--shade-card); }
 html.js .amenity__front { transform: perspective(1200px) rotateY(0); }
 .amenity__front::after { content: ''; position: absolute; inset: 8px; border: 1px solid var(--line); border-radius: 1px; pointer-events: none; }
 /* sunlight on the floor of a clear pool, fading out into the card: water that moves (one small film for all three, each card a third of its round
    further on: app.js, inMotion) over the very picture it begins with, which stays where no film may run. (The seasons on the shelf have a still
    of their own water instead: --caustic, baked at boot) */
+@media print { :is(.cabana-card__inner, .amenity__front, .amenity__back, .sugar__notes, .compare__card, .menucard, .waitlist, .postcard--club, .labelcard)::before, :is(.cabana-card__inner, .amenity__front, .amenity__back, .sugar__notes, .compare__card, .menucard, .waitlist, .postcard--club) { border-image: none !important; } }
+@media (max-width: 459.98px) { .amenity:not(:first-child) { --shade-card: url("assets/shade-card-s.webp") 124 44 144 / 124px 44px 144px / 0 44px 64px; } }   /* (two narrow cards side by side: too small for that picture's corners) */
 .amenity { --water: url("assets/pieces/cards-water-1.webp"); --at: 50% 50%; }
 @media (min-width: 560px) and (max-width: 1023px) { .amenity:first-child { --water: url("assets/pieces/cards-water-wide.webp"); } }   /* (it spans the row there) */
 .amenity:nth-child(2) { --water: url("assets/pieces/cards-water-2.webp"); --at: 20% 30%; }
@@ -998,9 +1006,9 @@ html.js .amenity__front { transform: perspective(1200px) rotateY(0); }
 .amenity__words > * { position: relative; }
 .amenity__no { position: absolute !important; left: 22px; top: 20px; font: 400 1rem/1 var(--serif); color: var(--ink-2); font-variant-numeric: lining-nums; }
 .amenity__back {
-  background: var(--accent-tint); color: var(--ink);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow-card);
-  border-top: 2px solid var(--accent);
+  background: linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 2px no-repeat border-box, var(--accent-tint); color: var(--ink);   /* (and the line along its top, as on the cabana's card) */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); border-image: var(--shade-card);
+  border-top: 2px solid transparent;
 }
 html.js .amenity__back { transform: perspective(1200px) rotateY(180deg); }
 html.js .amenity.is-flipped .amenity__front { transform: perspective(1200px) rotateY(-180deg); }
@@ -1034,7 +1042,7 @@ html:not(.js) .amenity__turn { display: none; }
 .amenity__turn .lucide { width: 16px; height: 16px; transition: transform .7s var(--ease-out); }
 .amenity__turn:hover { color: var(--accent-text); }
 .amenity__turn:hover .lucide { transform: rotate(120deg); }
-.amenity__card:has(.amenity__turn:hover) .amenity__front { box-shadow: 0 0 0 1px var(--accent-soft), 0 26px 50px -28px rgba(74, 13, 46, .45); }
+.amenity__card:has(.amenity__turn:hover) .amenity__front { box-shadow: 0 0 0 1px var(--accent-soft), 0 26px 50px -28px rgba(74, 13, 46, .12); }   /* (on top of the shade it has: .45 in all) */
 .amenity.is-flipped .amenity__turn { color: var(--accent-deep); }
 .amenities__foot { justify-content: center; display: flex; flex-wrap: wrap; margin-top: 36px; text-align: center; padding-inline: var(--gutter); }
 .amenities__foot::before { content: none; }
@@ -1072,7 +1080,7 @@ html:not(.js) .amenity__turn { display: none; }
   grid-area: notes;
   --pad: clamp(12px, 1.6vw, 22px);
   position: relative; padding: 10px var(--pad);
-  background: var(--paper); border-radius: var(--r-xs); box-shadow: 0 0 0 1px rgba(74, 13, 46, .07), var(--shadow-card);
+  background: var(--paper); border-radius: var(--r-xs); box-shadow: 0 0 0 1px rgba(74, 13, 46, .07); border-image: var(--shade-card);
 }
 .notes { display: grid; }
 /* what makes it sweet, and teeth: the card's first row, tinted up to the card's inner line. A little tooth lounges in it in its
@@ -1100,7 +1108,7 @@ html:not(.js) .amenity__turn { display: none; }
 /* (its shadow lies in a plain box behind the card, like the club postcard's; it shows through the perforations) */
 .labelcard { grid-area: pack; justify-self: center; width: min(25rem, 100%); display: grid; grid-template-columns: minmax(0, 1fr); }
 #label { scroll-margin-top: 14px; }   /* (it rises into place as it arrives: room for that) */
-.labelcard::before { content: ''; grid-area: 1 / 1; background: linear-gradient(to bottom, rgba(74, 13, 46, .06), rgba(74, 13, 46, .138) 60px, rgba(74, 13, 46, .138) calc(100% - 50px), rgba(74, 13, 46, .19)); box-shadow: 0 26px 60px rgba(74, 13, 46, .2), 0 2px 4px rgba(74, 13, 46, .08); }
+.labelcard::before { content: ''; grid-area: 1 / 1; background: linear-gradient(to bottom, rgba(74, 13, 46, .06), rgba(74, 13, 46, .138) 60px, rgba(74, 13, 46, .138) calc(100% - 50px), rgba(74, 13, 46, .19)); border-image: url("assets/shade-label.webp") 180 / 180px / 64px 90px 116px; }   /* (its shadow, as a picture: 0 26px 60px rgba(74, 13, 46, .2), 0 2px 4px .08) */
 .labelcard > figcaption { grid-area: 2 / 1; }
 .labelcard__card {
   grid-area: 1 / 1; position: relative;
@@ -1141,7 +1149,7 @@ html:not([data-product="strawberry-pop"]) .labelcard__warn { background: var(--a
 .compare { background: var(--white); }
 .compare__grid { display: grid; gap: clamp(36px, 5vw, 84px); align-items: center; }
 .compare__head { display: grid; gap: 20px; justify-items: start; }
-.compare__card { background: var(--paper); border-radius: var(--r-xs); box-shadow: 0 0 0 1px var(--line), var(--shadow-card); overflow: hidden; }
+.compare__card { background: var(--paper); border-radius: var(--r-xs); box-shadow: 0 0 0 1px var(--line); border-image: var(--shade-card); overflow: hidden; }
 .compare__table { width: 100%; border-collapse: collapse; }
 .compare__table th, .compare__table td { padding: 15px 14px; border-bottom: 1px solid var(--line); text-align: center; }
 .compare__table tbody tr:last-child > * { border-bottom: 0; }
@@ -1186,7 +1194,7 @@ html:not([data-product="strawberry-pop"]) .labelcard__warn { background: var(--a
 .menu__layout > .section-head { grid-area: head; margin-bottom: 0; padding-inline: 0; }
 .menucard {
   grid-area: card; position: relative; width: min(560px, 100%); padding: clamp(16px, 1.6vw, 24px);
-  border-radius: var(--r-xs); background: var(--paper); box-shadow: 0 0 0 1px var(--line), var(--shadow-card);
+  border-radius: var(--r-xs); background: var(--paper); box-shadow: 0 0 0 1px var(--line); border-image: var(--shade-card);
 }
 @media (min-width: 900px) {
   .menu__layout { grid-template: "still head" auto "still card" auto / minmax(0, 1fr) clamp(410px, 37vw, 540px); column-gap: clamp(16px, 2.4vw, 44px); justify-items: stretch; }
@@ -1270,7 +1278,7 @@ html:not([data-product="strawberry-pop"]) .labelcard__warn { background: var(--a
   position: relative; overflow: hidden; margin-top: clamp(36px, 4vw, 56px);
   display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr);
   padding: clamp(44px, 4vw, 60px) clamp(20px, 3vw, 48px) clamp(26px, 3vw, 42px);
-  border-radius: var(--r-xs); background: var(--paper); box-shadow: 0 0 0 1px var(--line), var(--shadow-card);
+  border-radius: var(--r-xs); background: var(--paper); box-shadow: 0 0 0 1px var(--line); border-image: var(--shade-card);
 }
 .waitlist > .band { position: absolute; left: 0; right: 0; top: 0; height: 18px; }
 .waitlist h3 { margin: 12px 0 10px; font: 600 clamp(1.5rem, 1.3rem + .8vw, 1.9rem)/1.12 var(--serif); text-wrap: balance; }
@@ -1537,7 +1545,7 @@ html.motion .awning--hero .awning__band { animation: drop 1.2s var(--ease-back) 
   .announce p .announce__sun { display: block; }
   .awning--hero { --sw: 40px; --sh: 28px; }
   .decor { --awn-h: 48px; }
-  .hero__candy { height: clamp(360px, 46svh, 480px); }
+  .hero__candy { --h: clamp(360px, 46svh, 480px); height: var(--h); }
   .notes { grid-template-columns: 1fr 1fr; }
   .teeth { --pic: min(var(--fits), 292px); padding: 28px calc(var(--pic) + 10px) 28px 24px; }
   .teeth__pic { top: auto; right: 0; bottom: clamp(10px, calc(100% - var(--pic) * .797 + 32px), 48px); }   /* (its head over the card's edge, where the row is not too tall for that) */

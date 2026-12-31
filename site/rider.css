@@ -17,6 +17,7 @@
 .rider__box { position: absolute; left: 0; top: 0; display: none; transform-origin: 0 0; will-change: transform; }
 .rider__box.is-on { display: block; }
 .rider__box > .candy-mount { transition: none; }
+.rider__shade { position: absolute; max-width: none; pointer-events: none; }   /* (its shadow on the page: rider.js) */
 /* the pop's own shape takes the pointer, wherever it is (a tap for a bite, a drag to turn it): an unseen round piece over the
    ball and a narrow one over the stick, kept on them by rider.js. The rest of its box lets everything through */
 .rider__hit {

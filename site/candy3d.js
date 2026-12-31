@@ -57,6 +57,8 @@
  *   zoom         >1 renders the candy bigger in its box (default 1)
  *   exposure     brightness, relative: 1.2 = the environment's calibrated exposure (the legacy
  *                default); other values trim it gently (sqrt, clamped 0.75 .. 1.3)
+ *   turn(now, busy)  is this frame its turn? false: nothing is drawn in it (busy: it is being moved, bitten or changed)
+ *   fine         the share of its dots it starts with (1: all); api.fine(share) changes it
  *   quality      'high' | 'medium' (default) | 'low': 'low' caps the pixel ratio at 1.5, lightens the
  *                gummy meshes and trims bite shards / sparkles
  *   assets       false = never download HDRIs / textures (procedural look only)
@@ -1227,7 +1229,7 @@
   // The lifelike pop: its own shaders over its own two painted maps (paint() before the first frame: see build()). It takes no
   // light from the scene (it carries its own) and recolours through the same .color as every other candy.
   function realMaterials(T, renderer, hex, small) {
-    var maps = REAL.paint(T, renderer, small ? 1024 : 2048), M = REAL.materials(T, { maps: maps });
+    var maps = REAL.paint(T, renderer, small ? 1024 : 2048), M = REAL.materials(T, { maps: maps, steps: matchMedia('(pointer: coarse)').matches ? REAL.STEPS4 : null });
     M.candy.color = new T.Color(hex); M.candy.userData.gloBite = true;
     M.candy.userData.tint = function (c) { M.flavour(REAL.absorbOf([c.r, c.g, c.b])); };
     M.candy.userData.tint(M.candy.color);
@@ -1598,6 +1600,7 @@
     cgeo.userData.outerRadius = D.R;             // the band's outer radius: the head's widest point
     cgeo.userData.center = [0, 0, 0];
     cgeo.userData.head = A.ball.spec;            // profile parameters: exact hit test (see headSDF2)
+    if (A.ball.lean) { cgeo.userData.ways = [A.ball.fine, A.ball.lean]; cgeo.setDrawRange(A.ball.fine, A.ball.lean); }   // (the lean way over it, until it is bitten: see fine())
     var candy = new T.Mesh(cgeo, mats.candy);
     candy.position.y = D.CY;
     candy.castShadow = !real;                    // the ball's own terminator does its self-shading
@@ -3085,6 +3088,8 @@
       _m.copy(root.matrixWorld).invert().multiply(L.mesh.matrixWorld);
       return { P: P.clone().applyMatrix4(_m), N: N.clone().transformDirection(_m) };
     }
+    // all of its corners while it is bitten, and the lean way over them (pop-real.js) as long as it is whole
+    function fine(L, on) { var w = L.geo.userData.ways; if (w) L.geo.setDrawRange(on ? 0 : w[0], on ? w[0] : w[1]); }
     function biteAt(P) {
       var L = lol;
       if (!L) return false;
@@ -3112,7 +3117,7 @@
       // as anywhere else and takes the band out with it (shards / events keep the real hit point)
       var Pc = P.distanceTo(L.C) > L.R ? L.C.clone().addScaledVector(N, L.R) : P;
       var cut = makeCutters(L, Pc, N, upL), H = L.head, eN = Math.asin(clamp(N.y, -1, 1));
-      Array.prototype.push.apply(L.cutters, cut);
+      Array.prototype.push.apply(L.cutters, cut); fine(L, true);
       carve(L, cut, !!H && eN > Math.atan2(H.yc - H.hh, H.ro) && eN < Math.atan2(H.yc + H.hh, H.ro));
       L.bites++;
       var t = performance.now();
@@ -3146,7 +3151,7 @@
       var L = lol;
       if (!L || L.regrow) return false;
       L.regrowAt = 0;
-      if (!L.list.length) { L.bites = 0; L.cutters.length = 0; return false; }
+      if (!L.list.length) { L.bites = 0; L.cutters.length = 0; fine(L, false); return false; }
       var list = L.list, m = list.length, p = L.pos.array, n = L.nrm.array, b = L.bAttr.array, o = L.orig;
       var fp = new Float32Array(m * 3), fn = new Float32Array(m * 3), fb = new Float32Array(m * 3), dl = new Float32Array(m), maxD = 1e-3;
       for (var j = 0; j < m; j++) {
@@ -3204,7 +3209,7 @@
         b[i3] = b[i3 + 1] = b[i3 + 2] = 0;
         L.mark[i] = 0;
       }
-      L.list = []; L.cutters.length = 0; L.bites = 0; L.regrow = null; L.regrowAt = 0;
+      L.list = []; L.cutters.length = 0; L.bites = 0; L.regrow = null; L.regrowAt = 0; fine(L, false);
       L.pos.needsUpdate = true; L.nrm.needsUpdate = true; L.bAttr.needsUpdate = true;
       if (opts.onRegrow) opts.onRegrow();
     }
@@ -3492,6 +3497,7 @@
       bite: apiBite, poke: apiPoke,
       regrow: function () { return lol && lol.bites && !lol.regrow ? startRegrow() : false; },
       get dragging() { return !!ptr; },
+      get stirred() { return !!(ptr || omega || shardsAlive || spAlive || (lol && lol.regrow) || recX.v || recZ.v || tiltS.v || sq.v); },   // anything but its slow turning
       get spinning() { return omega !== 0; },     // a fling's inertia is still turning it
       get bites() { return lol ? lol.bites : 0; },
       get active() { return { shards: shardsAlive, sparkles: spAlive, regrowing: !!(lol && lol.regrow), omega: omega }; }
@@ -3587,7 +3593,8 @@
       refused = true;
       setTimeout(function () { if (alive && isReal(product)) setProduct({ look: 'frost', stick: '#F6F2EE' }, { duration: 0.05 }); }, 0);
     };
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.5 : 2));
+    var share = +opts.fine || 1, dots = function () { return Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.5 : 2) * share; };
+    renderer.setPixelRatio(dots());
     renderer.setSize(W, H, false);
     var envWhich = envName(opts.environment);
     configureRenderer(T, renderer, envWhich, opts);
@@ -3749,6 +3756,7 @@
     }
     function applySize() {
       W = mount.clientWidth || W; H = mount.clientHeight || H;
+      if (Math.abs(renderer.getPixelRatio() - dots()) > 0.001) renderer.setPixelRatio(dots());
       renderer.setSize(W, H, false);
       camera.aspect = W / H;
       camera.updateProjectionMatrix();
@@ -3948,6 +3956,7 @@
       if (!alive) return;
       raf = requestAnimationFrame(loop);
       now = now || performance.now();
+      if (opts.turn && onScreen && !paused && !dirty && !opts.turn(now, tweens.length > 0 || ix.stirred)) return;
       var dt = clamp((now - last) / 1000, 0, 0.05);
       last = now;
       runTweens(now);
@@ -4054,6 +4063,7 @@
       poke: function (i) { return ix.poke(i); },
       regrow: function () { return ix.regrow(); },
       pause: function () { paused = true; },
+      fine: function (f) { share = f; dirty = true; },
       resume: function () { paused = false; wake(); },
       dispose: function () {
         if (!alive) return;

@@ -75,7 +75,7 @@
   var away = false;                // is the mount out of the pool, in the sheet?
   var u = 0, us = 0;               // how far the scroll says it is (0 pool, 1 stop), and how far it is
   var sy = 0, vh = 0, MW = 0, MH = 0, home = null, stop = null, poolEdge = 0, s0 = 0, s1 = 1;
-  var dirty = true, frames = 0, measuredAt = -99, arrive = -1, held = false, shadowCss = '', sh = null;
+  var dirty = true, frames = 0, measuredAt = -99, arrive = -1, held = false, sh = null;
   var X = 0, Y = 0, K = 1, LIFT = 0;   // what shows: its footprint's centre (page px), scale, lift
   var overPool = false;            // out of the hero, but still wholly over its water
   var va = null, vb = null, fitAt = -1e9, hand = '';   // (drawn)
@@ -204,7 +204,7 @@
   function goHome(keep) {           // back in the pool: the hero as it always is (keep: this frame's water shadow stays)
     away = false;
     if (mount.parentNode !== heroFloat) heroFloat.insertBefore(mount, heroFloat.firstChild);
-    box.classList.remove('is-on'); overPool = false; box.style.filter = ''; shadowCss = '';
+    box.classList.remove('is-on'); overPool = false; shadeTo(0, 0);
     if (opV !== '') { opV = ''; box.style.opacity = ''; }
     HERO.state.away = false; HERO.state.sil = false;
     if (api) api.resume();
@@ -264,16 +264,39 @@
     // wholly over the water a bite's ripple starts under the ball; past the pool's edge a bite sends none
     overPool = wet === 1;
     HERO.state.head = overPool && HERO.cast.lensN ? [tx + HERO.cast.lens[0] * MW * kk, ty - sy + bob + HERO.cast.lens[1] * MH * kk] : null;
-    var dry = Math.round((1 - wet) * 20) / 20, l = Math.round(LIFT * 20) / 20, css = '';
-    if (dry > 0 && !api.film) {                          // (the recorded pop brings its own: site/film.js)
-      var Hf = f.h, d1 = (0.026 + 0.1 * l) * Hf, d2 = (0.085 + 0.16 * l) * Hf;
-      css = 'drop-shadow(' + (0.61 * d1).toFixed(1) + 'px ' + (0.79 * d1).toFixed(1) + 'px ' + ((0.011 + 0.05 * l) * Hf).toFixed(1) + 'px rgba(74,13,46,' + (0.36 * (1 - 0.6 * l) * dry).toFixed(3) + ')) ' +
-        'drop-shadow(' + (0.61 * d2).toFixed(1) + 'px ' + (0.79 * d2).toFixed(1) + 'px ' + ((0.05 + 0.08 * l) * Hf).toFixed(1) + 'px rgba(74,13,46,' + (0.17 * (1 - 0.4 * l) * dry).toFixed(3) + '))';
-    }
-    if (css !== shadowCss) { shadowCss = css; box.style.filter = css; }
+    shadeTo(api.film ? 0 : Math.round((1 - wet) * 20) / 20, Math.round(LIFT * 20) / 20);   // (the recorded pop brings its own: site/film.js)
     HERO.state.sil = wet > 0;
     if (api.water) api.water(wet);   // (it mirrors the pool only while it is over it)
     if (MP.water) { if (wet > 0) poolShadow(X - f.cx * k0, Y - f.cy * k0 - sy, k0, bob, wet); else if (MP.water.shadow === sh) MP.water.shadow = null; }
+  }
+  // ── its shadow on the page: its own outline, right after it has been drawn, laid down twice in a small canvas behind it, close
+  // and soft, then further off and softer (dry: how much of it, 0 over the pool; l: how high it floats). Thirty times a second
+  // while it moves, eight while it only turns in the stamp. (As filters over its whole box the same two kept a tablet's card busy
+  // without end: every one of its frames had to be blurred twice.) ──
+  var shade = null, sg = null, SH = { dry: 0, l: 0, at: -1e9, ver: -1, w: 0, h: 0 }, SK = 0.4;   // (SK: its dots to a px of the mount)
+  function shadeTo(dry, l) {
+    if (dry === SH.dry && l === SH.l) return;
+    if (!dry !== !SH.dry) { if (!shade) { shade = doc.createElement('canvas'); shade.className = 'rider__shade'; sg = shade.getContext('2d'); box.insertBefore(shade, box.firstChild); } shade.style.display = dry ? '' : 'none'; if (!dry) SH.w = 0; }
+    SH.dry = dry; SH.l = l; SH.at = -1e9;
+  }
+  function shadeOf(a, t, outline) {
+    if (!SH.dry || !sg || !MW) return;
+    var on = a.interaction.active, still = us === u && !jig.on && !on.shards && !on.regrowing && !on.omega && !a.interaction.dragging;
+    if (t - SH.at < (still ? 120 : 30)) return;
+    var src = outline(a), ver = HERO.cast.ver; if (!src) return;           // (small: site/app.js)
+    if (SH.at > 0 && SH.ver === ver) return;         // (neither it nor how it lies has changed)
+    SH.at = t; SH.ver = ver;
+    var f = foot(), H = f.h, x0 = f.cx - 0.48 * H, y0 = f.cy - 0.62 * H, w = Math.ceil(1.16 * H * SK), h = Math.ceil(1.54 * H * SK);
+    if (SH.w !== w || SH.h !== h || shade.width !== w) {
+      SH.w = w; SH.h = h; shade.width = w; shade.height = h;
+      shade.style.cssText = 'left:' + x0.toFixed(1) + 'px;top:' + y0.toFixed(1) + 'px;width:' + (w / SK) + 'px;height:' + (h / SK) + 'px';
+    } else sg.clearRect(0, 0, w, h);
+    var r = src.height / MH, L = Math.max(0, x0), T = Math.max(0, y0), R = Math.min(MW, x0 + w / SK), B = Math.min(MH, y0 + h / SK), l = SH.l, off = 4 * w;
+    var lay = function (d, blur, alpha) {            // (the outline itself is drawn far off to the side: only its shadow falls into the picture; blur: how far the blur reaches, a canvas counts twice that)
+      sg.shadowColor = 'rgba(74,13,46,' + (alpha * SH.dry).toFixed(3) + ')'; sg.shadowBlur = 2 * blur * H * SK; sg.shadowOffsetX = off + 0.61 * d * H * SK; sg.shadowOffsetY = 0.79 * d * H * SK;
+      sg.drawImage(src, L * src.width / MW, T * r, (R - L) * src.width / MW, (B - T) * r, (L - x0) * SK - off, (T - y0) * SK, (R - L) * SK, (B - T) * SK);
+    };
+    lay(0.085 + 0.16 * l, 0.05 + 0.08 * l, 0.17 * (1 - 0.4 * l)); lay(0.026 + 0.1 * l, 0.011 + 0.05 * l, 0.36 * (1 - 0.6 * l));
   }
   // ── its shape for the pointer (app.js calls this after every frame the pop has drawn) ──
   // It leans as it turns, so ball and stick both swing to and fro: some ten times a second (at every frame while there is water
@@ -292,10 +315,10 @@
     return bod;
   }
   var rest = { x: 0, y: 0, r: 0, o: 0, dx: 0, dy: 0, dz: 0, w: 0 };
-  function drawn(a) {
+  function drawn(a, outline) {
     if (!away) return;
     var c = a.renderer.domElement.style.cursor; if (c !== hand) { hand = c; box.style.cursor = c; }   // (grab, grabbing)
-    var t = performance.now(), fit = t - fitAt >= 90; if (!fit && !(MP.spill && MP.spill.busy && MP.spill.busy())) return;
+    var t = performance.now(), fit = t - fitAt >= 90; shadeOf(a, t, outline); if (!fit && !(MP.spill && MP.spill.busy && MP.spill.busy())) return;
     if (fit) fitAt = t;
     var lean = a.root.children[0], spin = lean && lean.children[0], model = spin && spin.children[0], ud = model ? model.userData : {};
     if (!ud.candy || !ud.stick) { ball.style.transform = stick.style.transform = ''; return; }
@@ -355,9 +378,9 @@
 
   var broken = false;
   function safe(fn) {
-    return function (st) {
+    return function (st, more) {
       if (broken) return false;
-      try { return fn(st); } catch (e) {
+      try { return fn(st, more); } catch (e) {
         broken = true;
         try { goHome(); setArrive(0); } catch (e2) { /* nothing more to do */ }
         if (window.console) console.warn('[rider] stopped: ' + (e && e.message));

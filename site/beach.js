@@ -59,7 +59,7 @@
   function make() {
     root = el('div', 'strand'); root.setAttribute('aria-hidden', 'true');
     crab = el('div', 'strand__crab'); var win = el('div', 'strand__box'); strip = el('img', ''); strip.alt = ''; strip.decoding = 'async'; win.appendChild(strip); crab.appendChild(win); root.appendChild(crab);
-    hero.insertBefore(root, hero.firstChild);
+    var pool = hero.querySelector('.water'); hero.insertBefore(root, pool ? pool.nextSibling : hero.firstChild);   // (over the water: it lies in the pool, site/app.js)
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; wake(); }).observe(root);
     hero.addEventListener('pointermove', near, { passive: true }); hero.addEventListener('pointerdown', near, { passive: true });
   }
