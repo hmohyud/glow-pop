@@ -2442,7 +2442,7 @@
     // the breeze (the valances, the chosen flag) rests while the beach is out of view (.is-offscreen, style.css)
     if ('IntersectionObserver' in window) {
       cabRow.classList.add('is-offscreen');
-      new IntersectionObserver(function (en) { cabRow.classList.toggle('is-offscreen', !en[en.length - 1].isIntersecting); }, { rootMargin: '120px 0px' }).observe(cabRow);
+      whenSeen(cabRow, '120px 0px', function (seen) { cabRow.classList.toggle('is-offscreen', !seen); });
     }
   }
 
@@ -2697,6 +2697,14 @@
       }, { rootMargin: '-45% 0px -50% 0px' });
       Object.keys(map).forEach(function (id) { var s = doc.getElementById(id); if (s) io.observe(s); });
     }
+  }
+
+  // Tells whether a thing is in sight, now and at every change. (As a section at rest wakes, Safari now and then keeps the news
+  // about what lies in it to itself, until that has left again: so it is asked anew at every waking.)
+  function whenSeen(el, margin, tell) {
+    var io = new IntersectionObserver(function (en) { tell(en[en.length - 1].isIntersecting); }, { rootMargin: margin }), bed = el.closest('section');
+    io.observe(el);
+    if (bed) bed.addEventListener('contentvisibilityautostatechange', function (e) { if (!e.skipped) { io.unobserve(el); io.observe(el); } });
   }
 
   /* ───────────────────────── 13 · Reveal, parallax, shop bar ───────────────────────── */
@@ -3076,12 +3084,12 @@
     ['.amenity:nth-child(2) .amenity__water', 'cards-water', 0, 1 / 3], ['.amenity:nth-child(3) .amenity__water', 'cards-water', 0, 2 / 3]
   ];
   function inMotion() {
-    var net = navigator.connection;
+    var net = navigator.connection, calm = window.matchMedia('(prefers-reduced-motion: reduce)');   // (calm: also when it is asked for while the page is open)
     if (reduce || !('IntersectionObserver' in window) || (net && net.saveData)) return;
     MOVING.forEach(function (M) {
       var pic = $(M[0]), sec = pic && pic.closest('section'), wide = window.matchMedia(M[5] || '(min-width: ' + M[2] + 'px)'), v = null, near = false, seen = false, again = 0;
       if (!sec || ((M[4] || !M[2]) && html.getAttribute('data-season') !== 'summer')) return;   // (the lagoon and the cards' water are summer's)
-      function go() { if (!v) return; if (seen && !doc.hidden) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }
+      function go() { if (!v) return; if (seen && !doc.hidden && !calm.matches) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }
       function lay(off) {                           // ('off': only away with the one that runs; its picture is changing colour)
         var o = v, im = $('img', pic); v = null;
         if (o) { o.classList.remove('is-on'); setTimeout(function () { o.pause(); o.removeAttribute('src'); o.load(); o.remove(); }, 520); }
@@ -3097,9 +3105,9 @@
       }
       pic.mpFilm = lay;                            // (module 4, dress: another pop was chosen)
       new IntersectionObserver(function (en, io) { if (en[en.length - 1].isIntersecting) { io.disconnect(); near = true; lay(); } }, { rootMargin: '80% 0px' }).observe(sec);
-      new IntersectionObserver(function (en) { seen = en[en.length - 1].isIntersecting; go(); }, { rootMargin: '60px 0px' }).observe(pic);
+      whenSeen(pic, '60px 0px', function (is) { seen = is; go(); });
       doc.addEventListener('visibilitychange', go);
-      if (wide.addEventListener) wide.addEventListener('change', lay);
+      if (wide.addEventListener) { wide.addEventListener('change', lay); calm.addEventListener('change', go); }
     });
   }
   // a page opened at a section's address (…/#faq): the browser jumps by the estimated heights and lands short. (Not on a

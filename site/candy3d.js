@@ -3763,9 +3763,13 @@
     var ro = 'ResizeObserver' in window ? new ResizeObserver(function () { dirty = true; }) : null;
     if (ro) ro.observe(mount); else window.addEventListener('resize', onWinResize);
 
-    var onScreen = true, paused = false;
+    // Can it be seen? Not before the browser says so: about a thing in a section at rest (content-visibility: auto) Safari says
+    // nothing at all, and as the section wakes it now and then keeps the news to itself, so it is asked anew at every waking.
     var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (e) { onScreen = e[e.length - 1].isIntersecting; if (onScreen) wake(); }, { threshold: 0 }) : null;
+    var onScreen = !io, paused = false, bed = io && mount.closest && mount.closest('section');
+    function askAnew(e) { if (!e.skipped) { io.unobserve(mount); io.observe(mount); } }
     if (io) io.observe(mount);
+    if (bed) bed.addEventListener('contentvisibilityautostatechange', askAnew);
 
     // subtle lean toward the mouse (fine pointers only)
     var px = 0, py = 0, pxT = 0, pyT = 0;
@@ -4057,6 +4061,7 @@
         canvas.removeEventListener('webglcontextrestored', onRestored, false);
         if (ro) ro.disconnect(); else window.removeEventListener('resize', onWinResize);
         if (io) io.disconnect();
+        if (bed) bed.removeEventListener('contentvisibilityautostatechange', askAnew);
         window.removeEventListener('pointermove', onPointer);
         ix.dispose();
         disposeModel(model);

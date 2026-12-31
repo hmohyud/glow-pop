@@ -16,12 +16,13 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  var html = document.documentElement, KEY = 'mp-warm', MARK = '1 ' + navigator.userAgent;
+  var html = document.documentElement, KEY = 'mp-warm', MARK = '2 ' + navigator.userAgent;   // (the number goes up with every new sample)
   if (!window.chrome || !window.matchMedia || !matchMedia('(min-width: 768px) and (pointer: fine)').matches) return;   // (phones and other browsers draw another way)
   function known() { try { return localStorage.getItem(KEY) === MARK; } catch (e) { return false; } }
 
   var PHOTO = 'data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAABwAwCdASogACAAPrVSo02nJKMiKAgA4BaJQBdmWqiEA8hBXwAA/uKmz3ooPv1EbvGvEYlZc1OWpvb++KnyCUREJul2awmAAAA=';
   var CLEAR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFklEQVR42mP8//+/DQMewMRAAAwPBQBVUwNJWtaCxQAAAABJRU5ErkJggg==';
+  var FILM = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMtbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAAPoAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAnx0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAAPoAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAEAAAAAwAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAD6AAAIAAABAAAAAAH0bWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAwAAAAEABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABn21pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAV9zdGJsAAAAs3N0c2QAAAAAAAAAAQAAAKNhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAEAAMABIAAAASAAAAAAAAAABDExhdmMgbGlieDI2NAAAAAAAAAAAAAAAAAAAAAAAAAAAGP//AAAAOWF2Y0MBZAAK/+EAG2dkAAqscgREemoCGgKAAAADAIAAAAwHiRLCMAEAB2joQ4OSyLD9+PgAAAAAFGJ0cnQAAAAAAAAKAAAAAAAAAAAYc3R0cwAAAAAAAAABAAAAAwAABAAAAAAUc3RzcwAAAAAAAAABAAAAAQAAAChjdHRzAAAAAAAAAAMAAAABAAAIAAAAAAEAAAwAAAAAAQAABAAAAAAcc3RzYwAAAAAAAAABAAAAAQAAAAMAAAABAAAAIHN0c3oAAAAAAAAAAAAAAAMAAAAuAAAAFwAAAAsAAAAUc3RjbwAAAAAAAAABAAADXQAAAD11ZHRhAAAANW1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAACGlsc3QAAAAIZnJlZQAAAFhtZGF0AAAAKmWIgQAf/xPEwSt5sRQ3rjCI994TJ/WODCOSItP+tLA+yOUMQwHCqSSrgQAAABNBmghNj//EAiEkep+e0TNgJYLgAAAABwGeECc/mIE=';   // (three pictures of 64 by 48)
   // n colours (a: see-through; m: mixed in another colour space, as color-mix() does)
   function g(n, a, m) {
     for (var o = [], i = 0; i < n; i++) o.push(m ? 'color(srgb ' + (0.9 - i * 0.05).toFixed(2) + ' .4 ' + (0.3 + i * 0.05).toFixed(2) + (a ? ' / .8' : '') + ')' : 'rgba(' + (240 - i * 9) + ',' + (90 + i * 9) + ',120,' + (a ? 0.8 : 1) + ')');
@@ -70,7 +71,12 @@
       '<g clip-path="url(#wmc)"><path d="M60 64q6 8 12 0t12 0" fill="none" stroke="#f39" stroke-width="1.5"/><rect x="62" y="61" width="12" height="9" rx="3" fill="url(#wm4)"/><path d="M64 63l14 1l2 6l-16 1z" fill="rgba(60,26,36,.4)" filter="url(#wmb)"/></g><path d="M68 80l14 1l2 6l-16 1z" fill="rgba(60,26,36,.4)" filter="url(#wmb)"/><path d="M76 94l14 1l2 6l-16 1z" fill="rgba(60,26,36,.4)" filter="url(#wmd)"/><path d="M2 96c4-8 8 6 12-1s-2-6 6-3 4 9-3 8-9 3-15-4zM6 97a3 3 0 1 0 6 0a3 3 0 1 0-6 0" fill="#c06"/>') +
       at(15, 60, R + photo) + at(0, 78, grain()) + at(16, 78, R + 'overflow:hidden;', at(0, 0, grain())) + at(48, 78, grain() + 'mix-blend-mode:multiply;opacity:.32;'); },
     // … and one real cabana, very small
-    cabana
+    cabana,
+    // the sky in the big sunglasses: a photograph that slides behind a window cut to the lens (site/pieces.css says how)
+    function () { var lens = '<b><i style="background-image:url(' + PHOTO + ')"></i></b>'; return at(0, 0, '--sw:120px;width:150px;height:110px;', '<span class="shades__sky">' + lens + lens + '</span>'); },
+    // a film: whole, cut by its box, faded out at the foot (the ingredient cards' water), and with soft edges (the parasol, the beach bag)
+    function () { var film = function (css) { return '<video src="' + FILM + '" muted autoplay playsinline style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill;' + (css || '') + '"></video>'; }, cut = 'object-fit:cover;object-position:20% 30%;', foot = '-webkit-mask:linear-gradient(#000,#0000);mask:linear-gradient(#000,#0000);overflow:hidden;width:60px;height:22px;';
+      return at(0, 0, 'width:64px;height:48px;', film()) + at(70, 0, foot, film()) + at(70, 26, foot, film(cut)) + at(0, 52, 'width:60px;height:22px;overflow:hidden;', film(cut)) + at(70.4, 52.3, 'width:40px;height:30px;opacity:.9;', film()); }
   ];
   function svg(inner) {
     function stops(n, a) { for (var o = '', i = 0; i < n; i++) o += '<stop offset="' + (i / (n - 1)).toFixed(2) + '" stop-color="rgb(' + (240 - i * 9) + ',' + (90 + i * 9) + ',120)" stop-opacity="' + (a ? 0.5 : 1) + '"/>'; return o; }
@@ -89,7 +95,7 @@
     return out;
   }
 
-  var BATCHES = window.MP_BATCHES || [[0, 4], [1, 2, 3], [5, 6, 7]], at_ = 0, sheets = [];   // (which of them go together; QA can set it)
+  var BATCHES = window.MP_BATCHES || [[0, 4, 9], [1, 2, 3], [5, 6, 7, 8]], at_ = 0, sheets = [];   // (which of them go together; QA can set it)
   function portion() {                                   // the next go; true as long as there are more
     if (at_ >= BATCHES.length || known()) return false;
     try { var B = BATCHES[at_]; sheets.push(sheet(B.map(function (k, i) { return '<div style="position:absolute;left:' + i * 152 + 'px;top:0;width:150px;height:110px;' + (k < 0 ? 'opacity:.99;' : '') + '">' + PORTIONS[Math.abs(k)]() + '</div>'; }).join(''), at_, B.length)); } catch (e) { at_ = BATCHES.length; }
